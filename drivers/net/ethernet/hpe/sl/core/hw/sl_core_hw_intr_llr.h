@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2024 Hewlett Packard Enterprise Development LP */
+/* Copyright 2024,2025 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_CORE_HW_INTR_LLR_H_
 #define _SL_CORE_HW_INTR_LLR_H_
+
+#include <linux/types.h>
 
 #include "sl_asic.h"
 
@@ -16,7 +18,7 @@ enum {
 	SL_CORE_HW_INTR_LLR_COUNT                    /* must be last */
 };
 
-#define SL_CORE_HW_INTR_LLR_FLGS_COUNT ((int)(SS2_PORT_PML_ERR_FLG_SIZE / sizeof(u64)))
+#define SL_CORE_HW_INTR_LLR_FLGS_COUNT ((int)(SL_CSR_PREFIX(ERR_FLG_SIZE) / sizeof(u64)))
 
 #define SL_CORE_HW_INTR_LLR_LOG_SIZE 30
 

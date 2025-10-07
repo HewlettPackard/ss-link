@@ -4,6 +4,8 @@
 #ifndef _SL_CORE_HW_SERDES_LANE_H_
 #define _SL_CORE_HW_SERDES_LANE_H_
 
+#include <linux/types.h>
+
 #define SL_CORE_HW_SERDES_LANE_STATE_INVALID  0
 #define SL_CORE_HW_SERDES_LANE_STATE_DOWN     1
 #define SL_CORE_HW_SERDES_LANE_STATE_SETUP    2

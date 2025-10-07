@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0
-/* Copyright 2022,2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2022-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/types.h>
 #include <linux/slab.h>
 #include <linux/spinlock.h>
 #include <linux/workqueue.h>
+#include <linux/time64.h>
 
 #include <linux/hpe/sl/sl_lgrp.h>
 #include <linux/hpe/sl/sl_media.h>
@@ -14,11 +15,12 @@
 #include "sl_core_lgrp.h"
 #include "sl_core_llr.h"
 #include "sl_core_str.h"
-#include "hw/sl_core_hw_llr.h"
-#include "hw/sl_core_hw_intr_llr.h"
 #include "sl_core_hw_intr_flgs_llr.h"
+#include "base/sl_core_log.h"
 #include "data/sl_core_data_llr.h"
 #include "sl_ctrl_llr_counters.h"
+#include "hw/sl_core_hw_llr.h"
+#include "hw/sl_core_hw_intr_llr.h"
 
 static struct sl_core_llr *core_llrs[SL_ASIC_MAX_LDEVS][SL_ASIC_MAX_LGRPS][SL_ASIC_MAX_LINKS];
 static DEFINE_SPINLOCK(core_llrs_lock);
@@ -180,13 +182,13 @@ int sl_core_data_llr_config_set(struct sl_core_llr *core_llr, struct sl_llr_conf
 	switch (llr_config->link_dn_behavior) {
 	default:
 	case SL_LLR_LINK_DN_BEHAVIOR_DISCARD:
-		core_llr->settings.link_down_behavior = SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_DISCARD;
+		core_llr->settings.link_down_behavior = SL_CSR_PREFIX(LINK_DN_BEHAVIOR_T_LD_DISCARD);
 		break;
 	case SL_LLR_LINK_DN_BEHAVIOR_BLOCK:
-		core_llr->settings.link_down_behavior = SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_BLOCK;
+		core_llr->settings.link_down_behavior = SL_CSR_PREFIX(LINK_DN_BEHAVIOR_T_LD_BLOCK);
 		break;
 	case SL_LLR_LINK_DN_BEHAVIOR_BEST_EFFORT:
-		core_llr->settings.link_down_behavior = SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_BEST_EFFORT;
+		core_llr->settings.link_down_behavior = SL_CSR_PREFIX(LINK_DN_BEHAVIOR_T_LD_BEST_EFFORT);
 		break;
 	}
 

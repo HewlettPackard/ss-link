@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0
 /* Copyright 2022-2026 Hewlett Packard Enterprise Development LP */
 
+#include <linux/types.h>
 #include <linux/slab.h>
 #include <linux/kernel.h>
 #include <linux/atomic.h>
 
 #include <linux/hpe/sl/sl_media.h>
 
+#include "sl_asic.h"
 #include "base/sl_media_log.h"
 #include "base/sl_media_eeprom.h"
 #include "sl_media_ldev.h"
@@ -14,7 +16,6 @@
 #include "sl_media_jack.h"
 #include "data/sl_media_data_jack.h"
 #include "data/sl_media_data_ldev.h"
-#include "sl_asic.h"
 #include "sl_ctrl_lgrp_notif.h"
 #include "data/sl_media_data_lgrp.h"
 #include "sl_ctrl_lgrp.h"

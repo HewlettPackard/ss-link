@@ -6,8 +6,8 @@
 #include "sl_common.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link.h"
-#include "hw/sl_core_hw_serdes_lane.h"
 #include "sl_core_str.h"
+#include "hw/sl_core_hw_serdes_lane.h"
 
 static const char * const sl_core_info_map_str_list[] = {
 	[SL_CORE_INFO_MAP_MEDIA_CHECK]             = "media-check",

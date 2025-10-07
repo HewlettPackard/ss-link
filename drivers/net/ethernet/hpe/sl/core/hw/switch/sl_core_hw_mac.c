@@ -4,8 +4,8 @@
 #include <linux/types.h>
 
 #include "sl_asic.h"
-#include "base/sl_core_log.h"
 #include "sl_core_mac.h"
+#include "base/sl_core_log.h"
 #include "hw/sl_core_hw_io.h"
 #include "hw/sl_core_hw_mac.h"
 

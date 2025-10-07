@@ -4,6 +4,8 @@
 #ifndef _SL_CORE_HW_INTR_FLGS_H_
 #define _SL_CORE_HW_INTR_FLGS_H_
 
+#include <linux/types.h>
+
 #include "sl_asic.h"
 
 #define SL_CORE_HW_INTR_FLGS_LINK_UP(_link_num)                                             \

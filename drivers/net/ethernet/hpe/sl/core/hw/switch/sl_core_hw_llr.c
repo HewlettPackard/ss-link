@@ -4,9 +4,9 @@
 #include <linux/types.h>
 
 #include "sl_asic.h"
-#include "base/sl_core_log.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link.h"
+#include "base/sl_core_log.h"
 #include "hw/sl_core_hw_io.h"
 #include "hw/sl_core_hw_llr.h"
 

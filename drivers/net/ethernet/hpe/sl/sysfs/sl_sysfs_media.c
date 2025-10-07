@@ -5,10 +5,10 @@
 #include <linux/sysfs.h>
 #include <linux/bitops.h>
 #include <linux/version.h>
-
 #if KERNEL_VERSION(6, 6, 0) <= LINUX_VERSION_CODE
 #include <linux/int_log.h>
 #endif
+#include <linux/time64.h>
 
 #include <linux/hpe/sl/sl_media.h>
 

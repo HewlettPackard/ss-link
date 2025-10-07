@@ -4,11 +4,12 @@
 #ifndef _SL_CORE_HW_LLR_H_
 #define _SL_CORE_HW_LLR_H_
 
+#include <linux/types.h>
+
 #include "sl_core_llr.h"
 
 struct work_struct;
 struct sl_core_link;
-struct sl_core_llr;
 
 void sl_core_hw_llr_link_init(struct sl_core_link *core_link);
 

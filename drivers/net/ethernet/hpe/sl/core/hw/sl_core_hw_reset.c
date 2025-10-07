@@ -24,11 +24,11 @@ static void sl_core_hw_reset_on(struct sl_core_lgrp *core_lgrp, u8 link_num)
 		"on (port = %u, link_num = %u)", port, link_num);
 
 	core_lgrp->core_ldev->ops.write64(core_lgrp->core_ldev->accessors.pci,
-		SS2_PORT_PML_CFG_SUBPORT_RESET(link_num),
-		SS2_PORT_PML_CFG_SUBPORT_RESET_WARM_RST_FROM_CSR_SET(1));
+		SL_CSR_LINK(CFG_SUBPORT_RESET, link_num),
+		SL_CSR_SET(CFG_SUBPORT_RESET_WARM_RST_FROM_CSR, 1));
 
 	(void)core_lgrp->core_ldev->ops.read64(core_lgrp->core_ldev->accessors.pci,
-		SS2_PORT_PML_CFG_SUBPORT_RESET(link_num));
+		SL_CSR_LINK(CFG_SUBPORT_RESET, link_num));
 }
 
 static void sl_core_hw_reset_off(struct sl_core_lgrp *core_lgrp, u8 link_num)
@@ -41,11 +41,11 @@ static void sl_core_hw_reset_off(struct sl_core_lgrp *core_lgrp, u8 link_num)
 		"off (port = %u, link_num = %u)", port, link_num);
 
 	core_lgrp->core_ldev->ops.write64(core_lgrp->core_ldev->accessors.pci,
-		SS2_PORT_PML_CFG_SUBPORT_RESET(link_num),
-		SS2_PORT_PML_CFG_SUBPORT_RESET_WARM_RST_FROM_CSR_SET(0));
+		SL_CSR_LINK(CFG_SUBPORT_RESET, link_num),
+		SL_CSR_SET(CFG_SUBPORT_RESET_WARM_RST_FROM_CSR, 0));
 
 	(void)core_lgrp->core_ldev->ops.read64(core_lgrp->core_ldev->accessors.pci,
-		SS2_PORT_PML_CFG_SUBPORT_RESET(link_num));
+		SL_CSR_LINK(CFG_SUBPORT_RESET, link_num));
 }
 
 void sl_core_hw_reset_link(struct sl_core_link *core_link)

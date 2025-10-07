@@ -8,6 +8,7 @@
 #include <linux/timer.h>
 #include <linux/workqueue.h>
 #include <linux/kobject.h>
+#include <linux/time64.h>
 
 #include <linux/hpe/sl/sl_link.h>
 #include <linux/hpe/sl/sl_lgrp.h>

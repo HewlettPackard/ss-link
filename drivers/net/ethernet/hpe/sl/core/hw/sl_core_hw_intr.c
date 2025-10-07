@@ -5,15 +5,16 @@
 #include <linux/string.h>
 #include <linux/workqueue.h>
 
+#include "sl_asic.h"
 #include "sl_core_ldev.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link.h"
-#include "base/sl_core_work_link.h"
 #include "base/sl_core_log.h"
+#include "base/sl_core_work_link.h"
 #include "data/sl_core_data_ldev.h"
 #include "data/sl_core_data_lgrp.h"
-#include "hw/sl_core_hw_intr.h"
 #include "data/sl_core_data_link.h"
+#include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_io.h"
 #include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_an.h"
@@ -37,10 +38,10 @@ static void sl_core_hw_intr_flgs_clr_source(struct sl_core_link *core_link, u32 
 		core_link->intrs[intr_num].source[2],
 		core_link->intrs[intr_num].source[3]);
 
-	addr = SS2_PORT_PML_ERR_CLR;
+	addr = SL_CSR(ERR_CLR);
 	for (x = 0; x < SL_CORE_HW_INTR_FLGS_COUNT; ++x, addr += 8)
 		sl_core_write64(core_link, addr, core_link->intrs[intr_num].source[x]);
-	sl_core_flush64(core_link, SS2_PORT_PML_ERR_CLR);
+	sl_core_flush64(core_link, SL_CSR(ERR_CLR));
 }
 
 void sl_core_hw_intr_hdlr(u16 intr_num, u64 *err_flgs, int num_err_flgs, void *data)
@@ -154,7 +155,7 @@ void sl_core_hw_intr_flgs_check(struct sl_core_link *core_link, u32 intr_num)
 
 	sl_core_log_dbg(core_link, LOG_NAME, "flgs check (port = %d)", port);
 
-	addr = SS2_PORT_PML_ERR_FLG;
+	addr = SL_CSR(ERR_FLG);
 	for (x = 0; x < SL_CORE_HW_INTR_FLGS_COUNT; ++x, addr += 8) {
 		sl_core_read64(core_link, addr, &data64);
 		if ((data64 & core_link->intrs[intr_num].flgs[x]) != 0) {
@@ -182,10 +183,10 @@ void sl_core_hw_intr_flgs_clr(struct sl_core_link *core_link, u32 intr_num)
 		core_link->intrs[intr_num].flgs[2],
 		core_link->intrs[intr_num].flgs[3]);
 
-	addr = SS2_PORT_PML_ERR_CLR;
+	addr = SL_CSR(ERR_CLR);
 	for (x = 0; x < SL_CORE_HW_INTR_FLGS_COUNT; ++x, addr += 8)
 		sl_core_write64(core_link, addr, core_link->intrs[intr_num].flgs[x]);
-	sl_core_flush64(core_link, SS2_PORT_PML_ERR_CLR);
+	sl_core_flush64(core_link, SL_CSR(ERR_CLR));
 }
 
 void sl_core_hw_intr_flgs_clr_all(struct sl_core_link *core_link)

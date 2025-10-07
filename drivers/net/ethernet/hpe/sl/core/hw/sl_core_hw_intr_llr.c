@@ -5,8 +5,10 @@
 #include <linux/string.h>
 #include <linux/workqueue.h>
 
+#include "sl_asic.h"
 #include "sl_core_llr.h"
 #include "base/sl_core_log.h"
+#include "base/sl_core_work_llr.h"
 #include "hw/sl_core_hw_io.h"
 #include "hw/sl_core_hw_intr_llr.h"
 
@@ -111,7 +113,7 @@ void sl_core_hw_intr_llr_flgs_check(struct sl_core_llr *core_llr, u32 intr_num)
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "flgs check (port = %d)", port);
 
-	addr = SS2_PORT_PML_ERR_FLG;
+	addr = SL_CSR(ERR_FLG);
 	for (x = 0; x < SL_CORE_HW_INTR_LLR_FLGS_COUNT; ++x, addr += 8) {
 		sl_core_llr_read64(core_llr, addr, &data64);
 		if ((data64 & core_llr->intrs[intr_num].flgs[x]) != 0) {
@@ -139,10 +141,10 @@ void sl_core_hw_intr_llr_flgs_clr(struct sl_core_llr *core_llr, u32 intr_num)
 		core_llr->intrs[intr_num].flgs[2],
 		core_llr->intrs[intr_num].flgs[3]);
 
-	addr = SS2_PORT_PML_ERR_CLR;
+	addr = SL_CSR(ERR_CLR);
 	for (x = 0; x < SL_CORE_HW_INTR_LLR_FLGS_COUNT; ++x, addr += 8)
 		sl_core_llr_write64(core_llr, addr, core_llr->intrs[intr_num].flgs[x]);
-	sl_core_llr_flush64(core_llr, SS2_PORT_PML_ERR_CLR);
+	sl_core_llr_flush64(core_llr, SL_CSR(ERR_CLR));
 }
 
 int sl_core_hw_intr_llr_flgs_enable(struct sl_core_llr *core_llr, u32 intr_num)

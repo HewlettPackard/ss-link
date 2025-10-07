@@ -1,14 +1,18 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2022,2023,2024 Hewlett Packard Enterprise Development LP */
+/* Copyright 2022,2023,2024,2025 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_CORE_DATA_LLR_H_
 #define _SL_CORE_DATA_LLR_H_
+
+#include <linux/types.h>
+#include <linux/time64.h>
 
 #include <linux/hpe/sl/sl_llr.h>
 
 #include "sl_core_llr.h"
 
 struct sl_llr_config;
+struct sl_llr_policy;
 
 int                 sl_core_data_llr_new(u8 ldev_num, u8 lgrp_num, u8 llr_num);
 void                sl_core_data_llr_del(u8 ldev_num, u8 lgrp_num, u8 llr_num);

@@ -4,6 +4,8 @@
 #ifndef _SL_CORE_HW_AN_H_
 #define _SL_CORE_HW_AN_H_
 
+#include <linux/types.h>
+
 struct sl_core_link;
 struct work_struct;
 

@@ -198,7 +198,7 @@ bool sl_core_lgrp_media_lane_data_swap(u8 ldev_num, u8 lgrp_num)
 		return false;
 	}
 
-	jack_type    = core_lgrp->serdes.dt.jack_type;
+	jack_type = core_lgrp->serdes.dt.jack_type;
 
 	sl_core_log_dbg(core_lgrp, LOG_NAME,
 			"media lane data swap (jack_type = %u)", jack_type);

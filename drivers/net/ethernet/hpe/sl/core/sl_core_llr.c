@@ -4,6 +4,7 @@
 #include <linux/types.h>
 #include <linux/spinlock.h>
 #include <linux/slab.h>
+#include <linux/time64.h>
 
 #include "base/sl_core_log.h"
 #include "sl_core_lgrp.h"

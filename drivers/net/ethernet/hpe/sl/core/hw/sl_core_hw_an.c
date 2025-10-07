@@ -6,20 +6,21 @@
 #include <linux/workqueue.h>
 
 #include "sl_asic.h"
+#include "sl_platform.h"
+#include "sl_ctrl_link_counters.h"
+#include "sl_ctrl_link.h"
 #include "sl_core_ldev.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link.h"
-#include "base/sl_core_work_link.h"
 #include "base/sl_core_log.h"
+#include "base/sl_core_work_link.h"
 #include "data/sl_core_data_ldev.h"
 #include "data/sl_core_data_lgrp.h"
-#include "hw/sl_core_hw_intr.h"
 #include "data/sl_core_data_link.h"
+#include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_io.h"
 #include "hw/sl_core_hw_an.h"
 #include "hw/sl_core_hw_pcs.h"
-#include "sl_ctrl_link_counters.h"
-#include "sl_ctrl_link.h"
 
 #define LOG_NAME SL_CORE_HW_AN_LOG_NAME
 
@@ -97,15 +98,15 @@ void sl_core_hw_an_stop(struct sl_core_link *core_link)
 
 	sl_core_log_dbg(core_link, LOG_NAME, "stop (port = %u)", port);
 
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num), &data64);
-	data64 = SS2_PORT_PML_CFG_PCS_AUTONEG_RESET_UPDATE(data64, 1);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num), data64);
+	sl_core_read64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num), &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_AUTONEG_RESET, 1);
+	sl_core_write64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num), data64);
 
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_PCS_SUBPORT(core_link->num), &data64);
-	data64 = SS2_PORT_PML_CFG_PCS_SUBPORT_ENABLE_AUTO_NEG_UPDATE(data64, 0);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_SUBPORT(core_link->num), data64);
+	sl_core_read64(core_link, SL_CSR_LINK(CFG_PCS_SUBPORT, core_link->num), &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_SUBPORT_ENABLE_AUTO_NEG, 0);
+	sl_core_write64(core_link, SL_CSR_LINK(CFG_PCS_SUBPORT, core_link->num), data64);
 
-	sl_core_flush64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num));
+	sl_core_flush64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num));
 }
 
 static void sl_core_hw_an_start(struct sl_core_link *core_link)
@@ -117,15 +118,15 @@ static void sl_core_hw_an_start(struct sl_core_link *core_link)
 
 	sl_core_log_dbg(core_link, LOG_NAME, "start (port = %u)", port);
 
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_PCS_SUBPORT(core_link->num), &data64);
-	data64 = SS2_PORT_PML_CFG_PCS_SUBPORT_ENABLE_AUTO_NEG_UPDATE(data64, 1);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_SUBPORT(core_link->num), data64);
+	sl_core_read64(core_link, SL_CSR_LINK(CFG_PCS_SUBPORT, core_link->num), &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_SUBPORT_ENABLE_AUTO_NEG, 1);
+	sl_core_write64(core_link, SL_CSR_LINK(CFG_PCS_SUBPORT, core_link->num), data64);
 
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num), &data64);
-	data64 = SS2_PORT_PML_CFG_PCS_AUTONEG_RESET_UPDATE(data64, 0);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num), data64);
+	sl_core_read64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num), &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_AUTONEG_RESET, 0);
+	sl_core_write64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num), data64);
 
-	sl_core_flush64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num));
+	sl_core_flush64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num));
 }
 
 void sl_core_hw_an_init(struct sl_core_link *core_link)
@@ -148,26 +149,26 @@ void sl_core_hw_an_config(struct sl_core_link *core_link)
 
 	sl_core_log_dbg(core_link, LOG_NAME, "config (port = %d)", port);
 
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_PCS_SUBPORT(core_link->num), &data64);
-	data64 = SS2_PORT_PML_CFG_PCS_SUBPORT_PCS_ENABLE_UPDATE(data64, 0);
-	data64 = SS2_PORT_PML_CFG_PCS_SUBPORT_ENABLE_AUTO_NEG_UPDATE(data64, 0);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_SUBPORT(core_link->num), data64);
+	sl_core_read64(core_link, SL_CSR_LINK(CFG_PCS_SUBPORT, core_link->num), &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_SUBPORT_PCS_ENABLE, 0);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_SUBPORT_ENABLE_AUTO_NEG, 0);
+	sl_core_write64(core_link, SL_CSR_LINK(CFG_PCS_SUBPORT, core_link->num), data64);
 
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num), &data64);
-	data64 = SS2_PORT_PML_CFG_PCS_AUTONEG_RESET_UPDATE(data64, 1);
-	data64 = SS2_PORT_PML_CFG_PCS_AUTONEG_RESTART_UPDATE(data64, 0);
-	data64 = SS2_PORT_PML_CFG_PCS_AUTONEG_NEXT_PAGE_LOADED_UPDATE(data64, 0);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num), data64);
+	sl_core_read64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num), &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_AUTONEG_RESET, 1);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_AUTONEG_RESTART, 0);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_AUTONEG_NEXT_PAGE_LOADED, 0);
+	sl_core_write64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num), data64);
 
 	sl_core_hw_pcs_config_swizzles(core_link);
 
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_RX_PCS_SUBPORT(core_link->num), &data64);
-	data64 = SS2_PORT_PML_CFG_RX_PCS_SUBPORT_ENABLE_LOCK_UPDATE(data64, 0);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_RX_PCS_SUBPORT(core_link->num), data64);
+	sl_core_read64(core_link, SL_CSR_LINK(CFG_RX_PCS_SUBPORT, core_link->num), &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_SUBPORT_ENABLE_LOCK, 0);
+	sl_core_write64(core_link, SL_CSR_LINK(CFG_RX_PCS_SUBPORT, core_link->num), data64);
 
 	sl_core_hw_an_config_timers(core_link);
 
-	sl_core_flush64(core_link, SS2_PORT_PML_CFG_RX_PCS);
+	sl_core_flush64(core_link, SL_CSR(CFG_RX_PCS));
 }
 
 static void sl_core_hw_an_base_page_write(struct sl_core_link *core_link)
@@ -190,9 +191,9 @@ static void sl_core_hw_an_base_page_write(struct sl_core_link *core_link)
 		"base page write (port = %u, pg %u = 0x%016llX, toggle = %d)",
 		port, core_link->an.page_num, page, core_link->an.toggle);
 
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_BASE_PAGE(core_link->num), page);
+	sl_core_write64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG_BASE_PAGE, core_link->num), page);
 
-	sl_core_flush64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_BASE_PAGE(core_link->num));
+	sl_core_flush64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG_BASE_PAGE, core_link->num));
 }
 
 static void sl_core_hw_an_next_page_write(struct sl_core_link *core_link)
@@ -217,9 +218,9 @@ static void sl_core_hw_an_next_page_write(struct sl_core_link *core_link)
 		"next page write (port = %u, pg %u = 0x%016llX, toggle = %d)",
 		port, core_link->an.page_num, page, core_link->an.toggle);
 
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_NEXT_PAGE(core_link->num), page);
+	sl_core_write64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG_NEXT_PAGE, core_link->num), page);
 
-	sl_core_flush64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_NEXT_PAGE(core_link->num));
+	sl_core_flush64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG_NEXT_PAGE, core_link->num));
 }
 
 static void sl_core_hw_an_next_page_go(struct sl_core_link *core_link)
@@ -231,11 +232,11 @@ static void sl_core_hw_an_next_page_go(struct sl_core_link *core_link)
 
 	sl_core_log_dbg(core_link, LOG_NAME, "next page go (port = %u)", port);
 
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num), &data64);
-	data64 = SS2_PORT_PML_CFG_PCS_AUTONEG_NEXT_PAGE_LOADED_UPDATE(data64, 1);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num), data64);
+	sl_core_read64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num), &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_AUTONEG_NEXT_PAGE_LOADED, 1);
+	sl_core_write64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num), data64);
 
-	sl_core_flush64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG(core_link->num));
+	sl_core_flush64(core_link, SL_CSR_LINK(CFG_PCS_AUTONEG, core_link->num));
 }
 
 int sl_core_hw_an_base_page_send(struct sl_core_link *core_link)
@@ -293,14 +294,14 @@ static void sl_core_hw_an_base_page_store(struct sl_core_link *core_link)
 
 	port = core_link->core_lgrp->num;
 
-	sl_core_read64(core_link, SS2_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE(core_link->num), &data64);
+	sl_core_read64(core_link, SL_CSR_LINK(STS_PCS_AUTONEG_BASE_PAGE, core_link->num), &data64);
 
 	sl_core_log_dbg(core_link, LOG_NAME,
 			"base page store (port = %u, pg %u = 0x%016llX, state = %llu)",
 			port, core_link->an.page_num, data64,
-			SS2_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE_STATE_GET(data64));
+			SL_CSR_GET(STS_PCS_AUTONEG_BASE_PAGE_STATE, data64));
 
-	state = SS2_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE_STATE_GET(data64);
+	state = SL_CSR_GET(STS_PCS_AUTONEG_BASE_PAGE_STATE, data64);
 	if ((state != SL_CORE_HW_AN_STATE_COMPLETE_ACK) &&
 		(state != SL_CORE_HW_AN_STATE_AN_GOOD_CHECK)) {
 		sl_core_log_err_trace(core_link, LOG_NAME,
@@ -311,7 +312,7 @@ static void sl_core_hw_an_base_page_store(struct sl_core_link *core_link)
 		return;
 	}
 
-	if (!SS2_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE_LP_ABILITY_GET(data64)) {
+	if (!SL_CSR_GET(STS_PCS_AUTONEG_BASE_PAGE_LP_ABILITY, data64)) {
 		sl_core_log_err_trace(core_link, LOG_NAME,
 				      "base page store lp ability not set (pg %u = 0x%016llX)",
 				      core_link->an.page_num, data64);
@@ -321,7 +322,7 @@ static void sl_core_hw_an_base_page_store(struct sl_core_link *core_link)
 		return;
 	}
 
-	if (!SS2_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE_BASE_PAGE_GET(data64)) {
+	if (!SL_CSR_GET(STS_PCS_AUTONEG_BASE_PAGE_BASE_PAGE, data64)) {
 		sl_core_log_err_trace(core_link, LOG_NAME,
 				      "base page store base page not set (pg %u = 0x%016llX)",
 				      core_link->an.page_num, data64);
@@ -332,10 +333,10 @@ static void sl_core_hw_an_base_page_store(struct sl_core_link *core_link)
 	}
 
 	core_link->an.rx_pages[core_link->an.page_num] =
-		SS2_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE_LP_BASE_PAGE_GET(data64);
+		SL_CSR_GET(STS_PCS_AUTONEG_BASE_PAGE_LP_BASE_PAGE, data64);
 	core_link->an.rx_count++;
 
-	if (SS2_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE_COMPLETE_GET(data64)) {
+	if (SL_CSR_GET(STS_PCS_AUTONEG_BASE_PAGE_COMPLETE, data64)) {
 		core_link->an.state = SL_CORE_HW_AN_STATE_COMPLETE;
 		return;
 	}
@@ -355,14 +356,14 @@ static void sl_core_hw_an_next_page_store(struct sl_core_link *core_link)
 
 	port = core_link->core_lgrp->num;
 
-	sl_core_read64(core_link, SS2_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE(core_link->num), &data64);
+	sl_core_read64(core_link, SL_CSR_LINK(STS_PCS_AUTONEG_NEXT_PAGE, core_link->num), &data64);
 
 	sl_core_log_dbg(core_link, LOG_NAME,
 			"next page store (port = %u, pg %u = 0x%016llX, state = %llu)",
 			port, core_link->an.page_num, data64,
-			SS2_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE_STATE_GET(data64));
+			SL_CSR_GET(STS_PCS_AUTONEG_NEXT_PAGE_STATE, data64));
 
-	state = SS2_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE_STATE_GET(data64);
+	state = SL_CSR_GET(STS_PCS_AUTONEG_BASE_PAGE_STATE, data64);
 	if ((state != SL_CORE_HW_AN_STATE_COMPLETE_ACK) &&
 		(state != SL_CORE_HW_AN_STATE_AN_GOOD_CHECK)) {
 		sl_core_log_err_trace(core_link, LOG_NAME,
@@ -373,7 +374,7 @@ static void sl_core_hw_an_next_page_store(struct sl_core_link *core_link)
 		return;
 	}
 
-	if (SS2_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE_BASE_PAGE_GET(data64)) {
+	if (SL_CSR_GET(STS_PCS_AUTONEG_NEXT_PAGE_BASE_PAGE, data64)) {
 		sl_core_log_err_trace(core_link, LOG_NAME,
 				      "next page store base page set (pg %u = 0x%016llX)",
 				      core_link->an.page_num, data64);
@@ -384,10 +385,10 @@ static void sl_core_hw_an_next_page_store(struct sl_core_link *core_link)
 	}
 
 	core_link->an.rx_pages[core_link->an.page_num] =
-		SS2_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE_LP_NEXT_PAGE_GET(data64);
+		SL_CSR_GET(STS_PCS_AUTONEG_NEXT_PAGE_LP_NEXT_PAGE, data64);
 	core_link->an.rx_count++;
 
-	if (SS2_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE_COMPLETE_GET(data64)) {
+	if (SL_CSR_GET(STS_PCS_AUTONEG_NEXT_PAGE_COMPLETE, data64)) {
 		core_link->an.state = SL_CORE_HW_AN_STATE_COMPLETE;
 		return;
 	}
@@ -407,12 +408,12 @@ static void sl_core_hw_an_next_page_check(struct sl_core_link *core_link)
 
 	port = core_link->core_lgrp->num;
 
-	sl_core_read64(core_link, SS2_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE(core_link->num), &data64);
+	sl_core_read64(core_link, SL_CSR_LINK(STS_PCS_AUTONEG_NEXT_PAGE, core_link->num), &data64);
 
 	sl_core_log_dbg(core_link, LOG_NAME,
 			"next page check (port = %u, data = 0x%016llX)", port, data64);
 
-	state = SS2_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE_STATE_GET(data64);
+	state = SL_CSR_GET(STS_PCS_AUTONEG_BASE_PAGE_STATE, data64);
 	if ((state != SL_CORE_HW_AN_STATE_COMPLETE_ACK) &&
 		(state != SL_CORE_HW_AN_STATE_AN_GOOD_CHECK)) {
 		sl_core_log_err_trace(core_link, LOG_NAME,
@@ -423,7 +424,7 @@ static void sl_core_hw_an_next_page_check(struct sl_core_link *core_link)
 		return;
 	}
 
-	if (SS2_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE_COMPLETE_GET(data64)) {
+	if (SL_CSR_GET(STS_PCS_AUTONEG_NEXT_PAGE_COMPLETE, data64)) {
 		core_link->an.state = SL_CORE_HW_AN_STATE_COMPLETE;
 		return;
 	}

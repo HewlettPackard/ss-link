@@ -3,6 +3,7 @@
 
 #include <linux/kobject.h>
 #include <linux/sysfs.h>
+#include <linux/time64.h>
 
 #include "sl_log.h"
 #include "sl_common.h"

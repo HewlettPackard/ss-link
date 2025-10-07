@@ -10,7 +10,6 @@
 #include <linux/version.h>
 
 #include "sl_module.h"
-
 #include "sl.h"
 #include "sl_ldev.h"
 #include "sl_lgrp.h"

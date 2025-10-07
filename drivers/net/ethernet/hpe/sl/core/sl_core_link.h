@@ -20,7 +20,6 @@
 #include "hw/sl_core_hw_reset.h"
 #include "base/sl_core_timer_link.h"
 #include "base/sl_core_work_link.h"
-
 #include "sl_media_jack.h"
 
 struct work_struct;

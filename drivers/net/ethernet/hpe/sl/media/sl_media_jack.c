@@ -6,6 +6,7 @@
 #include <linux/spinlock.h>
 #include <linux/jiffies.h>
 #include <linux/delay.h>
+#include <linux/time64.h>
 
 #include "sl_asic.h"
 #include "sl_platform.h"

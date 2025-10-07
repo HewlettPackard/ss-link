@@ -5,14 +5,14 @@
 #include <linux/slab.h>
 #include <linux/workqueue.h>
 
-#include "sl_asic.h"
 #include "sl_platform.h"
+#include "sl_asic.h"
 #include "sl_core_link.h"
 #include "sl_core_str.h"
 #include "base/sl_core_work_link.h"
 #include "base/sl_core_log.h"
-#include "hw/sl_core_hw_intr.h"
 #include "data/sl_core_data_link.h"
+#include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_serdes_link.h"
 #include "hw/sl_core_hw_an.h"
 #include "hw/sl_core_hw_an_lp.h"

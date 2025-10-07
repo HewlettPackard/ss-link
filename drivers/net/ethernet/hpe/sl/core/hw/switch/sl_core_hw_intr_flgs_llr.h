@@ -4,6 +4,8 @@
 #ifndef _SL_CORE_HW_INTR_FLGS_LLR_H_
 #define _SL_CORE_HW_INTR_FLGS_LLR_H_
 
+#include <linux/types.h>
+
 #include "sl_asic.h"
 
 #define SL_CORE_HW_INTR_FLGS_LLR_SETUP_UNEXP_LOOP_TIME(_llr_num)                                                 \

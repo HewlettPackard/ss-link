@@ -1,16 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2025-2026 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_ASIC_CSRS_H_
 #define _SL_ASIC_CSRS_H_
 
-#include "cassini_user_defs.h"
-#include "cassini_csr_defaults.h"
-#include "cassini_cntr_defs.h"
-
-//==============================================================================
-
-#define SL_CSR_MASK(_type, _bitfield) \
+#define CSR_MASK(_type, _bitfield) \
 	({                            \
 	uint64_t mask = 0;            \
 	union _type t = {0};          \
@@ -18,7 +12,7 @@
 	mask = t.qw;                  \
 	mask;                         \
 	})
-#define SL_CSR_WORD_MASK(_type, _bitfield, _word) \
+#define CSR_WORD_MASK(_type, _bitfield, _word) \
 	({                                        \
 	uint64_t mask = 0;                        \
 	union _type t = {0};                      \
@@ -26,7 +20,7 @@
 	mask = t.qw[_word];                       \
 	mask;                                     \
 	})
-#define SL_CSR_SHIFT(_type, _bitfield)     \
+#define CSR_SHIFT(_type, _bitfield)     \
 	({                                 \
 	int lsb = 0;                       \
 	union _type t = {0};               \
@@ -36,7 +30,7 @@
 	}                                  \
 	lsb;                               \
 	})
-#define SL_CSR_WORD_SHIFT(_type, _bitfield, _word)  \
+#define CSR_WORD_SHIFT(_type, _bitfield, _word)  \
 	({                                          \
 	int lsb = 0;                                \
 	union _type t = {0};                        \
@@ -47,14 +41,14 @@
 	lsb;                                        \
 	})
 
-#define SL_CSR_SET(value, _type, _bitfield) \
-	((((unsigned long long)(value)) << SL_CSR_SHIFT(_type, _bitfield)) & SL_CSR_MASK(_type, _bitfield))
-#define SL_CSR_UPDATE(val, value, _type, _bitfield) \
-	(((val) & (~SL_CSR_MASK(_type, _bitfield))) | SL_CSR_SET(value, _type, _bitfield))
-#define SL_CSR_GET(value, _type, _bitfield) \
-	(((value) & SL_CSR_MASK(_type, _bitfield)) >> SL_CSR_SHIFT(_type, _bitfield))
-#define SL_CSR_WORD_GET(value, _type, _bitfield, _word) \
-	(((value) & SL_CSR_WORD_MASK(_type, _bitfield, _word)) >> SL_CSR_WORD_SHIFT(_type, _bitfield, _word))
+#define CSR_SET(value, _type, _bitfield) \
+	((((unsigned long long)(value)) << CSR_SHIFT(_type, _bitfield)) & CSR_MASK(_type, _bitfield))
+#define CSR_UPDATE(val, value, _type, _bitfield) \
+	(((val) & (~CSR_MASK(_type, _bitfield))) | CSR_SET(value, _type, _bitfield))
+#define CSR_GET(value, _type, _bitfield) \
+	(((value) & CSR_MASK(_type, _bitfield)) >> CSR_SHIFT(_type, _bitfield))
+#define CSR_WORD_GET(value, _type, _bitfield, _word) \
+	(((value) & CSR_WORD_MASK(_type, _bitfield, _word)) >> CSR_WORD_SHIFT(_type, _bitfield, _word))
 
 //==============================================================================
 
@@ -179,8 +173,8 @@
 #define SS2_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE_COMPLETE_GET(a)                       SL_CSR_GET(a, ss2_port_pml_sts_pcs_autoneg_next_page, complete)
 #define SS2_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE_STATE_GET(a)                          SL_CSR_GET(a, ss2_port_pml_sts_pcs_autoneg_next_page, state)
 
-#define SS2_PORT_PML_STS_PCS_LANE_DEGRADE_WORD0_LP_PLS_AVAILABLE_GET(a)              SL_CSR_WORD_GET(a, ss2_port_pml_sts_pcs_lane_degrade, lp_pls_available, 0)
-#define SS2_PORT_PML_STS_PCS_LANE_DEGRADE_WORD0_RX_PLS_AVAILABLE_GET(a)              SL_CSR_WORD_GET(a, ss2_port_pml_sts_pcs_lane_degrade, rx_pls_available, 0)
+#define SS2_PORT_PML_STS_PCS_LANE_DEGRADE_WORD0_LP_PLS_AVAILABLE_GET(a)              CSR_WORD_GET(a, ss2_port_pml_sts_pcs_lane_degrade, lp_pls_available, 0)
+#define SS2_PORT_PML_STS_PCS_LANE_DEGRADE_WORD0_RX_PLS_AVAILABLE_GET(a)              CSR_WORD_GET(a, ss2_port_pml_sts_pcs_lane_degrade, rx_pls_available, 0)
 
 #define SS2_PORT_PML_STS_SERDES_PMD_TX_DATA_VLD_GET(a)                               SL_CSR_GET(a, ss2_port_pml_sts_serdes, pmd_tx_data_vld)
 #define SS2_PORT_PML_STS_SERDES_PMD_TX_CLK_VLD_GET(a)                                SL_CSR_GET(a, ss2_port_pml_sts_serdes, pmd_tx_clk_vld)
@@ -193,29 +187,29 @@
 #define SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_BLOCK                                     C2_HNI_PML_LD_BLOCK
 #define SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_BEST_EFFORT                               C2_HNI_PML_LD_BEST_EFFORT
 
-#define SS2_PORT_PML_ERR_INFO_PCS_TX_DP_TX_CDC_UNDERRUN_UPDATE(a, b)                 SL_CSR_UPDATE(a, b, ss2_port_pml_err_info_pcs_tx_dp, tx_cdc_underrun)
+#define SS2_PORT_PML_ERR_INFO_PCS_TX_DP_TX_CDC_UNDERRUN_UPDATE(a, b)                 CSR_UPDATE(a, b, ss2_port_pml_err_info_pcs_tx_dp, tx_cdc_underrun)
 
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_TX_DEGRADE_FAILURE_GET(a)                     SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_tx_degrade_failure, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_RX_DEGRADE_FAILURE_GET(a)                     SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_rx_degrade_failure, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_TX_DEGRADE_FAILURE_GET(a)                     CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_tx_degrade_failure, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_RX_DEGRADE_FAILURE_GET(a)                     CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_rx_degrade_failure, 1)
 
-#define SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_0_GET(a)                        SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, llr_replay_at_max_0, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_1_GET(a)                        SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, llr_replay_at_max_1, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_2_GET(a)                        SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, llr_replay_at_max_2, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_3_GET(a)                        SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, llr_replay_at_max_3, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_0_GET(a)                        CSR_WORD_GET(a, ss2_port_pml_err_flg, llr_replay_at_max_0, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_1_GET(a)                        CSR_WORD_GET(a, ss2_port_pml_err_flg, llr_replay_at_max_1, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_2_GET(a)                        CSR_WORD_GET(a, ss2_port_pml_err_flg, llr_replay_at_max_2, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_3_GET(a)                        CSR_WORD_GET(a, ss2_port_pml_err_flg, llr_replay_at_max_3, 1)
 
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_0_GET(a)                            SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_0, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_1_GET(a)                            SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_1, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_2_GET(a)                            SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_2, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_3_GET(a)                            SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_3, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_0_GET(a)                            CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_0, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_1_GET(a)                            CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_1, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_2_GET(a)                            CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_2, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_3_GET(a)                            CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_3, 1)
 
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_0_GET(a)                         SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_lf_0, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_1_GET(a)                         SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_lf_1, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_2_GET(a)                         SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_lf_2, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_3_GET(a)                         SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_lf_3, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_0_GET(a)                         CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_lf_0, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_1_GET(a)                         CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_lf_1, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_2_GET(a)                         CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_lf_2, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_3_GET(a)                         CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_lf_3, 1)
 
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_0_GET(a)                         SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_rf_0, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_1_GET(a)                         SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_rf_1, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_2_GET(a)                         SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_rf_2, 1)
-#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_3_GET(a)                         SL_CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_rf_3, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_0_GET(a)                         CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_rf_0, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_1_GET(a)                         CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_rf_1, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_2_GET(a)                         CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_rf_2, 1)
+#define SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_3_GET(a)                         CSR_WORD_GET(a, ss2_port_pml_err_flg, pcs_link_down_rf_3, 1)
 
 #endif /* _SL_ASIC_CSRS_H_ */

@@ -11,15 +11,18 @@
 #include "sl_common.h"
 #include "sl_ctrl_link.h"
 #include "sl_ctrl_link_priv.h"
+#include "sl_ctrl_link_counters.h"
+#include "sl_ctrl_lgrp.h"
+#include "sl_ctrl_lgrp_notif.h"
 #include "sl_core_link.h"
 #include "sl_core_str.h"
 #include "sl_media_jack.h"
 #include "sl_media_lgrp.h"
 #include "base/sl_core_work_link.h"
 #include "base/sl_core_log.h"
-#include "hw/sl_core_hw_intr.h"
 #include "data/sl_core_data_lgrp.h"
 #include "data/sl_core_data_link.h"
+#include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_link.h"
 #include "hw/sl_core_hw_mac.h"
 #include "hw/sl_core_hw_llr.h"
@@ -1238,10 +1241,10 @@ out:
 	sl_core_hw_intr_flgs_clr_all(core_link);
 
 	/* clear underrun */
-	sl_core_read64(core_link, SS2_PORT_PML_ERR_INFO_PCS_TX_DP, &data64);
-	data64 = SS2_PORT_PML_ERR_INFO_PCS_TX_DP_TX_CDC_UNDERRUN_UPDATE(data64,
-		core_link->pcs.settings.underrun_clr);
-	sl_core_write64(core_link, SS2_PORT_PML_ERR_INFO_PCS_TX_DP, data64);
+	sl_core_read64(core_link, SL_CSR(ERR_INFO_PCS_TX_DP), &data64);
+	data64 = SL_CSR_UPDATE(data64, ERR_INFO_PCS_TX_DP_TX_CDC_UNDERRUN,
+			       core_link->pcs.settings.underrun_clr);
+	sl_core_write64(core_link, SL_CSR(ERR_INFO_PCS_TX_DP), data64);
 
 	if (core_link->fec.settings.up_settle_wait_ms && SL_PLATFORM_IS_HARDWARE(core_link->core_lgrp->core_ldev)) {
 		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_FEC_SETTLE_START);
@@ -2248,43 +2251,43 @@ void sl_core_hw_link_fault_intr_work(struct work_struct *work)
 	switch (core_link->num) {
 	case 0:
 		link_down =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_0_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_0, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		remote_fault =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_0_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_RF_0, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		local_fault =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_0_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_LF_0, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		llr_replay_max =
-		SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_0_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_0, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		break;
 	case 1:
 		link_down =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_1_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_1, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		remote_fault =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_1_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_RF_1, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		local_fault =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_1_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_LF_1, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		llr_replay_max =
-		SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_1_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_1, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		break;
 	case 2:
 		link_down =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_2_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_2, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		remote_fault =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_2_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_RF_2, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		local_fault =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_2_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_LF_2, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		llr_replay_max =
-		SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_2_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_2, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		break;
 	case 3:
 		link_down =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_3_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_3, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		remote_fault =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_3_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_RF_3, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		local_fault =
-		SS2_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_3_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_LF_3, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		llr_replay_max =
-		SS2_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_3_GET(core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_3, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
 		break;
 	default:
 		link_down      = 0;

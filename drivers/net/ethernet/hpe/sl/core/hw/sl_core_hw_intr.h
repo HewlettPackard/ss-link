@@ -4,6 +4,8 @@
 #ifndef _SL_CORE_HW_INTR_H_
 #define _SL_CORE_HW_INTR_H_
 
+#include <linux/types.h>
+
 #include "sl_asic.h"
 
 struct sl_core_link;
@@ -20,7 +22,7 @@ enum {
 	SL_CORE_HW_INTR_COUNT                    /* must be last */
 };
 
-#define SL_CORE_HW_INTR_FLGS_COUNT ((int)(SS2_PORT_PML_ERR_FLG_SIZE / sizeof(u64)))
+#define SL_CORE_HW_INTR_FLGS_COUNT ((int)(SL_CSR_PREFIX(ERR_FLG_SIZE) / sizeof(u64)))
 
 #define SL_CORE_HW_INTR_LOG_SIZE 30
 
