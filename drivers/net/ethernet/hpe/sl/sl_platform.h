@@ -13,4 +13,14 @@
 #define SL_PLATFORM_IS_EMULATOR(_ldev) \
 	((_ldev)->platform == PLATFORM_Z1)
 
+#define SL_PLATFORM_IS_R2(_ldev) \
+	((_ldev)->device_id == 0x0370)
+#define SL_PLATFORM_IS_R3(_ldev) \
+	((_ldev)->device_id == 0x041C)
+
+#define SL_PLATFORM_IS_C2(_ldev) \
+	((_ldev)->device_id == 0x0371)
+#define SL_PLATFORM_IS_C3(_ldev) \
+	((_ldev)->device_id == 0x0373)
+
 #endif /* _SL_PLATFORM_H_ */

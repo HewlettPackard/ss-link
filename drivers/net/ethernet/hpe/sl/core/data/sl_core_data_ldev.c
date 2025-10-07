@@ -9,6 +9,7 @@
 
 #include <linux/hpe/sl/sl_ldev.h>
 
+#include "sl_platform.h"
 #include "sl_asic.h"
 #include "base/sl_core_log.h"
 #include "sl_core_ldev.h"
@@ -16,12 +17,11 @@
 #include "data/sl_core_data_ldev.h"
 #include "data/sl_core_data_lgrp.h"
 #include "hw/sl_core_hw_serdes_osprey.h"
+#include "hw/sl_core_hw_serdes_condor.h"
 
 #if defined(SL_TEST)
 #include "test/sl_test_data.h"
 #endif
-// FIXME: include this when we have a condor
-//#include "hw/sl_core_hw_serdes_condor.h"
 
 static struct sl_core_ldev *core_ldevs[SL_ASIC_MAX_LDEVS];
 static DEFINE_SPINLOCK(core_ldevs_lock);
@@ -62,8 +62,10 @@ int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 
 	core_ldev->workqueue = workqueue;
 
-	// FIXME: for now we assume it's R2, so Osprey
-	core_ldev->serdes.addrs = serdes_addrs_osprey;
+	if (SL_PLATFORM_IS_R3(core_ldev) || SL_PLATFORM_IS_C3(core_ldev))
+		core_ldev->serdes.addrs = serdes_addrs_condor;
+	else
+		core_ldev->serdes.addrs = serdes_addrs_osprey;
 
 	sl_core_log_dbg(core_ldev, LOG_NAME, "new (ldev = 0x%p, platform = %u, revision = %u)",
 		core_ldev, core_ldev->platform, core_ldev->revision);
