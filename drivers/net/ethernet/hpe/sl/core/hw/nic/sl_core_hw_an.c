@@ -21,7 +21,7 @@ void sl_core_hw_an_config_timers(struct sl_core_link *core_link)
 
 	sl_core_log_dbg(core_link, LOG_NAME, "config timers (port = %d)", port);
 
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_TIMERS + 8, autoneg_timers.qw[1]);
+	sl_core_write64(core_link, SL_CSR(CFG_PCS_AUTONEG_TIMERS) + 8, autoneg_timers.qw[1]);
 
-	sl_core_flush64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_TIMERS + 8);
+	sl_core_flush64(core_link, SL_CSR(CFG_PCS_AUTONEG_TIMERS) + 8);
 }

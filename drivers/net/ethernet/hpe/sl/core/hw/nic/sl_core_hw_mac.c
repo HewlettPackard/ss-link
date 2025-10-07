@@ -20,14 +20,14 @@ void sl_core_hw_mac_tx_config_subport(struct sl_core_mac *core_mac)
 
 	sl_core_log_dbg(core_mac, LOG_NAME, "tx config subport (port = %d)", port);
 
-	sl_core_mac_read64(core_mac, SS2_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num), &data64);
-	data64 = SS2_PORT_PML_CFG_TX_MAC_SUBPORT_MAC_CDT_THRESH_UPDATE(data64,
-		core_mac->settings.tx_cdt_thresh);
-	data64 = SS2_PORT_PML_CFG_TX_MAC_SUBPORT_MAC_CDT_INIT_VAL_UPDATE(data64,
-		core_mac->settings.tx_cdt_init_val);
-	data64 = SS2_PORT_PML_CFG_TX_MAC_SUBPORT_SHORT_PREAMBLE_UPDATE(data64,
-		core_mac->settings.tx_short_preamble);
-	sl_core_mac_write64(core_mac, SS2_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num), data64);
+	sl_core_mac_read64(core_mac, SL_CSR_LINK(CFG_TX_MAC_SUBPORT, core_mac->num), &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_TX_MAC_SUBPORT_MAC_CDT_THRESH,
+			       core_mac->settings.tx_cdt_thresh);
+	data64 = SL_CSR_UPDATE(data64, CFG_TX_MAC_SUBPORT_MAC_CDT_INIT_VAL,
+			       core_mac->settings.tx_cdt_init_val);
+	data64 = SL_CSR_UPDATE(data64, CFG_TX_MAC_SUBPORT_SHORT_PREAMBLE,
+			       core_mac->settings.tx_short_preamble);
+	sl_core_mac_write64(core_mac, SL_CSR_LINK(CFG_TX_MAC_SUBPORT, core_mac->num), data64);
 
-	sl_core_mac_flush64(core_mac, SS2_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num));
+	sl_core_mac_flush64(core_mac, SL_CSR_LINK(CFG_TX_MAC_SUBPORT, core_mac->num));
 }
