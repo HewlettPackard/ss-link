@@ -24,10 +24,11 @@ $(SL_NAME)-$(SL_BUILD_SWITCH) += \
 	media/switch/sl_media_io.o                    \
 	media/switch/sl_media_jack.o                  \
 	media/switch/sl_media_jack_fake.o             \
+	media/data/switch/sl_media_data_ldev.o        \
 	media/data/switch/sl_media_data_jack.o        \
 	media/data/switch/sl_media_data_jack_scan.o   \
 	media/data/switch/sl_media_data_jack_event.o  \
-	media/data/switch/sl_media_data_jack_emu.o    \
+	media/data/switch/sl_media_data_jack_fake.o   \
 	core/hw/switch/sl_core_hw_fec.o               \
 	core/hw/switch/sl_core_hw_llr.o               \
 	core/hw/switch/sl_core_hw_an.o                \
@@ -43,8 +44,8 @@ $(SL_NAME)-$(SL_BUILD_SWITCH_EMU) += \
 	media/emu/sl_media_jack.o                   \
 	media/switch/sl_media_jack_fake.o           \
 	media/data/emu/sl_media_data_jack.o         \
-	media/data/switch/sl_media_data_jack_emu.o  \
-	media/data/nic/sl_media_data_jack_emu.o     \
+	media/data/emu/sl_media_data_ldev.o         \
+	media/data/switch/sl_media_data_jack_fake.o \
 	core/hw/switch/sl_core_hw_fec.o             \
 	core/hw/switch/sl_core_hw_llr.o             \
 	core/hw/switch/sl_core_hw_an.o              \
@@ -61,7 +62,7 @@ $(SL_NAME)-$(SL_BUILD_NIC) += \
 	media/nic/sl_media_ldev.o                  \
 	media/data/nic/sl_media_data_ldev.o        \
 	media/data/nic/sl_media_data_jack.o        \
-	media/data/nic/sl_media_data_jack_emu.o    \
+	media/data/nic/sl_media_data_jack_fake.o   \
 	core/hw/nic/sl_core_hw_fec.o               \
 	core/hw/nic/sl_core_hw_llr.o               \
 	core/hw/nic/sl_core_hw_an.o                \

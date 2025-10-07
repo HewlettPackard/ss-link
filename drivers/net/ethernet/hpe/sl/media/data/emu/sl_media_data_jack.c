@@ -40,6 +40,31 @@ void sl_media_data_jack_scan_cancel(struct sl_media_ldev *media_ldev)
 {
 }
 
+int sl_media_data_jack_lgrp_connect(struct sl_media_lgrp *media_lgrp)
+{
+	struct sl_media_jack *media_jack;
+	u8                    i;
+
+	sl_media_log_dbg(media_lgrp, LOG_NAME, "jack lgrp connect");
+
+	media_jack = sl_media_data_jack_get(media_lgrp->media_ldev->num,
+					    media_lgrp->num >> (SL_MEDIA_LGRPS_DIVIDE_PER_PORT));
+	for (i = 0; i < SL_MEDIA_LGRPS_PER_PORT; ++i) {
+		if (media_jack->cable_info[i].lgrp_num == media_lgrp->num) {
+			media_lgrp->media_jack = media_jack;
+			media_lgrp->cable_info = &media_jack->cable_info[i];
+			return 0;
+		}
+	}
+
+	return -EFAULT;
+}
+
+int sl_media_data_jack_unregister_event_notifier(void)
+{
+	return 0;
+}
+
 void sl_media_data_jack_event_ignore_set(bool val)
 {
 }

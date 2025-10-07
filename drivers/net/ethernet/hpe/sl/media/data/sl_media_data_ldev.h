@@ -12,6 +12,8 @@ struct sl_uc_accessor;
 
 int                   sl_media_data_ldev_new(u8 ldev_num, struct workqueue_struct *workqueue);
 void                  sl_media_data_ldev_del(u8 ldev_num);
+void                  sl_media_data_ldev_lgrp_del(u8 ldev_num);
+void                  sl_media_data_ldev_jack_del(u8 ldev_num);
 struct sl_media_ldev *sl_media_data_ldev_get(u8 ldev_num);
 
 int sl_media_data_ldev_uc_ops_set(u8 ldev_num, struct sl_uc_ops *uc_ops,

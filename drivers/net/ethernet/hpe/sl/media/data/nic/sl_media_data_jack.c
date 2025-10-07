@@ -38,16 +38,6 @@ int sl_media_data_jack_scan(struct sl_media_ldev *media_ldev)
 	return 0;
 }
 
-void sl_media_data_jack_work_init(struct sl_media_jack *media_jack)
-{
-}
-
-int sl_media_data_jack_fake_media_attr_set(struct sl_media_jack *media_jack,
-		struct sl_media_lgrp_cable_info *cable_info, struct sl_media_attr *fake_media_attr)
-{
-	return 0;
-}
-
 void sl_media_data_jack_scan_cancel(struct sl_media_ldev *media_ldev)
 {
 }
@@ -56,9 +46,24 @@ void sl_media_data_jack_event_ignore_set(bool val)
 {
 }
 
-void sl_media_data_jack_fake_media_attr_clr(struct sl_media_jack *media_jack,
-		struct sl_media_lgrp_cable_info *cable_info)
+int sl_media_data_jack_lgrp_connect(struct sl_media_lgrp *media_lgrp)
 {
+	struct sl_media_jack *media_jack;
+	u8                    i;
+
+	sl_media_log_dbg(media_lgrp, LOG_NAME, "jack lgrp connect");
+
+	media_jack = sl_media_data_jack_get(media_lgrp->media_ldev->num,
+					    media_lgrp->num >> (SL_MEDIA_LGRPS_DIVIDE_PER_PORT));
+	for (i = 0; i < SL_MEDIA_LGRPS_PER_PORT; ++i) {
+		if (media_jack->cable_info[i].lgrp_num == media_lgrp->num) {
+			media_lgrp->media_jack = media_jack;
+			media_lgrp->cable_info = &media_jack->cable_info[i];
+			return 0;
+		}
+	}
+
+	return -EFAULT;
 }
 
 #define DATA_PATH_STATE_DEACTIVATED       0x1
@@ -441,5 +446,14 @@ void sl_media_data_jack_cable_temp_monitor_start(struct sl_media_ldev *media_lde
 }
 
 void sl_media_data_jack_cable_temp_monitor_stop(struct sl_media_ldev *media_ldev)
+{
+}
+
+int sl_media_data_jack_unregister_event_notifier(void)
+{
+	return 0;
+}
+
+void sl_media_data_jack_work_init(struct sl_media_jack *media_jack)
 {
 }
