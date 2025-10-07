@@ -16,13 +16,20 @@
 #include "rosetta2_user_defs.h"
 #pragma GCC diagnostic pop
 
-#define SL_CSR_PREFIX(_csr) SS2_PORT_PML_##_csr
+#define SL_CSR_PREFIX(_csr) \
+	SS2_PORT_PML_##_csr
 
 #define SL_CSR(_csr_name) \
 	SL_CSR_PREFIX(_csr_name)
 
+#define SL_CSR_TYPE(_csr_type) \
+	SL_CSR_PREFIX(_csr_type)
+
 #define SL_CSR_LINK(_csr_name, _num) \
 	SL_CSR_PREFIX(_csr_name)(_num)
+
+#define SL_CSR_OFFSET(_csr_name, _offset) \
+	SL_CSR_PREFIX(_csr_name##_OFFSET)(_offset)
 
 #define SL_CSR_GET(_csr_name, _csr_data) \
 	SL_CSR_PREFIX(_csr_name##_GET)(_csr_data)
@@ -33,9 +40,13 @@
 #define SL_CSR_UPDATE(_csr_data, _csr_field_name, _new_val) \
 	SL_CSR_PREFIX(_csr_field_name##_UPDATE)(_csr_data, _new_val)
 
+#define SL_PF_PML_BASE(_lgrp_num) \
+	R2_PF_PML_BASE(_lgrp_num)
+
 #define SS2_PORT_BASE(port) SS2_PORT_PML_BASE(port)
 // FIXME: temporary addition in anticipation of CSR changes
-#define PORT_PML_CFG_PORT_GROUP	(SS2_PORT_PML_BASE(port) + SS2_PORT_PML_CFG_PORT_GROUP_OFFSET)
+#define SL_PORT_PML_CFG_PORT_GROUP \
+	(SS2_PORT_PML_BASE(port) + SS2_PORT_PML_CFG_PORT_GROUP_OFFSET)
 
 // FIXME: leave everything below in this file
 

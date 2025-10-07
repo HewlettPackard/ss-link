@@ -922,9 +922,9 @@ void sl_test_pg_cfg_set(u8 ldev_num, u8 lgrp_num, u8 data)
 	sl_log_dbg(core_lgrp, LOG_BLOCK, LOG_NAME,
 		"pg_cfg_set (port = %u, data = %u)", port, data);
 
-	sl_core_lgrp_read64(core_lgrp, PORT_PML_CFG_PORT_GROUP, &data64);
-	data64 = SS2_PORT_PML_CFG_PORT_GROUP_PG_CFG_UPDATE(data64, data);
-	sl_core_lgrp_write64(core_lgrp, PORT_PML_CFG_PORT_GROUP, data64);
-	sl_core_lgrp_flush64(core_lgrp, PORT_PML_CFG_PORT_GROUP);
+	sl_core_lgrp_read64(core_lgrp, SL_PORT_PML_CFG_PORT_GROUP, &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_PORT_GROUP_PG_CFG, data);
+	sl_core_lgrp_write64(core_lgrp, SL_PORT_PML_CFG_PORT_GROUP, data64);
+	sl_core_lgrp_flush64(core_lgrp, SL_PORT_PML_CFG_PORT_GROUP);
 }
 EXPORT_SYMBOL(sl_test_pg_cfg_set);

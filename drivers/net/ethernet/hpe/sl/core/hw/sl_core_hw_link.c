@@ -2427,12 +2427,12 @@ void sl_core_hw_link_lane_degrade_intr_work(struct work_struct *work)
 	/* wait before reading CSR so the lane degrade values stabilize */
 	msleep(20);
 
-	sl_core_read64(core_link, SS2_PORT_PML_STS_PCS_LANE_DEGRADE, &data64);
+	sl_core_read64(core_link, SL_CSR(STS_PCS_LANE_DEGRADE), &data64);
 
-	val64 = SS2_PORT_PML_STS_PCS_LANE_DEGRADE_WORD0_RX_PLS_AVAILABLE_GET(data64);
+	val64 = SL_CSR_GET(STS_PCS_LANE_DEGRADE_WORD0_RX_PLS_AVAILABLE, data64);
 	ald_info.rx_degrade_map = (u8)val64;
 
-	val64 = SS2_PORT_PML_STS_PCS_LANE_DEGRADE_WORD0_LP_PLS_AVAILABLE_GET(data64);
+	val64 = SL_CSR_GET(STS_PCS_LANE_DEGRADE_WORD0_LP_PLS_AVAILABLE, data64);
 	ald_info.tx_degrade_map = (u8)val64;
 
 	if ((ald_info.rx_degrade_map != core_link->degrade_info.rx_degrade_map) &&

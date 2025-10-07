@@ -44,7 +44,7 @@ void sl_core_hw_llr_link_init(struct sl_core_link *core_link)
 
 	sl_core_read64(core_link, SL_CSR_LINK(CFG_LLR_SUBPORT, core_link->num), &data64);
 	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
-			       SL_CSR(LINK_DN_BEHAVIOR_T_LD_DISCARD));
+			       SL_CSR_TYPE(LINK_DN_BEHAVIOR_T_LD_DISCARD));
 	sl_core_write64(core_link, SL_CSR_LINK(CFG_LLR_SUBPORT, core_link->num), data64);
 
 	sl_core_flush64(core_link, SL_CSR_LINK(CFG_LLR_SUBPORT, core_link->num));
@@ -213,7 +213,7 @@ static void sl_core_hw_llr_down_behavior_discard_set(struct sl_core_llr *core_ll
 
 	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), &data64);
 	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
-			       SL_CSR(LINK_DN_BEHAVIOR_T_LD_DISCARD));
+			       SL_CSR_TYPE(LINK_DN_BEHAVIOR_T_LD_DISCARD));
 	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), data64);
 
 	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num));

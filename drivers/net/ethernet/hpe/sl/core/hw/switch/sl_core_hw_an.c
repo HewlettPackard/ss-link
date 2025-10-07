@@ -21,15 +21,15 @@ void sl_core_hw_an_config_timers(struct sl_core_link *core_link)
 
 	sl_core_log_dbg(core_link, LOG_NAME, "config timers (port = %d)", port);
 
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_TIMERS + 8, &data64);
-	data64 = SS2_PORT_PML_CFG_PCS_AUTONEG_TIMERS_WORD1_LINK_FAIL_INHIBIT_TIMER_MAX_UPDATE(data64, 0x3FFFFFFFF);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_TIMERS + 8, data64);
+	sl_core_read64(core_link, SL_CSR(CFG_PCS_AUTONEG_TIMERS) + 8, &data64);
+	data64 = SL_CSR_UPDATE(data64, CFG_PCS_AUTONEG_TIMERS_WORD1_LINK_FAIL_INHIBIT_TIMER_MAX, 0x3FFFFFFFF);
+	sl_core_write64(core_link, SL_CSR(CFG_PCS_AUTONEG_TIMERS) + 8, data64);
 
 	if (SL_PLATFORM_IS_EMULATOR(core_link->core_lgrp->core_ldev)) {
-		sl_core_read64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_TIMERS, &data64);
-		data64 = SS2_PORT_PML_CFG_PCS_AUTONEG_TIMERS_WORD0_BREAK_LINK_TIMER_MAX_UPDATE(data64, 50000);
-		sl_core_write64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_TIMERS, data64);
+		sl_core_read64(core_link, SL_CSR(CFG_PCS_AUTONEG_TIMERS), &data64);
+		data64 = SL_CSR_UPDATE(data64, CFG_PCS_AUTONEG_TIMERS_WORD0_BREAK_LINK_TIMER_MAX, 50000);
+		sl_core_write64(core_link, SL_CSR(CFG_PCS_AUTONEG_TIMERS), data64);
 	}
 
-	sl_core_flush64(core_link, SS2_PORT_PML_CFG_PCS_AUTONEG_TIMERS + 8);
+	sl_core_flush64(core_link, SL_CSR(CFG_PCS_AUTONEG_TIMERS) + 8);
 }
