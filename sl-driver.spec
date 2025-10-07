@@ -215,8 +215,9 @@ ${postinst} %{name} %{version}-%{release}
 /usr/sbin/dkms remove -m %{name} -v %{version}-%{release} --all --rpm_safe_upgrade || true
 
 %files
-/lib/firmware/sl_fw_quad_3.04.bin
-/lib/firmware/sl_fw_octet_3.08.bin
+/lib/firmware/sl_fw_ss2_quad_3.04.bin
+/lib/firmware/sl_fw_ss2_octet_3.08.bin
+/lib/firmware/sl_fw_ss3_1.00.bin
 /lib/firmware/sl_cable_db.bin
 /usr/bin/slstat
 
@@ -231,8 +232,9 @@ ${postinst} %{name} %{version}-%{release}
 %{_includedir}/linux/hpe/sl/sl_test.h
 %{_includedir}/linux/hpe/sl/sl_fec.h
 %{prefix}/src/sl/*/Module.symvers
-/lib/firmware/sl_fw_quad_3.04.bin
-/lib/firmware/sl_fw_octet_3.08.bin
+/lib/firmware/sl_fw_ss2_quad_3.04.bin
+/lib/firmware/sl_fw_ss2_octet_3.08.bin
+/lib/firmware/sl_fw_ss3_1.00.bin
 /lib/firmware/sl_cable_db.bin
 /usr/bin/slstat
 

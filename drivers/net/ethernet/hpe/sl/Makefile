@@ -81,10 +81,14 @@ UNINSTALL_LINUX_HDRS     += sl_mac.h
 UNINSTALL_LINUX_HDRS     += sl_media.h
 UNINSTALL_LINUX_HDRS     += sl_test.h
 
+FW_PREFIX_SS2=sl_fw_ss2
+FW_PREFIX_SS3=sl_fw_ss3
 FW_QUAD_NAME=quad
-FW_QUAD_VER=3.04
+FW_QUAD_VER_SS2=3.04
 FW_OCTET_NAME=octet
-FW_OCTET_VER=3.08
+FW_OCTET_VER_SS2=3.08
+## FIXME: need to get the real version
+FW_VER_SS3=1.00
 FW_PATH=core/hw/ucode
 
 CABLE_DB_NAME=sl_cable_db
@@ -102,12 +106,14 @@ modules:
 	$(MAKE) $(KNL_BUILD_ARGS) $@
 
 fw:
-	$(MDIR)/../../../../../scripts/make_ucode_bin.sh $(MDIR)/$(FW_PATH)/$(FW_QUAD_NAME).h  $(MDIR)/$(FW_PATH)/sl_fw_$(FW_QUAD_NAME)_$(FW_QUAD_VER).bin
-	$(MDIR)/../../../../../scripts/make_ucode_bin.sh $(MDIR)/$(FW_PATH)/$(FW_OCTET_NAME).h $(MDIR)/$(FW_PATH)/sl_fw_$(FW_OCTET_NAME)_$(FW_OCTET_VER).bin
+	$(MDIR)/../../../../../scripts/make_ucode_bin.sh $(MDIR)/$(FW_PATH)/ss2_$(FW_QUAD_NAME).h  $(MDIR)/$(FW_PATH)/$(FW_PREFIX_SS2)_$(FW_QUAD_NAME)_$(FW_QUAD_VER_SS2).bin
+	$(MDIR)/../../../../../scripts/make_ucode_bin.sh $(MDIR)/$(FW_PATH)/ss2_$(FW_OCTET_NAME).h $(MDIR)/$(FW_PATH)/$(FW_PREFIX_SS2)_$(FW_OCTET_NAME)_$(FW_OCTET_VER_SS2).bin
+	$(MDIR)/../../../../../scripts/make_ucode_bin.sh $(MDIR)/$(FW_PATH)/ss3.h                  $(MDIR)/$(FW_PATH)/$(FW_PREFIX_SS3)_$(FW_VER_SS3).bin
 
 fw_clean:
-	$(RM) $(MDIR)/$(FW_PATH)/sl_fw_$(FW_QUAD_NAME)_$(FW_QUAD_VER).bin
-	$(RM) $(MDIR)/$(FW_PATH)/sl_fw_$(FW_OCTET_NAME)_$(FW_OCTET_VER).bin
+	$(RM) $(MDIR)/$(FW_PATH)/$(FW_PREFIX_SS2)_$(FW_QUAD_NAME)_$(FW_QUAD_VER_SS2).bin
+	$(RM) $(MDIR)/$(FW_PATH)/$(FW_PREFIX_SS2)_$(FW_OCTET_NAME)_$(FW_OCTET_VER_SS2).bin
+	$(RM) $(MDIR)/$(FW_PATH)/$(FW_PREFIX_SS3)_$(FW_VER_SS3).bin
 
 cable_db:
 	python3 $(MDIR)/../../../../../scripts/cable_db_to_bin.py \
@@ -133,9 +139,10 @@ stage_install: modules fw cable_db
 	$(INSTALL) -d $(STAGING_DIR)/usr/bin
 	$(INSTALL) -m 755 ../../../../../usr/slstat $(STAGING_DIR)/usr/bin
 	$(INSTALL) -d $(STAGING_DIR)/lib/firmware
-	$(INSTALL) -m 755 $(MDIR)/$(FW_PATH)/sl_fw_$(FW_QUAD_NAME)_$(FW_QUAD_VER).bin   $(STAGING_DIR)/lib/firmware
-	$(INSTALL) -m 755 $(MDIR)/$(FW_PATH)/sl_fw_$(FW_OCTET_NAME)_$(FW_OCTET_VER).bin $(STAGING_DIR)/lib/firmware
-	$(INSTALL) -m 644 $(MDIR)/$(CABLE_DB_PATH)/$(CABLE_DB_NAME).bin $(STAGING_DIR)/lib/firmware
+	$(INSTALL) -m 755 $(MDIR)/$(FW_PATH)/$(FW_PREFIX_SS2)_$(FW_QUAD_NAME)_$(FW_QUAD_VER_SS2).bin   $(STAGING_DIR)/lib/firmware
+	$(INSTALL) -m 755 $(MDIR)/$(FW_PATH)/$(FW_PREFIX_SS2)_$(FW_OCTET_NAME)_$(FW_OCTET_VER_SS2).bin $(STAGING_DIR)/lib/firmware
+	$(INSTALL) -m 755 $(MDIR)/$(FW_PATH)/$(FW_PREFIX_SS3)_$(FW_VER_SS3).bin                        $(STAGING_DIR)/lib/firmware
+	$(INSTALL) -m 644 $(MDIR)/$(CABLE_DB_PATH)/$(CABLE_DB_NAME).bin                                $(STAGING_DIR)/lib/firmware
 
 stage_uninstall:
 	if [ -d "$(STAGING_DIR)" ]; then \
@@ -143,8 +150,9 @@ stage_uninstall:
 			$(RM) $(STAGING_DIR)/usr/include/linux/hpe/sl/$$hdr; \
 		done; \
 		$(RM) $(STAGING_DIR)/usr/bin/slstat; \
-		$(RM) $(STAGING_DIR)/lib/firmware/sl_fw_$(FW_QUAD_NAME)_$(FW_QUAD_VER).bin; \
-		$(RM) $(STAGING_DIR)/lib/firmware/sl_fw_$(FW_OCTET_NAME)_$(FW_OCTET_VER).bin; \
+		$(RM) $(STAGING_DIR)/lib/firmware/$(FW_PREFIX_SS2)_$(FW_QUAD_NAME)_$(FW_QUAD_VER_SS2).bin; \
+		$(RM) $(STAGING_DIR)/lib/firmware/$(FW_PREFIX_SS2)_$(FW_OCTET_NAME)_$(FW_OCTET_VER_SS2).bin; \
+		$(RM) $(STAGING_DIR)/lib/firmware/$(FW_PREFIX_SS3)_$(FW_VER_SS3).bin; \
 		$(RM) $(STAGING_DIR)/lib/firmware/$(CABLE_DB_NAME).bin; \
 		if [ -d "$(STAGING_DIR)/lib/modules" ]; then \
 			find "$(STAGING_DIR)/lib/modules" -type f \
