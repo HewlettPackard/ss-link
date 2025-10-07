@@ -192,12 +192,47 @@ static void sl_core_hw_link_down_callback(struct sl_core_link *core_link)
 		sl_core_log_warn_trace(core_link, LOG_NAME, "down callback failed [%d]", rtn);
 }
 
+static void sl_core_hw_link_up_no_pcs(struct sl_core_link *core_link)
+{
+	struct sl_core_link_up_info link_up_info;
+
+	sl_core_data_link_settings(core_link);
+
+	sl_core_data_link_state_set(core_link, SL_CORE_LINK_STATE_UP);
+	sl_core_data_link_last_up_fail_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_NONE);
+
+	spin_lock(&core_link->link.data_lock);
+
+	set_bit(SL_CORE_INFO_MAP_MEDIA_OK,  (unsigned long *)&core_link->info_map);
+	set_bit(SL_CORE_INFO_MAP_SERDES_OK, (unsigned long *)&core_link->info_map);
+	set_bit(SL_CORE_INFO_MAP_FEC_OK,    (unsigned long *)&core_link->info_map);
+	set_bit(SL_CORE_INFO_MAP_PCS_OK,    (unsigned long *)&core_link->info_map);
+	set_bit(SL_CORE_INFO_MAP_LINK_UP,   (unsigned long *)&core_link->info_map);
+
+	link_up_info.info_map = core_link->info_map;
+	link_up_info.speed    = core_link->pcs.settings.speed;
+	link_up_info.fec_mode = core_link->fec.settings.mode;
+	link_up_info.fec_type = core_link->fec.settings.type;
+
+	spin_unlock(&core_link->link.data_lock);
+
+	sl_core_data_link_state_get(core_link, &link_up_info.state);
+	link_up_info.cause_map = sl_core_data_link_last_up_fail_cause_map_get(core_link);
+
+	sl_core_hw_link_up_callback(core_link, &link_up_info);
+}
+
 static int sl_core_hw_link_media_check(struct sl_core_link *core_link)
 {
 	struct sl_media_lgrp *media_lgrp;
 	int                   rtn;
 
 	sl_core_log_dbg(core_link, LOG_NAME, "media check (link = 0x%p)", core_link);
+
+	if (SL_PLATFORM_IS_NO_PCS(core_link->core_lgrp->core_ldev)) {
+		sl_core_hw_link_up_no_pcs(core_link);
+		return 0;
+	}
 
 	if (is_flag_set(sl_core_data_lgrp_config_flags_get(core_link->core_lgrp),
 			SL_LGRP_CONFIG_OPT_LOOPBACK_SERDES_ENABLE)) {
@@ -1689,6 +1724,13 @@ void sl_core_hw_link_up_fail_work(struct work_struct *work)
 	sl_core_data_link_info_map_clr(core_link, SL_CORE_INFO_MAP_NUM_BITS);
 }
 
+static void sl_core_hw_link_down_no_pcs(struct sl_core_link *core_link)
+{
+	sl_core_data_link_state_set(core_link, SL_CORE_LINK_STATE_DOWN);
+	sl_core_hw_link_down_callback(core_link);
+	sl_core_data_link_info_map_clr(core_link, SL_CORE_INFO_MAP_NUM_BITS);
+}
+
 void sl_core_hw_link_down_work(struct work_struct *work)
 {
 	int                                 rtn;
@@ -1701,6 +1743,11 @@ void sl_core_hw_link_down_work(struct work_struct *work)
 	core_link = container_of(work, struct sl_core_link, work[SL_CORE_WORK_LINK_DOWN]);
 
 	sl_core_log_dbg(core_link, LOG_NAME, "down work");
+
+	if (SL_PLATFORM_IS_NO_PCS(core_link->core_lgrp->core_ldev)) {
+		sl_core_hw_link_down_no_pcs(core_link);
+		return;
+	}
 
 	sl_core_data_link_state_get(core_link, &link_state);
 	if (link_state != SL_CORE_LINK_STATE_GOING_DOWN) {
@@ -2401,7 +2448,7 @@ link_down:
 
 static inline int sl_core_hw_link_speed_get(u32 pcs_mode, int hweight)
 {
-    return hweight * (pcs_mode == SL_CORE_HW_PCS_MODE_CK_400G ? 100 : 50);
+	return hweight * (pcs_mode == SL_CORE_HW_PCS_MODE_CK_400G ? 100 : 50);
 }
 
 void sl_core_hw_link_lane_degrade_intr_work(struct work_struct *work)

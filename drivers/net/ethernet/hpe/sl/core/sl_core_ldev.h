@@ -58,6 +58,8 @@ struct sl_core_ldev {
 	} serdes;
 
 	struct workqueue_struct  *workqueue;
+
+	bool                      is_no_pcs;
 };
 
 int                  sl_core_ldev_new(u8 ldev_num,

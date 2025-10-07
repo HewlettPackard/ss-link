@@ -13,6 +13,9 @@
 #define SL_PLATFORM_IS_EMULATOR(_ldev) \
 	((_ldev)->platform == PLATFORM_Z1)
 
+#define SL_PLATFORM_IS_NO_PCS(_ldev) \
+	((_ldev)->is_no_pcs == true)
+
 #define SL_PLATFORM_IS_R2(_ldev) \
 	((_ldev)->device_id == 0x0370)
 #define SL_PLATFORM_IS_R3(_ldev) \

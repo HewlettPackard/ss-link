@@ -62,6 +62,14 @@ int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 
 	core_ldev->workqueue = workqueue;
 
+	if (SL_PLATFORM_IS_EMULATOR(core_ldev)) {
+		u32 port;
+
+		port = 0;
+		sl_core_log_dbg(core_ldev, LOG_NAME, "is no pcs (port = %u)", port);
+		core_ldev->is_no_pcs = (ops->read64(accessors->pci, SL_CSR(CFG_PCS)) == -1);
+	}
+
 	if (SL_PLATFORM_IS_R3(core_ldev) || SL_PLATFORM_IS_C3(core_ldev))
 		core_ldev->serdes.addrs = serdes_addrs_condor;
 	else

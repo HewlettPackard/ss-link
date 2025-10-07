@@ -7,6 +7,7 @@
 #include <linux/delay.h>
 #include <linux/workqueue.h>
 
+#include "sl_platform.h"
 #include "sl_asic.h"
 #include "sl_core_str.h"
 #include "sl_core_lgrp.h"
@@ -106,6 +107,9 @@ static void sl_core_hw_llr_ordered_sets_start(struct sl_core_llr *core_llr)
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "ordered sets start (port = %d)", port);
 
+	if (SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev))
+		return;
+
 	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_RX_PCS_SUBPORT, core_llr->num), &data64);
 	data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 1); /* enable */
 	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_RX_PCS_SUBPORT, core_llr->num), data64);
@@ -125,6 +129,9 @@ static void sl_core_hw_llr_ordered_sets_stop(struct sl_core_llr *core_llr)
 	port = core_llr->core_lgrp->num;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "ordered sets stop (port = %d)", port);
+
+	if (SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev))
+		return;
 
 	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_RX_PCS_SUBPORT, core_llr->num), &data64);
 	data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 0); /* disable */
@@ -150,15 +157,16 @@ static void sl_core_hw_llr_on(struct sl_core_llr *core_llr)
 	core_link = sl_core_link_get(core_llr->core_lgrp->core_ldev->num,
 				     core_llr->core_lgrp->num, core_llr->num);
 
-	sl_core_llr_read64(core_llr, SL_CSR(CFG_RX_PCS), &data64);
-	if (sl_core_link_config_is_enable_ald_set(core_link)) {
-		data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
-		data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
-	} else {
-		data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
-		data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
+	if (!SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev)) {
+		sl_core_llr_read64(core_llr, SL_CSR(CFG_RX_PCS), &data64);
+		if (sl_core_link_config_is_enable_ald_set(core_link)) {
+			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
+			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
+		} else {
+			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
+			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
+		}
 	}
-	sl_core_llr_write64(core_llr, SL_CSR(CFG_RX_PCS), data64);
 
 	if (sl_core_link_config_is_enable_ald_set(core_link))
 		sl_core_hw_pcs_keep_all_lanes_active_set(core_link, 1);
@@ -185,15 +193,17 @@ static void sl_core_hw_llr_off(struct sl_core_llr *core_llr)
 	core_link = sl_core_link_get(core_llr->core_lgrp->core_ldev->num,
 				     core_llr->core_lgrp->num, core_llr->num);
 
-	sl_core_llr_read64(core_llr, SL_CSR(CFG_RX_PCS), &data64);
-	if (sl_core_link_config_is_enable_ald_set(core_link)) {
-		data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
-		data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
-	} else {
-		data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 1);
-		data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
+	if (!SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev)) {
+		sl_core_llr_read64(core_llr, SL_CSR(CFG_RX_PCS), &data64);
+		if (sl_core_link_config_is_enable_ald_set(core_link)) {
+			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
+			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
+		} else {
+			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 1);
+			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
+		}
+		sl_core_llr_write64(core_llr, SL_CSR(CFG_RX_PCS), data64);
 	}
-	sl_core_llr_write64(core_llr, SL_CSR(CFG_RX_PCS), data64);
 
 	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), &data64);
 	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_LLR_MODE, 0); /* OFF */

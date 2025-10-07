@@ -3,6 +3,7 @@
 
 #include <linux/types.h>
 
+#include "sl_platform.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link.h"
 #include "base/sl_core_log.h"
@@ -20,6 +21,9 @@ void sl_core_hw_pcs_keep_all_lanes_active_set(struct sl_core_link *core_link, u6
 
 	sl_core_log_dbg(core_link, LOG_NAME,
 			"keep all lanes active set (port = %u, value 0x%llX)", port, value);
+
+	if (!SL_PLATFORM_IS_NO_PCS(core_link->core_lgrp->core_ldev))
+		return;
 
 	sl_core_read64(core_link, SS2_PORT_PML_CFG_TX_PCS, &data64);
 	data64 = SS2_PORT_PML_CFG_TX_PCS_KEEP_ALL_LANES_ACTIVE_UPDATE(data64, value);
