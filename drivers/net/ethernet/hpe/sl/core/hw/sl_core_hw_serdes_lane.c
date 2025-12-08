@@ -4,6 +4,7 @@
 #include <linux/types.h>
 #include <linux/delay.h>
 
+#include "sl_csr.h"
 #include "sl_asic.h"
 #include "sl_common.h"
 #include "sl_core_lgrp.h"
@@ -286,17 +287,19 @@ int sl_core_hw_serdes_lane_osr_get(struct sl_core_lgrp *core_lgrp, u8 asic_lane_
 {
 	u64 data64;
 	u32 port;
-
-	port = core_lgrp->num;
+	u64 osr_mode;
 
 	if (!SL_PLATFORM_IS_HARDWARE(core_lgrp->core_ldev)) {
 		*osr = SL_CORE_HW_SERDES_OSR_OSX2; // FIXME: get this from core
 		return 0;
 	}
 
-	sl_core_lgrp_read64(core_lgrp, SL_CSR_LINK(CFG_SERDES_TX, asic_lane_num), &data64);
+	port = core_lgrp->num;
 
-	*osr = (SL_CSR_GET(CFG_SERDES_TX_PMD_TX_OSR_MODE, data64) & 0x3F);
+	SL_CSR_READ_LGRP_LANE_NUM(core_lgrp->core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_TX, &data64);
+
+	SL_CSR_GET(core_lgrp->core_ldev, &osr_mode, CFG_SERDES_TX_PMD_TX_OSR_MODE, data64);
+	*osr = (osr_mode & 0x3F);
 
 	sl_core_log_dbg(core_lgrp, LOG_NAME, "osr get (port = %u, osr = %u)", port, *osr);
 
@@ -310,6 +313,7 @@ int sl_core_hw_serdes_lane_encoding_get(struct sl_core_lgrp *core_lgrp, u8 asic_
 	u32 port;
 	u16 data16;
 	u8  serdes_lane_num;
+	u64 osr_mode;
 
 	if (!SL_PLATFORM_IS_HARDWARE(core_lgrp->core_ldev)) {
 		*encoding = SL_CORE_HW_SERDES_ENCODING_PAM4_NR; // FIXME: get this from core
@@ -318,9 +322,10 @@ int sl_core_hw_serdes_lane_encoding_get(struct sl_core_lgrp *core_lgrp, u8 asic_
 
 	port = core_lgrp->num;
 
-	sl_core_lgrp_read64(core_lgrp, SL_CSR_LINK(CFG_SERDES_TX, asic_lane_num), &data64);
+	SL_CSR_READ_LGRP_LANE_NUM(core_lgrp->core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_TX, &data64);
 
-	if (SL_CSR_GET(CFG_SERDES_TX_PMD_TX_OSR_MODE, data64) & 0x40) {
+	SL_CSR_GET(core_lgrp->core_ldev, &osr_mode, CFG_SERDES_TX_PMD_TX_OSR_MODE, data64);
+	if (osr_mode & 0x40) {
 		serdes_lane_num = sl_core_hw_serdes_tx_serdes_lane_num_get(core_lgrp, asic_lane_num);
 		SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
 			core_lgrp->core_ldev->serdes.addrs[SERDES_CDR_CONTROL_0], &data16); /* rx_pam4_er_mode */
@@ -347,12 +352,14 @@ int sl_core_hw_serdes_lane_width_get(struct sl_core_lgrp *core_lgrp, u8 asic_lan
 {
 	u64 data64;
 	u32 port;
+	u64 osr_mode;
 
 	port = core_lgrp->num;
 
-	sl_core_lgrp_read64(core_lgrp, SL_CSR_LINK(CFG_SERDES_TX, asic_lane_num), &data64);
+	SL_CSR_READ_LGRP_LANE_NUM(core_lgrp->core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_TX, &data64);
 
-	*width = ((SL_CSR_GET(CFG_SERDES_TX_PMD_TX_OSR_MODE, data64) >> 7) & 0x3);
+	SL_CSR_GET(core_lgrp->core_ldev, &osr_mode, CFG_SERDES_TX_PMD_TX_OSR_MODE, data64);
+	*width = ((osr_mode >> 7) & 0x3);
 
 	sl_core_log_dbg(core_lgrp, LOG_NAME,
 		"width get (port = %u, width = %u)", port, *width);
@@ -512,7 +519,7 @@ static int sl_core_hw_serdes_lane_up_tx_check(struct sl_core_link *core_link, u8
 {
 	u8                   x;
 	u32                  port;
-	u64                  status;
+	u64                  data64;
 	u8                   asic_lane_num;
 	struct sl_core_lgrp *core_lgrp;
 
@@ -533,15 +540,15 @@ static int sl_core_hw_serdes_lane_up_tx_check(struct sl_core_link *core_link, u8
 			return -ECANCELED;
 		}
 		msleep(100);
-		sl_core_lgrp_read64(core_lgrp, SL_CSR_LINK(STS_SERDES, asic_lane_num), &status);
+		SL_CSR_READ_LGRP_LANE_NUM(core_lgrp->core_ldev, core_lgrp, asic_lane_num, STS_SERDES, &data64);
 		sl_core_log_dbg(core_lgrp, LOG_NAME,
-			"lane up tx check (asic_lane_num = %u, status = 0x%llX)", asic_lane_num, status);
-		if ((status & LANE_UP_TX_CHECK_BITS) == LANE_UP_TX_CHECK_BITS)
+			"lane up tx check (asic_lane_num = %u, status = 0x%llX)", asic_lane_num, data64);
+		if ((data64 & LANE_UP_TX_CHECK_BITS) == LANE_UP_TX_CHECK_BITS)
 			return 0;
 	}
 
 	sl_core_log_err_trace(core_lgrp, LOG_NAME,
-		"lane up tx check fail (lane = %u, status = 0x%llX)", asic_lane_num, status);
+		"lane up tx check fail (lane = %u, status = 0x%llX)", asic_lane_num, data64);
 	return -EIO;
 }
 
@@ -557,7 +564,7 @@ static int sl_core_hw_serdes_lane_up_rx_check(struct sl_core_link *core_link, u8
 {
 	u8                   x;
 	u32                  port;
-	u64                  status;
+	u64                  data64;
 	u8                   asic_lane_num;
 	struct sl_core_lgrp *core_lgrp;
 
@@ -578,15 +585,15 @@ static int sl_core_hw_serdes_lane_up_rx_check(struct sl_core_link *core_link, u8
 			return -ECANCELED;
 		}
 		msleep(300);
-		sl_core_lgrp_read64(core_lgrp, SL_CSR_LINK(STS_SERDES, asic_lane_num), &status);
+		SL_CSR_READ_LGRP_LANE_NUM(core_lgrp->core_ldev, core_lgrp, asic_lane_num, STS_SERDES, &data64);
 		sl_core_log_dbg(core_lgrp, LOG_NAME,
-			"lane up rx check (asic_lane_num = %u, status = 0x%llX)", asic_lane_num, status);
-		if ((status & LANE_UP_RX_CHECK_BITS) == LANE_UP_RX_CHECK_BITS)
+			"lane up rx check (asic_lane_num = %u, status = 0x%llX)", asic_lane_num, data64);
+		if ((data64 & LANE_UP_RX_CHECK_BITS) == LANE_UP_RX_CHECK_BITS)
 			return 0;
 	}
 
 	sl_core_log_err_trace(core_lgrp, LOG_NAME,
-		"lane up rx check fail (asic_lane_num = %u, status = 0x%llX)", asic_lane_num, status);
+		"lane up rx check fail (asic_lane_num = %u, status = 0x%llX)", asic_lane_num, data64);
 	return -EIO;
 }
 
@@ -604,6 +611,7 @@ static int sl_core_hw_serdes_lane_up_quality_check(struct sl_core_link *core_lin
 	struct sl_core_lgrp *core_lgrp;
 	u16                  extended;
 	u64                  data64;
+	u64                  osr_mode;
 
 	core_lgrp     = core_link->core_lgrp;
 	port          = core_lgrp->num;
@@ -615,8 +623,9 @@ static int sl_core_hw_serdes_lane_up_quality_check(struct sl_core_link *core_lin
 
 	/* if link training decides extended reach, then modify eye limits */
 	if (is_flag_set(core_link->core_lgrp->link_caps[core_link->num].hpe_map, SL_LINK_CONFIG_HPE_LINKTRAIN)) {
-		sl_core_lgrp_read64(core_lgrp, SL_CSR_LINK(CFG_SERDES_TX, asic_lane_num), &data64);
-		if (SL_CSR_GET(CFG_SERDES_TX_PMD_TX_OSR_MODE, data64) & 0x40) {
+		SL_CSR_READ_LGRP_LANE_NUM(core_lgrp->core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_TX, &data64);
+		SL_CSR_GET(core_lgrp->core_ldev, &osr_mode, CFG_SERDES_TX_PMD_TX_OSR_MODE, data64);
+		if (osr_mode & 0x40) {
 			SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
 				core_lgrp->core_ldev->serdes.addrs[SERDES_CDR_CONTROL_0], &extended);
 			sl_core_log_dbg(core_lgrp, LOG_NAME,
@@ -708,11 +717,14 @@ static void sl_core_hw_pmd_tx_enable(struct sl_core_link *core_link, u8 serdes_l
 		"pmd_tx_enable (port = %u, serdes_lane_num = %u, asic_lane_num = %u)",
 		port, serdes_lane_num, asic_lane_num);
 
-	sl_core_lgrp_read64(core_link->core_lgrp, SL_CSR_LINK(CFG_SERDES_TX, asic_lane_num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_SERDES_TX_PMD_TX_DISABLE, 0);
-	sl_core_lgrp_write64(core_link->core_lgrp, SL_CSR_LINK(CFG_SERDES_TX, asic_lane_num), data64);
+	SL_CSR_READ_LGRP_LANE_NUM(core_link->core_lgrp->core_ldev,
+				  core_link->core_lgrp, asic_lane_num, CFG_SERDES_TX, &data64);
+	SL_CSR_UPDATE(core_link->core_lgrp->core_ldev, &data64, CFG_SERDES_TX_PMD_TX_DISABLE, 0);
+	SL_CSR_WRITE_LGRP_LANE_NUM(core_link->core_lgrp->core_ldev,
+				   core_link->core_lgrp, asic_lane_num, CFG_SERDES_TX, data64);
 
-	sl_core_lgrp_flush64(core_link->core_lgrp, SL_CSR_LINK(CFG_SERDES_TX, asic_lane_num));
+	SL_CSR_FLUSH_LGRP_LANE_NUM(core_link->core_lgrp->core_ldev,
+				   core_link->core_lgrp, asic_lane_num, CFG_SERDES_TX);
 }
 
 int sl_core_hw_serdes_lanes_up(struct sl_core_link *core_link, bool is_autoneg)

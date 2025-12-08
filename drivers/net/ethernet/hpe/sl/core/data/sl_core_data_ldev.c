@@ -10,7 +10,7 @@
 #include <linux/hpe/sl/sl_ldev.h>
 
 #include "sl_platform.h"
-#include "sl_asic.h"
+#include "sl_csr.h"
 #include "base/sl_core_log.h"
 #include "sl_core_ldev.h"
 #include "sl_core_lgrp.h"
@@ -67,10 +67,13 @@ int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 
 		port = 0;
 		sl_core_log_dbg(core_ldev, LOG_NAME, "is no pcs (port = %u)", port);
-		core_ldev->is_no_pcs = (ops->read64(accessors->pci, SL_CSR(CFG_PCS)) == -1);
+		if (SL_PLATFORM_IS_SS2(core_ldev))
+			core_ldev->is_no_pcs = (ops->read64(accessors->pci, SL_CSR_SS2(CFG_PCS)) == -1);
+		else if (SL_PLATFORM_IS_SS3(core_ldev))
+			core_ldev->is_no_pcs = (ops->read64(accessors->pci, SL_CSR_SS3(CFG_PCS)) == -1);
 	}
 
-	if (SL_PLATFORM_IS_R3(core_ldev) || SL_PLATFORM_IS_C3(core_ldev))
+	if (SL_PLATFORM_IS_SS3(core_ldev))
 		core_ldev->serdes.addrs = serdes_addrs_condor;
 	else
 		core_ldev->serdes.addrs = serdes_addrs_osprey;
@@ -85,6 +88,27 @@ int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 	spin_lock(&core_ldevs_lock);
 	core_ldevs[ldev_num] = core_ldev;
 	spin_unlock(&core_ldevs_lock);
+
+	// FIXME: add a sysfs node
+	if (SL_PLATFORM_IS_HARDWARE(core_ldev)) {
+		if (SL_PLATFORM_IS_R2(core_ldev))
+			sl_core_log_info(core_ldev, LOG_NAME, "SS2 switch");
+		else if (SL_PLATFORM_IS_R3(core_ldev))
+			sl_core_log_info(core_ldev, LOG_NAME, "SS3 switch");
+		else if (SL_PLATFORM_IS_C2(core_ldev))
+			sl_core_log_info(core_ldev, LOG_NAME, "SS2 nic");
+		else if (SL_PLATFORM_IS_C3(core_ldev))
+			sl_core_log_info(core_ldev, LOG_NAME, "SS3 nic");
+	} else {
+		if (SL_PLATFORM_IS_R2(core_ldev))
+			sl_core_log_info(core_ldev, LOG_NAME, "SS2 switch emulator");
+		else if (SL_PLATFORM_IS_R3(core_ldev))
+			sl_core_log_info(core_ldev, LOG_NAME, "SS3 switch emulator");
+		else if (SL_PLATFORM_IS_C2(core_ldev))
+			sl_core_log_info(core_ldev, LOG_NAME, "SS2 nic emulator");
+		else if (SL_PLATFORM_IS_C3(core_ldev))
+			sl_core_log_info(core_ldev, LOG_NAME, "SS3 nic emulator");
+	}
 
 	return 0;
 }

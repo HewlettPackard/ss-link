@@ -13,6 +13,7 @@
 #include <linux/hpe/sl/sl_link.h>
 #include <linux/hpe/sl/sl_lgrp.h>
 
+#include "sl_asic.h"
 #include "sl_ctrl_link_fec_priv.h"
 
 #define SL_LINK_DOWN_CAUSE_COMMAND_MAP (      \

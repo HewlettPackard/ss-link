@@ -4,8 +4,6 @@
 #include <linux/module.h>
 #include <linux/sched.h>
 
-#include "sl_asic.h"
-
 #include "sl_log.h"
 
 #include "sl_ldev.h"

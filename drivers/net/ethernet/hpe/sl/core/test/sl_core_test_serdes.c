@@ -3,7 +3,6 @@
 
 #include <linux/types.h>
 
-#include "sl_asic.h"
 #include "sl_core_link.h"
 #include "sl_core_str.h"
 #include "base/sl_core_log.h"

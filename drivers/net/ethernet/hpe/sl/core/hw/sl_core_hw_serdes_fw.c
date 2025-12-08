@@ -7,7 +7,6 @@
 #include <linux/firmware.h>
 
 #include "sl_platform.h"
-#include "sl_asic.h"
 #include "sl_core_ldev.h"
 #include "sl_core_lgrp.h"
 #include "base/sl_core_log.h"
@@ -182,12 +181,22 @@ int sl_core_hw_serdes_fw_finish(struct sl_core_lgrp *core_lgrp)
 
 	SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, 0, 0,
 		addrs[SERDES_MICRO_B_COM_RMI_RAM_CR_CRCSTATUS0], &data16); /* read CRC */
-	if (data16 != SL_HW_SERDES_FW_IMAGE_CRC) {
-		sl_core_log_err_trace(core_lgrp, LOG_NAME,
-				      "fw finish crc check failure (crc = 0x%04X, expected = 0x%04X)",
-				      data16, SL_HW_SERDES_FW_IMAGE_CRC);
-		rtn = -EIO;
-		goto out;
+	if (SL_PLATFORM_IS_R2(core_lgrp->core_ldev)) {
+		if (data16 != SL_HW_SERDES_FW_IMAGE_CRC_R2) {
+			sl_core_log_err(core_lgrp, LOG_NAME,
+					"fw finish crc check failure (crc = 0x%04X, expected = 0x%04X)",
+					data16, SL_HW_SERDES_FW_IMAGE_CRC_R2);
+			rtn = -EIO;
+			goto out;
+		}
+	} else if (SL_PLATFORM_IS_R3(core_lgrp->core_ldev)) {
+		if (data16 != SL_HW_SERDES_FW_IMAGE_CRC_R3) {
+			sl_core_log_err(core_lgrp, LOG_NAME,
+					"fw finish crc check failure (crc = 0x%04X, expected = 0x%04X)",
+					data16, SL_HW_SERDES_FW_IMAGE_CRC_R3);
+			rtn = -EIO;
+			goto out;
+		}
 	}
 
 	rtn = 0;

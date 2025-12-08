@@ -5,7 +5,7 @@
 #include <linux/string.h>
 #include <linux/workqueue.h>
 
-#include "sl_asic.h"
+#include "sl_csr.h"
 #include "sl_core_ldev.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link.h"
@@ -23,11 +23,12 @@
 
 static void sl_core_hw_intr_flgs_clr_source(struct sl_core_link *core_link, u32 intr_num)
 {
-	int x;
-	u64 addr;
-	u32 port;
+	int                  x;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
 
 	port = core_link->core_lgrp->num;
+	core_ldev = core_link->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_link, LOG_NAME,
 		"flgs clr source (port = %d, intr = %d, "
@@ -38,10 +39,9 @@ static void sl_core_hw_intr_flgs_clr_source(struct sl_core_link *core_link, u32 
 		core_link->intrs[intr_num].source[2],
 		core_link->intrs[intr_num].source[3]);
 
-	addr = SL_CSR(ERR_CLR);
-	for (x = 0; x < SL_CORE_HW_INTR_FLGS_COUNT; ++x, addr += 8)
-		sl_core_write64(core_link, addr, core_link->intrs[intr_num].source[x]);
-	sl_core_flush64(core_link, SL_CSR(ERR_CLR));
+	for (x = 0; x < SL_CORE_HW_INTR_FLGS_COUNT; ++x)
+		SL_CSR_WRITE_LINK_OFFSET(core_ldev, core_link, ERR_CLR, (x * 8), core_link->intrs[intr_num].source[x]);
+	SL_CSR_FLUSH_LINK(core_ldev, core_link, ERR_CLR);
 }
 
 void sl_core_hw_intr_hdlr(u16 intr_num, u64 *err_flgs, int num_err_flgs, void *data)
@@ -146,33 +146,34 @@ void sl_core_hw_intr_hdlr_unregister(struct sl_core_link *core_link)
 
 void sl_core_hw_intr_flgs_check(struct sl_core_link *core_link, u32 intr_num)
 {
-	int x;
-	u64 addr;
-	u64 data64;
-	u32 port;
+	int                  x;
+	u64                  data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
 
 	port = core_link->core_lgrp->num;
+	core_ldev = core_link->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_link, LOG_NAME, "flgs check (port = %d)", port);
 
-	addr = SL_CSR(ERR_FLG);
-	for (x = 0; x < SL_CORE_HW_INTR_FLGS_COUNT; ++x, addr += 8) {
-		sl_core_read64(core_link, addr, &data64);
+	for (x = 0; x < SL_CORE_HW_INTR_FLGS_COUNT; ++x) {
+		SL_CSR_READ_LINK_OFFSET(core_ldev, core_link, ERR_FLG, (x * 8), &data64);
 		if ((data64 & core_link->intrs[intr_num].flgs[x]) != 0) {
 			sl_core_log_dbg(core_link, LOG_NAME,
-				"flgs check (intr = %d, 0x%016llX = 0x%016llX)",
-				intr_num, addr, data64);
+				"flgs check (intr = %d, 0x%X = 0x%016llX)",
+				intr_num, (x * 8), data64);
 		}
 	}
 }
 
 void sl_core_hw_intr_flgs_clr(struct sl_core_link *core_link, u32 intr_num)
 {
-	int x;
-	u64 addr;
-	u32 port;
+	int                  x;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
 
 	port = core_link->core_lgrp->num;
+	core_ldev = core_link->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_link, LOG_NAME,
 		"flgs clr (port = %d, intr = %d, "
@@ -183,10 +184,9 @@ void sl_core_hw_intr_flgs_clr(struct sl_core_link *core_link, u32 intr_num)
 		core_link->intrs[intr_num].flgs[2],
 		core_link->intrs[intr_num].flgs[3]);
 
-	addr = SL_CSR(ERR_CLR);
-	for (x = 0; x < SL_CORE_HW_INTR_FLGS_COUNT; ++x, addr += 8)
-		sl_core_write64(core_link, addr, core_link->intrs[intr_num].flgs[x]);
-	sl_core_flush64(core_link, SL_CSR(ERR_CLR));
+	for (x = 0; x < SL_CORE_HW_INTR_FLGS_COUNT; ++x)
+		SL_CSR_WRITE_LINK_OFFSET(core_ldev, core_link, ERR_CLR, (x * 8), core_link->intrs[intr_num].flgs[x]);
+	SL_CSR_FLUSH_LINK(core_ldev, core_link, ERR_CLR);
 }
 
 void sl_core_hw_intr_flgs_clr_all(struct sl_core_link *core_link)

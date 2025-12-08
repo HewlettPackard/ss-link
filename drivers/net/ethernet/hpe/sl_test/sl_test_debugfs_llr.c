@@ -11,7 +11,6 @@
 #include <linux/hpe/sl/sl_llr.h>
 #include <linux/hpe/sl/sl_test.h>
 
-#include "sl_asic.h"
 #include "sl_lgrp.h"
 #include "sl_llr.h"
 #include "log/sl_log.h"

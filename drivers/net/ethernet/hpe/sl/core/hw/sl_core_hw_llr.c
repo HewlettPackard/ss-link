@@ -7,8 +7,7 @@
 #include <linux/delay.h>
 #include <linux/workqueue.h>
 
-#include "sl_platform.h"
-#include "sl_asic.h"
+#include "sl_csr.h"
 #include "sl_core_str.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link.h"
@@ -36,19 +35,25 @@
 
 void sl_core_hw_llr_link_init(struct sl_core_link *core_link)
 {
-	u32 port;
-	u64 data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
+	u64                  data64;
 
 	port = core_link->core_lgrp->num;
+	core_ldev = core_link->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_link, LOG_NAME, "link init (port = %u)", port);
 
-	sl_core_read64(core_link, SL_CSR_LINK(CFG_LLR_SUBPORT, core_link->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
-			       SL_CSR_TYPE(LINK_DN_BEHAVIOR_T_LD_DISCARD));
-	sl_core_write64(core_link, SL_CSR_LINK(CFG_LLR_SUBPORT, core_link->num), data64);
+	SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_LLR_SUBPORT, &data64);
+	if (SL_PLATFORM_IS_SS2(core_ldev))
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
+			      SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_DISCARD);
+	else if (SL_PLATFORM_IS_SS3(core_ldev))
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
+			      SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_DISCARD);
+	SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_LLR_SUBPORT, data64);
 
-	sl_core_flush64(core_link, SL_CSR_LINK(CFG_LLR_SUBPORT, core_link->num));
+	SL_CSR_FLUSH_LINK_NUM(core_ldev, core_link, CFG_LLR_SUBPORT);
 }
 
 static void sl_core_hw_llr_setup_callback(struct sl_core_llr *core_llr)
@@ -68,80 +73,88 @@ static void sl_core_hw_llr_start_callback(struct sl_core_llr *core_llr)
 
 static void sl_core_hw_llr_loop_time_start(struct sl_core_llr *core_llr)
 {
-	u32 port;
-	u64 data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
+	u64                  data64;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "loop time start (port = %d)", port);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_ENABLE_LOOP_TIMING, 1); /* enable */
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_ENABLE_LOOP_TIMING, 1);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, data64);
 
-	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num));
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT);
 }
 
 static void sl_core_hw_llr_loop_time_stop(struct sl_core_llr *core_llr)
 {
-	u32 port;
-	u64 data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
+	u64                  data64;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "loop time stop (port = %d)", port);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_ENABLE_LOOP_TIMING, 0); /* disable */
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_ENABLE_LOOP_TIMING, 0);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, data64);
 
-	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num));
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT);
 }
 
 static void sl_core_hw_llr_ordered_sets_start(struct sl_core_llr *core_llr)
 {
-	u32 port;
-	u64 data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
+	u64                  data64;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "ordered sets start (port = %d)", port);
 
 	if (SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev))
 		return;
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_RX_PCS_SUBPORT, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 1); /* enable */
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_RX_PCS_SUBPORT, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_RX_PCS_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 1);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_RX_PCS_SUBPORT, data64);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_TX_PCS_SUBPORT, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_TX_PCS_SUBPORT_ENABLE_CTL_OS, 1); /* enable */
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_TX_PCS_SUBPORT, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_TX_PCS_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_SUBPORT_ENABLE_CTL_OS, 1);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_TX_PCS_SUBPORT, data64);
 
-	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num));
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_TX_PCS_SUBPORT);
 }
 
 static void sl_core_hw_llr_ordered_sets_stop(struct sl_core_llr *core_llr)
 {
-	u32 port;
-	u64 data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
+	u64                  data64;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "ordered sets stop (port = %d)", port);
 
 	if (SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev))
 		return;
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_RX_PCS_SUBPORT, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 0); /* disable */
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_RX_PCS_SUBPORT, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_RX_PCS_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 0);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_RX_PCS_SUBPORT, data64);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_TX_PCS_SUBPORT, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_TX_PCS_SUBPORT_ENABLE_CTL_OS, 0); /* disable */
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_TX_PCS_SUBPORT, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_TX_PCS_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_SUBPORT_ENABLE_CTL_OS, 0);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_TX_PCS_SUBPORT, data64);
 
-	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num));
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_TX_PCS_SUBPORT);
 }
 
 static void sl_core_hw_llr_on(struct sl_core_llr *core_llr)
@@ -149,8 +162,10 @@ static void sl_core_hw_llr_on(struct sl_core_llr *core_llr)
 	u32                  port;
 	u64                  data64;
 	struct sl_core_link *core_link;
+	struct sl_core_ldev *core_ldev;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "on (port = %d)", port);
 
@@ -158,14 +173,15 @@ static void sl_core_hw_llr_on(struct sl_core_llr *core_llr)
 				     core_llr->core_lgrp->num, core_llr->num);
 
 	if (!SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev)) {
-		sl_core_llr_read64(core_llr, SL_CSR(CFG_RX_PCS), &data64);
+		SL_CSR_READ_LLR(core_ldev, core_llr, CFG_RX_PCS, &data64);
 		if (sl_core_link_config_is_enable_ald_set(core_link)) {
-			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
-			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
+			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
+			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
 		} else {
-			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
-			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
+			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
+			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
 		}
+		SL_CSR_WRITE_LLR(core_ldev, core_llr, CFG_RX_PCS, data64);
 	}
 
 	if (sl_core_link_config_is_enable_ald_set(core_link))
@@ -173,20 +189,22 @@ static void sl_core_hw_llr_on(struct sl_core_llr *core_llr)
 	else
 		sl_core_hw_pcs_keep_all_lanes_active_set(core_link, 0);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_LLR_MODE, 2); /* ON */
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LLR_MODE, 2); /* ON */
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, data64);
 
-	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num));
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT);
 }
 
 static void sl_core_hw_llr_off(struct sl_core_llr *core_llr)
 {
 	u32                  port;
+	struct sl_core_ldev *core_ldev;
 	u64                  data64;
 	struct sl_core_link *core_link;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "off (port = %d)", port);
 
@@ -194,39 +212,45 @@ static void sl_core_hw_llr_off(struct sl_core_llr *core_llr)
 				     core_llr->core_lgrp->num, core_llr->num);
 
 	if (!SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev)) {
-		sl_core_llr_read64(core_llr, SL_CSR(CFG_RX_PCS), &data64);
+		SL_CSR_READ_LLR(core_ldev, core_llr, CFG_RX_PCS, &data64);
 		if (sl_core_link_config_is_enable_ald_set(core_link)) {
-			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
-			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
+			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
+			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
 		} else {
-			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 1);
-			data64 = SL_CSR_UPDATE(data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
+			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 1);
+			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
 		}
-		sl_core_llr_write64(core_llr, SL_CSR(CFG_RX_PCS), data64);
+		SL_CSR_WRITE_LLR(core_ldev, core_llr, CFG_RX_PCS, data64);
 	}
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_LLR_MODE, 0); /* OFF */
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LLR_MODE, 0); /* OFF */
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, data64);
 
-	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num));
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT);
 }
 
 static void sl_core_hw_llr_down_behavior_discard_set(struct sl_core_llr *core_llr)
 {
-	u32 port;
-	u64 data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
+	u64                  data64;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "down behavior discard set (port = %d)", port);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
-			       SL_CSR_TYPE(LINK_DN_BEHAVIOR_T_LD_DISCARD));
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, &data64);
+	if (SL_PLATFORM_IS_SS2(core_ldev))
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
+			      SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_DISCARD);
+	else if (SL_PLATFORM_IS_SS3(core_ldev))
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
+			      SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_DISCARD);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, data64);
 
-	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num));
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT);
 }
 
 static void sl_core_hw_llr_down_behavior_config_set(struct sl_core_llr *core_llr)
@@ -249,15 +273,17 @@ static void sl_core_hw_llr_down_behavior_config_set(struct sl_core_llr *core_llr
 #define SL_CORE_PACKET_BYTES_MAX 9000
 static void sl_core_hw_llr_capacity_set(struct sl_core_llr *core_llr)
 {
-	u32                port;
-	u64                bytes;
-	u64                calc_data;
-	int                x;
-	u64                total_time;
-	u64                data64;
-	struct sl_llr_data llr_data;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
+	u64                  bytes;
+	u64                  calc_data;
+	int                  x;
+	u64                  total_time;
+	u64                  data64;
+	struct sl_llr_data   llr_data;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "capacity set (port = %d)", port);
 
@@ -302,11 +328,11 @@ static void sl_core_hw_llr_capacity_set(struct sl_core_llr *core_llr)
 	if (core_llr->settings.replay_timer_max > 15500)
 		core_llr->settings.replay_timer_max = 15500;
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_CAPACITY, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_CAPACITY_MAX_DATA, calc_data);
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_CAPACITY, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_CAPACITY, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_CAPACITY_MAX_DATA, calc_data);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_CAPACITY, data64);
 
-	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_CAPACITY, core_llr->num));
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_CAPACITY);
 
 	// FIXME: temp
 	{
@@ -322,54 +348,52 @@ static void sl_core_hw_llr_capacity_set(struct sl_core_llr *core_llr)
 
 static void sl_core_hw_llr_config(struct sl_core_llr *core_llr)
 {
-	u32 port;
-	u64 data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
+	u64                  data64;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "config (port = %d)", port);
 
 	sl_core_data_llr_info_map_set(core_llr, SL_CORE_INFO_MAP_LLR_CONFIG);
 
-	sl_core_llr_read64(core_llr, SL_CSR(CFG_LLR), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SIZE, core_llr->settings.size);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_ACK_NACK_ERR_CHECK, 1);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_PREAMBLE_SEQ_CHECK, 1);
-	sl_core_llr_write64(core_llr, SL_CSR(CFG_LLR), data64);
+	SL_CSR_READ_LLR(core_ldev, core_llr, CFG_LLR, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SIZE, core_llr->settings.size);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_ACK_NACK_ERR_CHECK, 1);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_PREAMBLE_SEQ_CHECK, 1);
+	SL_CSR_WRITE_LLR(core_ldev, core_llr, CFG_LLR, data64);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_FILTER_LOSSLESS_WHEN_OFF,
-			       core_llr->settings.lossless_when_off);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
-			       core_llr->settings.link_down_behavior);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_FILTER_CTL_FRAMES,
-			       core_llr->settings.filter_ctl_frames);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_ENABLE_LOOP_TIMING, 0);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_LLR_MODE, 0);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64,
+		      CFG_LLR_SUBPORT_FILTER_LOSSLESS_WHEN_OFF, core_llr->settings.lossless_when_off);
+	SL_CSR_UPDATE(core_ldev, &data64,
+		      CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR, core_llr->settings.link_down_behavior);
+	SL_CSR_UPDATE(core_ldev, &data64,
+		      CFG_LLR_SUBPORT_FILTER_CTL_FRAMES, core_llr->settings.filter_ctl_frames);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_ENABLE_LOOP_TIMING, 0);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LLR_MODE, 0);
 	// FIXME: Setting to REPLAY_TIMER_MAX reset value for now. Need to get better # from SV.
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SUBPORT_MAX_STARVATION_LIMIT, 1550);
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_SUBPORT, core_llr->num), data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_MAX_STARVATION_LIMIT, 1550);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, data64);
 
-	sl_core_llr_read64(core_llr, SL_CSR(CFG_LLR_CF_SMAC), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_CF_SMAC_CTL_FRAME_SMAC,
-			       core_llr->settings.ctl_frame_smac);
-	sl_core_llr_write64(core_llr, SL_CSR(CFG_LLR_CF_SMAC), data64);
+	SL_CSR_READ_LLR(core_ldev, core_llr, CFG_LLR_CF_SMAC, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_CF_SMAC_CTL_FRAME_SMAC, core_llr->settings.ctl_frame_smac);
+	SL_CSR_WRITE_LLR(core_ldev, core_llr, CFG_LLR_CF_SMAC, data64);
 
-	sl_core_llr_read64(core_llr, SL_CSR(CFG_LLR_CF_ETYPE), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_CF_ETYPE_CTL_FRAME_ETHERTYPE,
-			       core_llr->settings.ctl_frame_ethertype);
-	sl_core_llr_write64(core_llr, SL_CSR(CFG_LLR_CF_ETYPE), data64);
+	SL_CSR_READ_LLR(core_ldev, core_llr, CFG_LLR_CF_ETYPE, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_CF_ETYPE_CTL_FRAME_ETHERTYPE, core_llr->settings.ctl_frame_ethertype);
+	SL_CSR_WRITE_LLR(core_ldev, core_llr, CFG_LLR_CF_ETYPE, data64);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_SM, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SM_RETRY_THRESHOLD,
-			       core_llr->settings.retry_threshold);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SM_ALLOW_RE_INIT,
-			       core_llr->settings.allow_re_init);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SM_REPLAY_CT_MAX,
-			       core_llr->settings.replay_ct_max);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SM_REPLAY_TIMER_MAX,
-			       core_llr->settings.replay_timer_max);
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_SM, core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SM, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SM_RETRY_THRESHOLD, core_llr->settings.retry_threshold);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SM_ALLOW_RE_INIT, core_llr->settings.allow_re_init);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SM_REPLAY_CT_MAX, core_llr->settings.replay_ct_max);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SM_REPLAY_TIMER_MAX, core_llr->settings.replay_timer_max);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_SM, data64);
+
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_SM);
 
 	sl_core_hw_llr_config_timeouts(core_llr);
 }
@@ -520,14 +544,15 @@ void sl_core_hw_llr_setup_work(struct work_struct *work)
 
 void sl_core_hw_llr_setup_loop_time_intr_work(struct work_struct *work)
 {
-	int                 rtn;
-	u32                 port;
-	int                 x;
-	u64                 data64;
-	u64                 loop_time;
-	struct sl_core_llr *core_llr;
-	int                 tries;
-	u32                 llr_state;
+	int                  rtn;
+	u32                  port;
+	int                  x;
+	u64                  data64;
+	u64                  loop_time;
+	struct sl_core_llr  *core_llr;
+	int                  tries;
+	u32                  llr_state;
+	struct sl_core_ldev *core_ldev;
 
 	core_llr = container_of(work, struct sl_core_llr, work[SL_CORE_WORK_LLR_SETUP_LOOP_TIME_INTR]);
 
@@ -546,6 +571,7 @@ void sl_core_hw_llr_setup_loop_time_intr_work(struct work_struct *work)
 	}
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "loop time intr work (port = %d)", port);
 
@@ -557,11 +583,11 @@ void sl_core_hw_llr_setup_loop_time_intr_work(struct work_struct *work)
 			return;
 		}
 
-		sl_core_llr_write64(core_llr, SL_CSR_LINK(STS_LLR_LOOP_TIME, core_llr->num), 0);
-		sl_core_llr_flush64(core_llr, SL_CSR_LINK(STS_LLR_LOOP_TIME, core_llr->num));
+		SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, STS_LLR_LOOP_TIME, 0);
+		SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, STS_LLR_LOOP_TIME);
 		udelay(50);
-		sl_core_llr_read64(core_llr, SL_CSR_LINK(STS_LLR_LOOP_TIME, core_llr->num), &data64);
-		loop_time = SL_CSR_GET(STS_LLR_LOOP_TIME_LOOP_TIME, data64);
+		SL_CSR_READ_LLR_NUM(core_ldev, core_llr, STS_LLR_LOOP_TIME, &data64);
+		SL_CSR_GET(core_ldev, &loop_time, STS_LLR_LOOP_TIME_LOOP_TIME, data64);
 
 		sl_core_log_dbg(core_llr, LOG_NAME,
 			"loop time intr work (time %2d = %lluns)", x, loop_time);
@@ -765,11 +791,12 @@ void sl_core_hw_llr_start_work(struct work_struct *work)
 
 void sl_core_hw_llr_start_init_complete_intr_work(struct work_struct *work)
 {
-	int                 rtn;
-	u32                 port;
-	u32                 llr_state;
-	u64                 data64;
-	struct sl_core_llr *core_llr;
+	int                  rtn;
+	u32                  port;
+	u32                  llr_state;
+	u64                  data64;
+	struct sl_core_llr  *core_llr;
+	struct sl_core_ldev *core_ldev;
 
 	core_llr = container_of(work, struct sl_core_llr, work[SL_CORE_WORK_LLR_START_INIT_COMPLETE_INTR]);
 
@@ -788,6 +815,7 @@ void sl_core_hw_llr_start_init_complete_intr_work(struct work_struct *work)
 	}
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "start init complete intr work (port = %d)", port);
 
@@ -800,13 +828,12 @@ void sl_core_hw_llr_start_init_complete_intr_work(struct work_struct *work)
 
 	sl_core_hw_llr_loop_time_stop(core_llr);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_SM, core_llr->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SM_REPLAY_CT_MAX,
-			       core_llr->settings.replay_ct_max);
-	data64 = SL_CSR_UPDATE(data64, CFG_LLR_SM_REPLAY_TIMER_MAX,
-			       core_llr->settings.replay_timer_max);
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_SM, core_llr->num), data64);
-	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_SM, core_llr->num));
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SM, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SM_REPLAY_CT_MAX, core_llr->settings.replay_ct_max);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SM_REPLAY_CT_MAX, core_llr->settings.replay_timer_max);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_SM, data64);
+
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_SM);
 
 	spin_lock(&core_llr->data_lock);
 	llr_state = core_llr->state;

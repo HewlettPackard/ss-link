@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2023-2026 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_ASIC_H_
 #define _SL_ASIC_H_
@@ -64,8 +64,5 @@
 #define SL_SERDES_ACTIVE_MICROS (BIT(1) | BIT(0))
 #define SL_SERDES_NUM_PLLS      1
 #define SL_SERDES_NUM_LANES     4
-
-//FIXME: Remove when SS3 changes merged in SSHOTPFCMN-218
-#define PLATFORM_NIC (SL_MAX_SERDES_LANES == 4)
 
 #endif /* _SL_ASIC_H_ */

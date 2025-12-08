@@ -6,7 +6,6 @@
 
 #include <linux/hpe/sl/sl_media.h>
 
-#include "sl_asic.h"
 #include "base/sl_media_log.h"
 #include "sl_media_ldev.h"
 #include "sl_media_lgrp.h"

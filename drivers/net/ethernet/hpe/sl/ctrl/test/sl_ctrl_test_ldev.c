@@ -3,7 +3,6 @@
 
 #include <linux/types.h>
 
-#include "sl_asic.h"
 #include "sl_ctrl_ldev.h"
 #include "test/sl_ctrl_test_ldev.h"
 

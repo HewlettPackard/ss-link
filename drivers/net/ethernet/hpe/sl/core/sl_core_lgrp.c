@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0
-/* Copyright 2022,2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2022-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/spinlock.h>
 
 #include <linux/hpe/sl/sl_lgrp.h>
 
+#include "sl_platform.h"
 #include "sl_core_lgrp.h"
 #include "sl_media_jack.h"
 #include "data/sl_core_data_lgrp.h"
@@ -192,7 +193,7 @@ bool sl_core_lgrp_media_lane_data_swap(u8 ldev_num, u8 lgrp_num)
 
 	sl_core_log_dbg(core_lgrp, LOG_NAME, "media lane data swap");
 
-	if (PLATFORM_NIC) {
+	if (SL_PLATFORM_IS_C2(core_lgrp->core_ldev) || SL_PLATFORM_IS_C3(core_lgrp->core_ldev)) {
 		sl_core_log_dbg(core_lgrp, LOG_NAME,
 				"media lane data swap - NIC platform, no swap");
 		return false;

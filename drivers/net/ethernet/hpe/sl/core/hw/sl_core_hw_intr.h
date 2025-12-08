@@ -22,7 +22,9 @@ enum {
 	SL_CORE_HW_INTR_COUNT                    /* must be last */
 };
 
-#define SL_CORE_HW_INTR_FLGS_COUNT ((int)(SL_CSR_PREFIX(ERR_FLG_SIZE) / sizeof(u64)))
+#define SL_CORE_HW_INTR_FLGS_COUNT 4
+
+typedef void (*sl_core_hw_intr_hdlr_t)(u16 intr_num, u64 *err_flgs, int num_err_flgs, void *data);
 
 #define SL_CORE_HW_INTR_LOG_SIZE 30
 

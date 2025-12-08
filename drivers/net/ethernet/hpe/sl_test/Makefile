@@ -28,21 +28,27 @@ KCPPFLAGS      += -I$(MDIR)/../sl/core
 KCPPFLAGS      += -I$(MDIR)/../sl/ctrl
 KCPPFLAGS      += -I$(MDIR)/../sl/log
 KCPPFLAGS      += -I$(MDIR)/../../../../../include
+KCPPFLAGS      += -I$(MDIR)/..
+KCPPFLAGS      += -I$(STAGING_DIR)/usr/include
+KCPPFLAGS      += -I/usr/include
+KCPPFLAGS      += -Werror -Wall
 
 ifdef PLATFORM_NIC
 KCPPFLAGS      += -I$(MDIR)/../../../../../../cassini-headers/install/include
 endif # PLATFORM_NIC
 
 ifdef PLATFORM_SWITCH
+# SS2
 KCPPFLAGS      += -I$(STAGING_DIR)/usr/include/rosetta2/csrdef
 KCPPFLAGS      += -I/usr/include/rosetta2/csrdef
 KCPPFLAGS      += -I$(STAGING_DIR)/usr/include/rosetta2/csrcntr
 KCPPFLAGS      += -I/usr/include/rosetta2/csrcntr
+# SS3
+KCPPFLAGS      += -I$(STAGING_DIR)/usr/include/rosetta3/csrdef
+KCPPFLAGS      += -I/usr/include/rosetta3/csrdef
+KCPPFLAGS      += -I$(STAGING_DIR)/usr/include/rosetta3/csrcntr
+KCPPFLAGS      += -I/usr/include/rosetta3/csrcntr
 endif # PLATFORM_SWITCH
-
-KCPPFLAGS      += -I$(STAGING_DIR)/usr/include
-KCPPFLAGS      += -I/usr/include
-KCPPFLAGS      += -Werror -Wall
 
 KNL_BUILD_ARGS += -C $(KDIR) M=$(MDIR)
 KNL_BUILD_ARGS += KCPPFLAGS="$(KCPPFLAGS)"

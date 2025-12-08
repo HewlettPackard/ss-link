@@ -5,7 +5,7 @@
 #include <linux/string.h>
 #include <linux/workqueue.h>
 
-#include "sl_asic.h"
+#include "sl_csr.h"
 #include "sl_core_llr.h"
 #include "base/sl_core_log.h"
 #include "base/sl_core_work_llr.h"
@@ -16,6 +16,7 @@
 
 /**
  * sl_core_hw_intr_llr_hdlr - Interrupt handler for LLR error flags.
+ * @intr_num: The interrupt number.
  * @err_flgs: Pointer to an array of set error flags.
  * @num_err_flgs: Number of error flags in the array.
  * @data: Pointer context for handling the interrupt.
@@ -104,33 +105,34 @@ void sl_core_hw_intr_llr_hdlr_unregister(struct sl_core_llr *core_llr)
 
 void sl_core_hw_intr_llr_flgs_check(struct sl_core_llr *core_llr, u32 intr_num)
 {
-	int x;
-	u64 addr;
-	u64 data64;
-	u32 port;
+	int                  x;
+	u64                  data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "flgs check (port = %d)", port);
 
-	addr = SL_CSR(ERR_FLG);
-	for (x = 0; x < SL_CORE_HW_INTR_LLR_FLGS_COUNT; ++x, addr += 8) {
-		sl_core_llr_read64(core_llr, addr, &data64);
+	for (x = 0; x < SL_CORE_HW_INTR_LLR_FLGS_COUNT; ++x) {
+		SL_CSR_READ_LLR_OFFSET(core_ldev, core_llr, ERR_FLG, (x * 8), &data64);
 		if ((data64 & core_llr->intrs[intr_num].flgs[x]) != 0) {
 			sl_core_log_dbg(core_llr, LOG_NAME,
-				"flgs check (intr = %d, 0x%016llX = 0x%016llX)",
-				intr_num, addr, data64);
+				"flgs check (intr = %d, 0x%X = 0x%016llX)",
+				intr_num, (x * 8), data64);
 		}
 	}
 }
 
 void sl_core_hw_intr_llr_flgs_clr(struct sl_core_llr *core_llr, u32 intr_num)
 {
-	int x;
-	u64 addr;
-	u32 port;
+	int                  x;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
 
 	port = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME,
 		"flgs clr (port = %d, intr = %d, "
@@ -141,10 +143,9 @@ void sl_core_hw_intr_llr_flgs_clr(struct sl_core_llr *core_llr, u32 intr_num)
 		core_llr->intrs[intr_num].flgs[2],
 		core_llr->intrs[intr_num].flgs[3]);
 
-	addr = SL_CSR(ERR_CLR);
-	for (x = 0; x < SL_CORE_HW_INTR_LLR_FLGS_COUNT; ++x, addr += 8)
-		sl_core_llr_write64(core_llr, addr, core_llr->intrs[intr_num].flgs[x]);
-	sl_core_llr_flush64(core_llr, SL_CSR(ERR_CLR));
+	for (x = 0; x < SL_CORE_HW_INTR_LLR_FLGS_COUNT; ++x)
+		SL_CSR_WRITE_LLR_OFFSET(core_ldev, core_llr, ERR_CLR, (x * 8), core_llr->intrs[intr_num].source[x]);
+	SL_CSR_FLUSH_LLR(core_ldev, core_llr, ERR_CLR);
 }
 
 int sl_core_hw_intr_llr_flgs_enable(struct sl_core_llr *core_llr, u32 intr_num)

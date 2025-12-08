@@ -12,10 +12,12 @@
 
 #include "base/sl_core_log.h"
 #include "sl_common.h"
+#include "sl_csr.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_llr.h"
 #include "sl_core_str.h"
-#include "sl_core_hw_intr_flgs_llr.h"
+#include "sl_core_hw_intr_flgs_llr_ss2.h"
+#include "sl_core_hw_intr_flgs_llr_ss3.h"
 #include "base/sl_core_log.h"
 #include "data/sl_core_data_llr.h"
 #include "sl_ctrl_llr_counters.h"
@@ -27,23 +29,31 @@ static DEFINE_SPINLOCK(core_llrs_lock);
 
 #define LOG_NAME SL_CORE_DATA_LLR_LOG_NAME
 
-#define SL_CORE_TIMER_LLR_INIT(_llr, _timer_num, _work_num, _log)        \
-	do {                                                             \
-		(_llr)->timers[_timer_num].data.core_llr   = _llr;       \
-		(_llr)->timers[_timer_num].data.timer_num  = _timer_num; \
-		(_llr)->timers[_timer_num].data.work_num   = _work_num;  \
-		strscpy((_llr)->timers[_timer_num].data.log,             \
-			_log, SL_CORE_TIMER_LLR_LOG_SIZE);               \
+#define SL_CORE_TIMER_LLR_INIT(_llr, _timer_num, _work_num, _log)   \
+	do {                                                        \
+		typeof(_llr)       llr       = _llr;                \
+		typeof(_timer_num) timer_num = _timer_num;          \
+								    \
+		llr->timers[timer_num].data.core_llr   = llr;       \
+		llr->timers[timer_num].data.timer_num  = timer_num; \
+		llr->timers[timer_num].data.work_num   = _work_num; \
+		strncpy(llr->timers[timer_num].data.log,            \
+			_log, SL_CORE_TIMER_LLR_LOG_SIZE);          \
 	} while (0)
-#define SL_CORE_INTR_LLR_INIT(_llr, _intr_num, _work_num, _log)           \
-	do {                                                              \
-		(_llr)->intrs[_intr_num].flgs =                           \
-			sl_core_hw_intr_flgs_llr[_intr_num][(_llr)->num]; \
-		(_llr)->intrs[_intr_num].data.core_llr = _llr;            \
-		(_llr)->intrs[_intr_num].data.intr_num = _intr_num;       \
-		(_llr)->intrs[_intr_num].data.work_num = _work_num;       \
-		strscpy((_llr)->intrs[_intr_num].data.log,                \
-			_log, SL_CORE_HW_INTR_LLR_LOG_SIZE);              \
+
+#define SL_CORE_INTR_LLR_INIT(_llr, _intr_num, _work_num, _log)                                       \
+	do {                                                                                          \
+		typeof(_llr)      llr      = _llr;                                                    \
+		typeof(_work_num) intr_num = _intr_num;                                               \
+												      \
+		if (SL_PLATFORM_IS_SS2(llr->core_lgrp->core_ldev))                                    \
+			llr->intrs[intr_num].flgs = sl_core_hw_intr_flgs_llr_ss2[intr_num][llr->num]; \
+		else if (SL_PLATFORM_IS_SS3(llr->core_lgrp->core_ldev))                               \
+			llr->intrs[intr_num].flgs = sl_core_hw_intr_flgs_llr_ss3[intr_num][llr->num]; \
+		llr->intrs[intr_num].data.core_llr = llr;                                             \
+		llr->intrs[intr_num].data.intr_num = intr_num;                                        \
+		llr->intrs[intr_num].data.work_num = _work_num;                                       \
+		strncpy(llr->intrs[intr_num].data.log, _log, SL_CORE_HW_INTR_LLR_LOG_SIZE);           \
 	} while (0)
 
 int sl_core_data_llr_new(u8 ldev_num, u8 lgrp_num, u8 llr_num)
@@ -182,13 +192,22 @@ int sl_core_data_llr_config_set(struct sl_core_llr *core_llr, struct sl_llr_conf
 	switch (llr_config->link_dn_behavior) {
 	default:
 	case SL_LLR_LINK_DN_BEHAVIOR_DISCARD:
-		core_llr->settings.link_down_behavior = SL_CSR_PREFIX(LINK_DN_BEHAVIOR_T_LD_DISCARD);
+		if (SL_PLATFORM_IS_SS2(core_llr->core_lgrp->core_ldev))
+			core_llr->settings.link_down_behavior = SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_DISCARD;
+		else if (SL_PLATFORM_IS_SS3(core_llr->core_lgrp->core_ldev))
+			core_llr->settings.link_down_behavior = SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_DISCARD;
 		break;
 	case SL_LLR_LINK_DN_BEHAVIOR_BLOCK:
-		core_llr->settings.link_down_behavior = SL_CSR_PREFIX(LINK_DN_BEHAVIOR_T_LD_BLOCK);
+		if (SL_PLATFORM_IS_SS2(core_llr->core_lgrp->core_ldev))
+			core_llr->settings.link_down_behavior = SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_BLOCK;
+		else if (SL_PLATFORM_IS_SS3(core_llr->core_lgrp->core_ldev))
+			core_llr->settings.link_down_behavior = SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_BLOCK;
 		break;
 	case SL_LLR_LINK_DN_BEHAVIOR_BEST_EFFORT:
-		core_llr->settings.link_down_behavior = SL_CSR_PREFIX(LINK_DN_BEHAVIOR_T_LD_BEST_EFFORT);
+		if (SL_PLATFORM_IS_SS2(core_llr->core_lgrp->core_ldev))
+			core_llr->settings.link_down_behavior = SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_BEST_EFFORT;
+		else if (SL_PLATFORM_IS_SS3(core_llr->core_lgrp->core_ldev))
+			core_llr->settings.link_down_behavior = SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_BEST_EFFORT;
 		break;
 	}
 

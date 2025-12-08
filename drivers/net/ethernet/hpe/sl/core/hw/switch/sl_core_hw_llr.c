@@ -4,6 +4,7 @@
 #include <linux/types.h>
 
 #include "sl_asic.h"
+#include "sl_csr.h"
 #include "base/sl_core_log.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link.h"
@@ -18,30 +19,32 @@ void sl_core_hw_llr_config_timeouts(struct sl_core_llr *core_llr)
 	u64                  data64;
 	struct sl_core_link *core_link;
 	bool                 is_pml_rec_enabled;
+	struct sl_core_ldev *core_ldev;
 
 	port = core_llr->core_lgrp->num;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "config timeouts (port = %d)", port);
 
+	core_ldev = core_llr->core_lgrp->core_ldev;
 	core_link = sl_core_link_get(core_llr->core_lgrp->core_ldev->num, core_llr->core_lgrp->num, core_llr->num);
 
 	is_pml_rec_enabled = sl_core_link_config_is_enable_pml_recovery_set(core_link);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_TIMEOUTS_0, core_llr->num), &data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_0, &data64);
 	if (is_pml_rec_enabled)
-		data64 = SL_CSR_UPDATE(data64, CFG_LLR_TIMEOUTS_0_PCS_LINK_DN_TIMER_MAX,
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_0_PCS_LINK_DN_TIMER_MAX,
 				       (core_link->config.pml_rec_timeout_ms + 8) * 1000000);
 	else
-		data64 = SL_CSR_UPDATE(data64, CFG_LLR_TIMEOUTS_0_PCS_LINK_DN_TIMER_MAX, 0x389ACA00);
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_TIMEOUTS_0, core_llr->num), data64);
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_0_PCS_LINK_DN_TIMER_MAX, 0x389ACA00);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_0, data64);
 
-	sl_core_llr_read64(core_llr, SL_CSR_LINK(CFG_LLR_TIMEOUTS_1, core_llr->num), &data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_1, &data64);
 	if (is_pml_rec_enabled)
-		data64 = SL_CSR_UPDATE(data64, CFG_LLR_TIMEOUTS_1_DATA_AGE_TIMER_MAX,
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_1_DATA_AGE_TIMER_MAX,
 				       (core_link->config.pml_rec_timeout_ms + 8) * 1000000);
 	else
-		data64 = SL_CSR_UPDATE(data64, CFG_LLR_TIMEOUTS_1_DATA_AGE_TIMER_MAX, 0xEE6B2800);
-	sl_core_llr_write64(core_llr, SL_CSR_LINK(CFG_LLR_TIMEOUTS_1, core_llr->num), data64);
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_1_DATA_AGE_TIMER_MAX, 0xEE6B2800);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_1, data64);
 
-	sl_core_llr_flush64(core_llr, SL_CSR_LINK(CFG_LLR_TIMEOUTS_1, core_llr->num));
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_1);
 }

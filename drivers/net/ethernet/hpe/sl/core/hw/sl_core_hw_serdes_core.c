@@ -6,6 +6,7 @@
 
 #include "sl_module.h"
 #include "sl_asic.h"
+#include "sl_platform.h"
 #include "sl_core_ldev.h"
 #include "sl_platform.h"
 #include "sl_core_lgrp.h"
@@ -39,8 +40,15 @@ static int sl_core_hw_serdes_core_proc_reset(struct sl_core_lgrp *core_lgrp)
 		addrs[SERDES_MICRO_D_COM_RMI_MICRO_CONTROL0], 0x0001, 0x0001); /* clear micro reset */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 		addrs[SERDES_MICRO_B_COM_RMI_RAM_CR_CRCCONTROL0], 0x0000, 0x0001); /* disable CRC checking */
-	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-		addrs[SERDES_MICRO_C_COM_RAM_CONTROL2], (SL_HW_SERDES_FW_STACK_SIZE << 2), 0x7FFC); /* micro_core_stack_size */
+	if (SL_PLATFORM_IS_R2(core_lgrp->core_ldev))
+		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+				  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2],
+				  (SL_HW_SERDES_FW_STACK_SIZE_R2 << 2), 0x7FFC); /* micro_core_stack_size */
+	else if (SL_PLATFORM_IS_R3(core_lgrp->core_ldev))
+		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+				  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2],
+				  (SL_HW_SERDES_FW_STACK_SIZE_R3 << 2), 0x7FFC); /* micro_core_stack_size */
+
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 		addrs[SERDES_MICRO_C_COM_RAM_CONTROL2], 0x8000, 0x8000); /* stack enable */
 
@@ -78,8 +86,14 @@ static int sl_core_hw_serdes_core_proc_reset(struct sl_core_lgrp *core_lgrp)
 		addrs[SERDES_MICRO_D_COM_RMI_MICRO_CONTROL0], 0x0001, 0x0001); /* clear micro reset */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 		addrs[SERDES_MICRO_B_COM_RMI_RAM_CR_CRCCONTROL0], 0x0000, 0x0001); /* disable CRC checking */
-	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-		addrs[SERDES_MICRO_C_COM_RAM_CONTROL2], (SL_HW_SERDES_FW_STACK_SIZE << 2), 0x7FFC); /* micro_core_stack_size */
+	if (SL_PLATFORM_IS_R2(core_lgrp->core_ldev))
+		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+				  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2],
+				  (SL_HW_SERDES_FW_STACK_SIZE_R2 << 2), 0x7FFC); /* micro_core_stack_size */
+	else if (SL_PLATFORM_IS_R3(core_lgrp->core_ldev))
+		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+				  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2],
+				  (SL_HW_SERDES_FW_STACK_SIZE_R3 << 2), 0x7FFC); /* micro_core_stack_size */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 		addrs[SERDES_MICRO_C_COM_RAM_CONTROL2], 0x8000, 0x8000); /* stack enable */
 

@@ -8,7 +8,7 @@
 #include <linux/string.h>
 
 #include "log/sl_log.h"
-#include "sl_asic.h"
+#include "sl_csr.h"
 #include "sl_test_common.h"
 #include "test/sl_media_test_str.h"
 #include "test/sl_core_test_serdes.h"
@@ -910,21 +910,24 @@ int sl_test_furcation_from_str(const char *str, u32 *furcation)
 }
 EXPORT_SYMBOL(sl_test_furcation_from_str);
 
-void sl_test_pg_cfg_set(u8 ldev_num, u8 lgrp_num, u8 data)
+void sl_test_pg_cfg_set(u8 ldev_num, u8 lgrp_num, u8 val)
 {
 	struct sl_core_lgrp *core_lgrp;
+	struct sl_core_ldev *core_ldev;
 	u8                   port;
 	u64                  data64;
 
 	port      = lgrp_num;
 	core_lgrp = sl_core_lgrp_get(ldev_num, lgrp_num);
+	core_ldev = core_lgrp->core_ldev;
 
 	sl_log_dbg(core_lgrp, LOG_BLOCK, LOG_NAME,
-		"pg_cfg_set (port = %u, data = %u)", port, data);
+		"pg_cfg_set (port = %u, val = %u)", port, val);
 
-	sl_core_lgrp_read64(core_lgrp, SL_PORT_PML_CFG_PORT_GROUP, &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_PORT_GROUP_PG_CFG, data);
-	sl_core_lgrp_write64(core_lgrp, SL_PORT_PML_CFG_PORT_GROUP, data64);
-	sl_core_lgrp_flush64(core_lgrp, SL_PORT_PML_CFG_PORT_GROUP);
+	SL_CSR_READ_LGRP(core_ldev, core_lgrp, CFG_PORT_GROUP, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_PORT_GROUP_PG_CFG, val);
+	SL_CSR_WRITE_LGRP(core_ldev, core_lgrp, CFG_PORT_GROUP, data64);
+
+	SL_CSR_FLUSH_LGRP(core_ldev, core_lgrp, CFG_PORT_GROUP);
 }
 EXPORT_SYMBOL(sl_test_pg_cfg_set);

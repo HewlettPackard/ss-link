@@ -25,7 +25,8 @@
 #include "hw/sl_core_hw_an_lp.h"
 #include "hw/sl_core_hw_fec.h"
 #include "hw/sl_core_hw_reset.h"
-#include "sl_core_hw_intr_flgs.h"
+#include "sl_core_hw_intr_flgs_ss2.h"
+#include "sl_core_hw_intr_flgs_ss3.h"
 #include "hw/sl_core_hw_settings.h"
 #include "hw/sl_core_hw_llr.h"
 #include "hw/sl_core_hw_io.h"
@@ -50,23 +51,31 @@ static DEFINE_SPINLOCK(core_links_lock);
 
 #define LOG_NAME SL_CORE_DATA_LINK_LOG_NAME
 
-#define SL_CORE_TIMER_INIT(_link, _timer_num, _work_num, _log)           \
-	do {                                                             \
-		(_link)->timers[_timer_num].data.link      = _link;      \
-		(_link)->timers[_timer_num].data.timer_num = _timer_num; \
-		(_link)->timers[_timer_num].data.work_num  = _work_num;  \
-		strscpy((_link)->timers[_timer_num].data.log,            \
-			_log, SL_CORE_TIMER_LINK_LOG_SIZE);              \
+#define SL_CORE_TIMER_INIT(_link, _timer_num, _work_num, _log)      \
+	do {                                                        \
+		typeof(_link)      link      = _link;               \
+		typeof(_timer_num) timer_num = _timer_num;          \
+								    \
+		link->timers[timer_num].data.link      = link;      \
+		link->timers[timer_num].data.timer_num = timer_num; \
+		link->timers[timer_num].data.work_num  = _work_num; \
+		strncpy(link->timers[timer_num].data.log,           \
+			_log, SL_CORE_TIMER_LINK_LOG_SIZE);         \
 	} while (0)
-#define SL_CORE_INTR_INIT(_link, _intr_num, _work_num, _log)           \
-	do {                                                           \
-		(_link)->intrs[_intr_num].flgs =                       \
-			sl_core_hw_intr_flgs[_intr_num][(_link)->num]; \
-		(_link)->intrs[_intr_num].data.link     = _link;       \
-		(_link)->intrs[_intr_num].data.intr_num = _intr_num;   \
-		(_link)->intrs[_intr_num].data.work_num = _work_num;   \
-		strscpy((_link)->intrs[_intr_num].data.log,            \
-			_log, SL_CORE_HW_INTR_LOG_SIZE);               \
+
+#define SL_CORE_INTR_INIT(_link, _intr_num, _work_num, _log)                                        \
+	do {                                                                                        \
+		typeof(_link)     link     = _link;                                                 \
+		typeof(_intr_num) intr_num = _intr_num;                                             \
+												    \
+		if (SL_PLATFORM_IS_SS2(link->core_lgrp->core_ldev))                                 \
+			link->intrs[intr_num].flgs = sl_core_hw_intr_flgs_ss2[intr_num][link->num]; \
+		else if (SL_PLATFORM_IS_SS3(link->core_lgrp->core_ldev))                            \
+			link->intrs[intr_num].flgs = sl_core_hw_intr_flgs_ss3[intr_num][link->num]; \
+		link->intrs[intr_num].data.link     = link;                                         \
+		link->intrs[intr_num].data.intr_num = intr_num;                                     \
+		link->intrs[intr_num].data.work_num = _work_num;                                    \
+		strncpy(link->intrs[intr_num].data.log, _log, SL_CORE_HW_INTR_LOG_SIZE);            \
 	} while (0)
 
 static int sl_core_data_link_init(struct sl_core_lgrp *core_lgrp, u8 link_num, struct sl_core_link *core_link)

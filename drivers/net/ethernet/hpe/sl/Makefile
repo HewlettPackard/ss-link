@@ -44,11 +44,18 @@ endif
 endif # PLATFORM_NIC
 
 ifdef PLATFORM_SWITCH
+# SS2
 KCPPFLAGS      += -I$(STAGING_DIR)/usr/include/rosetta2/csrdef
 KCPPFLAGS      += -I$(STAGING_DIR)/usr/include/rosetta2/csrcntr
 # the following includes are needed for the build all environment
 KCPPFLAGS      += -I/usr/include/rosetta2/csrdef
 KCPPFLAGS      += -I/usr/include/rosetta2/csrcntr
+# SS3
+KCPPFLAGS      += -I$(STAGING_DIR)/usr/include/rosetta3/csrdef
+KCPPFLAGS      += -I$(STAGING_DIR)/usr/include/rosetta3/csrcntr
+# the following includes are needed for the build all environment
+KCPPFLAGS      += -I/usr/include/rosetta3/csrdef
+KCPPFLAGS      += -I/usr/include/rosetta3/csrcntr
 endif # PLATFORM_SWITCH
 
 KCPPFLAGS      += -I$(STAGING_DIR)/usr/include

@@ -9,6 +9,7 @@
 
 #include "sl_platform.h"
 #include "sl_common.h"
+#include "sl_csr.h"
 #include "sl_ctrl_link.h"
 #include "sl_ctrl_link_priv.h"
 #include "sl_ctrl_link_counters.h"
@@ -1184,11 +1185,13 @@ void sl_core_hw_link_up_check_work(struct work_struct *work)
 	u64                   data64;
 	struct sl_core_link  *core_link;
 	struct sl_media_lgrp *media_lgrp;
+	struct sl_core_ldev  *core_ldev;
 
 	core_link = container_of(work, struct sl_core_link, work[SL_CORE_WORK_LINK_UP_CHECK]);
 	media_lgrp = sl_media_lgrp_get(core_link->core_lgrp->core_ldev->num, core_link->core_lgrp->num);
 
 	port = core_link->core_lgrp->num;
+	core_ldev = core_link->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_link, LOG_NAME, "up check work (port = %u)", port);
 
@@ -1276,10 +1279,9 @@ out:
 	sl_core_hw_intr_flgs_clr_all(core_link);
 
 	/* clear underrun */
-	sl_core_read64(core_link, SL_CSR(ERR_INFO_PCS_TX_DP), &data64);
-	data64 = SL_CSR_UPDATE(data64, ERR_INFO_PCS_TX_DP_TX_CDC_UNDERRUN,
-			       core_link->pcs.settings.underrun_clr);
-	sl_core_write64(core_link, SL_CSR(ERR_INFO_PCS_TX_DP), data64);
+	SL_CSR_READ_LINK(core_ldev, core_link, ERR_INFO_PCS_TX_DP, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, ERR_INFO_PCS_TX_DP_TX_CDC_UNDERRUN, core_link->pcs.settings.mac_tx_credits);
+	SL_CSR_WRITE_LINK(core_ldev, core_link, ERR_INFO_PCS_TX_DP, data64);
 
 	if (core_link->fec.settings.up_settle_wait_ms && SL_PLATFORM_IS_HARDWARE(core_link->core_lgrp->core_ldev)) {
 		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_FEC_SETTLE_START);
@@ -2052,9 +2054,11 @@ static void sl_core_hw_link_pml_rec_success(struct sl_core_link *core_link)
 	int                       rtn;
 	u64                       data64;
 	u32                       port;
+	struct sl_core_ldev      *core_ldev;
 
 	ctrl_lgrp = sl_ctrl_lgrp_get(core_link->core_lgrp->core_ldev->num, core_link->core_lgrp->num);
 	port = core_link->core_lgrp->num;
+	core_ldev = core_link->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_link, LOG_NAME, "pml recovery success (port = %u)", port);
 
@@ -2067,12 +2071,12 @@ static void sl_core_hw_link_pml_rec_success(struct sl_core_link *core_link)
 	msleep(200);
 
 	/* restore restart lock on bad cws and ams settings */
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_RX_PCS, &data64);
-	data64 = SS2_PORT_PML_CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS_UPDATE(data64,
-			core_link->pml_rec.restart_lock_on_bad_cws_save);
-	data64 = SS2_PORT_PML_CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS_UPDATE(data64,
-			core_link->pml_rec.restart_lock_on_bad_ams_save);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_RX_PCS, data64);
+	SL_CSR_READ_LINK(core_ldev, core_link, CFG_RX_PCS, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS,
+		      core_link->pml_rec.restart_lock_on_bad_cws_save);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS,
+		      core_link->pml_rec.restart_lock_on_bad_ams_save);
+	SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_RX_PCS, data64);
 
 	sl_core_hw_intr_flgs_clr(core_link, SL_CORE_HW_INTR_LINK_FAULT);
 	rtn = sl_core_hw_intr_flgs_enable(core_link, SL_CORE_HW_INTR_LINK_FAULT);
@@ -2220,11 +2224,13 @@ void sl_core_hw_link_pml_rec_poll_work(struct work_struct *work)
 
 static void sl_core_hw_link_pml_recovery(struct sl_core_link *core_link)
 {
-	ktime_t current_time;
-	u64     data64;
-	u32     port;
+	ktime_t                   current_time;
+	u64                       data64;
+	u32                       port;
+	struct sl_core_ldev      *core_ldev;
 
 	port = core_link->core_lgrp->num;
+	core_ldev = core_link->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_link, LOG_NAME, "pml recovery (port = %u)", port);
 
@@ -2237,12 +2243,14 @@ static void sl_core_hw_link_pml_recovery(struct sl_core_link *core_link)
 	atomic_set(&core_link->pml_rec.pml_rec_running, 1);
 
 	/* save away old settings and set restart lock on bad cws and ams for recovery */
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_RX_PCS, &data64);
-	core_link->pml_rec.restart_lock_on_bad_cws_save = SS2_PORT_PML_CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS_GET(data64);
-	core_link->pml_rec.restart_lock_on_bad_ams_save = SS2_PORT_PML_CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS_GET(data64);
-	data64 = SS2_PORT_PML_CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS_UPDATE(data64, 1);
-	data64 = SS2_PORT_PML_CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS_UPDATE(data64, 1);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_RX_PCS, data64);
+	SL_CSR_READ_LINK(core_ldev, core_link, CFG_RX_PCS, &data64);
+	SL_CSR_GET(core_ldev, &core_link->pml_rec.restart_lock_on_bad_cws_save,
+		   CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 1);
+	SL_CSR_GET(core_ldev, &core_link->pml_rec.restart_lock_on_bad_ams_save,
+		   CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
+	SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_RX_PCS, data64);
 
 	current_time = ktime_get();
 
@@ -2283,9 +2291,11 @@ void sl_core_hw_link_fault_intr_work(struct work_struct *work)
 	u32                  port;
 	int                  rtn;
 	ktime_t              current_time;
+	struct sl_core_ldev *core_ldev;
 
 	core_link = container_of(work, struct sl_core_link, work[SL_CORE_WORK_LINK_FAULT_INTR]);
 	port      = core_link->core_lgrp->num;
+	core_ldev = core_link->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_link, LOG_NAME,
 			"fault intr work (port = %u, flgs = 0x%016llX, 0x%016llX, 0x%016llX, 0x%016llX)",
@@ -2295,46 +2305,31 @@ void sl_core_hw_link_fault_intr_work(struct work_struct *work)
 			core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[2],
 			core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[3]);
 
+	data64 = core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1];
 	switch (core_link->num) {
 	case 0:
-		link_down =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_0, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		remote_fault =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_RF_0, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		local_fault =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_LF_0, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		llr_replay_max =
-		SL_CSR_GET(ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_0, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(core_ldev, &link_down,      ERR_FLG_WORD1_PCS_LINK_DOWN_0,     data64);
+		SL_CSR_GET(core_ldev, &remote_fault,   ERR_FLG_WORD1_PCS_LINK_DOWN_RF_0,  data64);
+		SL_CSR_GET(core_ldev, &local_fault,    ERR_FLG_WORD1_PCS_LINK_DOWN_LF_0,  data64);
+		SL_CSR_GET(core_ldev, &llr_replay_max, ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_0, data64);
 		break;
 	case 1:
-		link_down =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_1, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		remote_fault =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_RF_1, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		local_fault =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_LF_1, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		llr_replay_max =
-		SL_CSR_GET(ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_1, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(core_ldev, &link_down,      ERR_FLG_WORD1_PCS_LINK_DOWN_1,     data64);
+		SL_CSR_GET(core_ldev, &remote_fault,   ERR_FLG_WORD1_PCS_LINK_DOWN_RF_1,  data64);
+		SL_CSR_GET(core_ldev, &local_fault,    ERR_FLG_WORD1_PCS_LINK_DOWN_LF_1,  data64);
+		SL_CSR_GET(core_ldev, &llr_replay_max, ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_1, data64);
 		break;
 	case 2:
-		link_down =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_2, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		remote_fault =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_RF_2, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		local_fault =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_LF_2, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		llr_replay_max =
-		SL_CSR_GET(ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_2, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(core_ldev, &link_down,      ERR_FLG_WORD1_PCS_LINK_DOWN_2,     data64);
+		SL_CSR_GET(core_ldev, &remote_fault,   ERR_FLG_WORD1_PCS_LINK_DOWN_RF_2,  data64);
+		SL_CSR_GET(core_ldev, &local_fault,    ERR_FLG_WORD1_PCS_LINK_DOWN_LF_2,  data64);
+		SL_CSR_GET(core_ldev, &llr_replay_max, ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_2, data64);
 		break;
 	case 3:
-		link_down =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_3, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		remote_fault =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_RF_3, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		local_fault =
-		SL_CSR_GET(ERR_FLG_WORD1_PCS_LINK_DOWN_LF_3, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
-		llr_replay_max =
-		SL_CSR_GET(ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_3, core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1]);
+		SL_CSR_GET(core_ldev, &link_down,      ERR_FLG_WORD1_PCS_LINK_DOWN_3,     data64);
+		SL_CSR_GET(core_ldev, &remote_fault,   ERR_FLG_WORD1_PCS_LINK_DOWN_RF_3,  data64);
+		SL_CSR_GET(core_ldev, &local_fault,    ERR_FLG_WORD1_PCS_LINK_DOWN_LF_3,  data64);
+		SL_CSR_GET(core_ldev, &llr_replay_max, ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_3, data64);
 		break;
 	default:
 		link_down      = 0;
@@ -2401,8 +2396,8 @@ link_down:
 	sl_core_data_link_info_map_clr(core_link, SL_CORE_INFO_MAP_NUM_BITS);
 
 	if (llr_replay_max) {
-		sl_core_read64(core_link, SS2_PORT_PML_CFG_LLR_SM(core_link->num), &data64);
-		replay_ct_max = SS2_PORT_PML_CFG_LLR_SM_REPLAY_CT_MAX_GET(data64);
+		SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_LLR_SM, &data64);
+		SL_CSR_GET(core_ldev, &replay_ct_max, CFG_LLR_SM_REPLAY_CT_MAX, data64);
 
 		if (replay_ct_max == 0xFF && !local_fault && !remote_fault && !link_down) {
 			sl_core_log_err_trace(core_link, LOG_NAME, "llr replay max occurred, ignored");
@@ -2453,6 +2448,7 @@ static inline int sl_core_hw_link_speed_get(u32 pcs_mode, int hweight)
 
 void sl_core_hw_link_lane_degrade_intr_work(struct work_struct *work)
 {
+	int                         rtn;
 	struct sl_core_link        *core_link;
 	union sl_lgrp_notif_info    info;
 	struct sl_link_degrade_info ald_info;
@@ -2460,10 +2456,11 @@ void sl_core_hw_link_lane_degrade_intr_work(struct work_struct *work)
 	u32                         port;
 	u64                         val64;
 	u64                         data64;
-	int                         rtn;
+	struct sl_core_ldev        *core_ldev;
 
 	core_link = container_of(work, struct sl_core_link, work[SL_CORE_WORK_LINK_LANE_DEGRADE_INTR]);
 	port      = core_link->core_lgrp->num;
+	core_ldev = core_link->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_link, LOG_NAME,
 			"lane degrade intr work (port = %u, source = 0x%016llX)",
@@ -2474,22 +2471,20 @@ void sl_core_hw_link_lane_degrade_intr_work(struct work_struct *work)
 	/* wait before reading CSR so the lane degrade values stabilize */
 	msleep(20);
 
-	sl_core_read64(core_link, SL_CSR(STS_PCS_LANE_DEGRADE), &data64);
+	SL_CSR_READ_LINK(core_ldev, core_link, STS_PCS_LANE_DEGRADE, &data64);
 
-	val64 = SL_CSR_GET(STS_PCS_LANE_DEGRADE_WORD0_RX_PLS_AVAILABLE, data64);
+	SL_CSR_GET(core_ldev, &val64, STS_PCS_LANE_DEGRADE_WORD0_RX_PLS_AVAILABLE, data64);
 	ald_info.rx_degrade_map = (u8)val64;
 
-	val64 = SL_CSR_GET(STS_PCS_LANE_DEGRADE_WORD0_LP_PLS_AVAILABLE, data64);
+	SL_CSR_GET(core_ldev, &val64, STS_PCS_LANE_DEGRADE_WORD0_LP_PLS_AVAILABLE, data64);
 	ald_info.tx_degrade_map = (u8)val64;
 
-	if ((ald_info.rx_degrade_map != core_link->degrade_info.rx_degrade_map) &&
-		(ald_info.rx_degrade_map != 0xF))
+	if ((ald_info.rx_degrade_map != core_link->degrade_info.rx_degrade_map) && (ald_info.rx_degrade_map != 0xF))
 		ald_info.is_rx_degrade = true;
 	else
 		ald_info.is_rx_degrade = false;
 
-	if ((ald_info.tx_degrade_map != core_link->degrade_info.tx_degrade_map) &&
-		(ald_info.tx_degrade_map != 0xF))
+	if ((ald_info.tx_degrade_map != core_link->degrade_info.tx_degrade_map) && (ald_info.tx_degrade_map != 0xF))
 		ald_info.is_tx_degrade = true;
 	else
 		ald_info.is_tx_degrade = false;
@@ -2554,7 +2549,7 @@ void sl_core_hw_link_lane_degrade_intr_work(struct work_struct *work)
 	sl_core_hw_intr_flgs_clr(core_link, SL_CORE_HW_INTR_LANE_DEGRADE);
 	rtn = sl_core_hw_intr_flgs_enable(core_link, SL_CORE_HW_INTR_LANE_DEGRADE);
 	if (rtn)
-		sl_core_log_err_trace(core_link, LOG_NAME, "lane degrade intr work ald enable failed [%d]", rtn);
+		sl_core_log_warn_trace(core_link, LOG_NAME, "lane degrade intr work ald enable failed [%d]", rtn);
 }
 
 int sl_core_hw_link_is_pml_rec_running(struct sl_core_link *core_link, bool *is_pml_rec_running)

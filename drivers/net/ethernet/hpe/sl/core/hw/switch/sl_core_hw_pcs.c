@@ -4,6 +4,7 @@
 #include <linux/types.h>
 
 #include "sl_platform.h"
+#include "sl_csr.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link.h"
 #include "base/sl_core_log.h"
@@ -14,8 +15,9 @@
 
 void sl_core_hw_pcs_keep_all_lanes_active_set(struct sl_core_link *core_link, u64 value)
 {
-	u64 data64;
-	u32 port;
+	u64                  data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
 
 	port = core_link->core_lgrp->num;
 
@@ -25,9 +27,9 @@ void sl_core_hw_pcs_keep_all_lanes_active_set(struct sl_core_link *core_link, u6
 	if (!SL_PLATFORM_IS_NO_PCS(core_link->core_lgrp->core_ldev))
 		return;
 
-	sl_core_read64(core_link, SS2_PORT_PML_CFG_TX_PCS, &data64);
-	data64 = SS2_PORT_PML_CFG_TX_PCS_KEEP_ALL_LANES_ACTIVE_UPDATE(data64, value);
-	sl_core_write64(core_link, SS2_PORT_PML_CFG_TX_PCS, data64);
+	SL_CSR_READ_LINK(core_ldev,  core_link, CFG_TX_PCS, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_KEEP_ALL_LANES_ACTIVE, value);
+	SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_TX_PCS, data64);
 
-	sl_core_flush64(core_link, SS2_PORT_PML_CFG_TX_PCS);
+	SL_CSR_FLUSH_LINK(core_ldev, core_link, CFG_TX_PCS);
 }

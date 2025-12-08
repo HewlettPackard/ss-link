@@ -9,7 +9,6 @@
 #include <linux/hpe/sl/sl_mac.h>
 #include <linux/hpe/sl/sl_test.h>
 
-#include "sl_asic.h"
 #include "sl_lgrp.h"
 #include "sl_mac.h"
 #include "log/sl_log.h"

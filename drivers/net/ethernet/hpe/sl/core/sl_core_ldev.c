@@ -5,6 +5,7 @@
 #include <linux/firmware.h>
 
 #include "sl_asic.h"
+#include "sl_platform.h"
 #include "sl_module.h"
 #include "sl_log.h"
 #include "sl_core_ldev.h"
@@ -23,12 +24,14 @@ int sl_core_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 	return sl_core_data_ldev_new(ldev_num, accessors, ops, workqueue);
 }
 
+#define SL_HW_SERDES_FW_FILE_UNKNOWN "unknown"
 int sl_core_ldev_serdes_init(u8 ldev_num)
 {
 	int                  rtn;
 	int                  lgrp_num;
 	struct sl_core_lgrp *core_lgrp;
 	struct sl_core_ldev *core_ldev;
+	const char          *filename;
 
 	core_ldev = sl_core_ldev_get(ldev_num);
 	if (!core_ldev) {
@@ -41,9 +44,18 @@ int sl_core_ldev_serdes_init(u8 ldev_num)
 
 	sl_core_ldev_serdes_is_ready_set(core_ldev, false);
 
-	rtn = request_firmware(&(core_ldev->serdes.fw), SL_HW_SERDES_FW_FILE, sl_device_get());
+// FIXME: need to add cassini here
+	if (SL_PLATFORM_IS_R2(core_ldev))
+		filename = SL_HW_SERDES_FW_FILE_R2;
+	else if (SL_PLATFORM_IS_R3(core_ldev))
+		filename = SL_HW_SERDES_FW_FILE_R3;
+	else
+		filename = SL_HW_SERDES_FW_FILE_UNKNOWN;
+
+	rtn = request_firmware(&core_ldev->serdes.fw, filename, sl_device_get());
 	if (rtn) {
-		sl_core_log_err(core_ldev, LOG_NAME, "request_firmware failed [%d]", rtn);
+		sl_core_log_err(core_ldev, LOG_NAME,
+				"request_firmware failed [%d] (filename = %s)", rtn, filename);
 		return -EIO;
 	}
 

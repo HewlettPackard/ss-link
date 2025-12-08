@@ -3,6 +3,8 @@
 
 #include <linux/types.h>
 
+#include "sl_media_jack.h"
+#include "sl_media_lgrp.h"
 #include "data/sl_media_data_jack.h"
 
 int sl_media_jack_cable_temp_hw_check(struct sl_media_jack *media_jack)
