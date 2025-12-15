@@ -4,48 +4,61 @@
 #ifndef _SL_ASIC_H_
 #define _SL_ASIC_H_
 
-// FIXME: all the CSR things will go in a central place
-
 #include "sl_asic_csrs.h"
 
+/* SS2 */
 #include "cassini_user_defs.h"
 #include "cassini_csr_defaults.h"
 #include "cassini_cntr_defs.h"
 
-#define SL_CSR_PREFIX(_csr) \
-	SS2_PORT_PML_##_csr
+/* SS3 */
+// FIXME: need headers?
 
-#define SL_CSR(_csr_name) \
-	SL_CSR_PREFIX(_csr_name)
+// FIXME: do something with these
+#define SS3_PORT_PML_CFG_PCS_AUTONEG_TIMERS(_port)           (C_HNI_PML_BASE + SS2_PORT_PML_CFG_PCS_AUTONEG_TIMERS_OFFSET)
+#define SS3_PORT_PML_CFG_LLR_TIMEOUTS(_port, _num)           (C_HNI_PML_BASE + SS2_PORT_PML_CFG_LLR_TIMEOUTS_OFFSET(_num))
+#define SS3_PORT_PML_CFG_TX_MAC_SUBPORT(_port, _num)         (C_HNI_PML_BASE + SS2_PORT_PML_CFG_TX_MAC_SUBPORT_OFFSET(_num))
+#define SS3_PORT_PML_ERR_FLG(_port)                          (C_HNI_PML_BASE + SS2_PORT_PML_ERR_FLG_OFFSET)
+#define SS3_PORT_PML_ERR_CLR(_port)                          (C_HNI_PML_BASE + SS2_PORT_PML_ERR_CLR_OFFSET)
+#define SS3_PORT_PML_CFG_PCS(_port)                          (C_HNI_PML_BASE + SS2_PORT_PML_CFG_PCS_OFFSET)
+#define SS3_PORT_PML_CFG_SERDES_TX(_port, _num)              (C_HNI_PML_BASE + SS2_PORT_PML_CFG_SERDES_TX_OFFSET(_num))
+#define SS3_PORT_PML_STS_SERDES(_port, _num)                 (C_HNI_PML_BASE + SS2_PORT_PML_STS_SERDES_OFFSET(_num))
+#define SS3_PORT_PML_CFG_PCS_AUTONEG(_port, _num)            (C_HNI_PML_BASE + SS2_PORT_PML_CFG_PCS_AUTONEG_OFFSET(_num))
+#define SS3_PORT_PML_CFG_PCS_SUBPORT(_port, _num)            (C_HNI_PML_BASE + SS2_PORT_PML_CFG_PCS_SUBPORT_OFFSET(_num))
+#define SS3_PORT_PML_CFG_SERDES_RX(_port, _num)              (C_HNI_PML_BASE + SS2_PORT_PML_CFG_SERDES_RX_OFFSET(_num))
+#define SS3_PORT_PML_CFG_RX_PCS(_port)                       (C_HNI_PML_BASE + SS2_PORT_PML_CFG_RX_PCS_OFFSET)
+#define SS3_PORT_PML_CFG_GENERAL(_port)                      (C_HNI_PML_BASE + SS2_PORT_PML_CFG_GENERAL_OFFSET)
+#define SS3_PORT_PML_STS_RX_PCS_SUBPORT(_port, _num)         (C_HNI_PML_BASE + SS2_PORT_PML_STS_RX_PCS_SUBPORT_OFFSET(_num))
+#define SS3_PORT_PML_STS_PCS_LANE_DEGRADE(_port)             (C_HNI_PML_BASE + SS2_PORT_PML_STS_PCS_LANE_DEGRADE_OFFSET)
+#define SS3_PORT_PML_STS_LLR_LOOP_TIME(_port, _num)          (C_HNI_PML_BASE + SS2_PORT_PML_STS_LLR_LOOP_TIME_OFFSET(_num))
+#define SS3_PORT_PML_CFG_TX_PCS_SUBPORT(_port, _num)         (C_HNI_PML_BASE + SS2_PORT_PML_CFG_TX_PCS_SUBPORT_OFFSET(_num))
+#define SS3_PORT_PML_CFG_RX_PCS_SUBPORT(_port, _num)         (C_HNI_PML_BASE + SS2_PORT_PML_CFG_RX_PCS_SUBPORT_OFFSET(_num))
+#define SS3_PORT_PML_CFG_PCS_AUTONEG_BASE_PAGE(_port, _num)  (C_HNI_PML_BASE + SS2_PORT_PML_CFG_PCS_AUTONEG_BASE_PAGE_OFFSET(_num))
+#define SS3_PORT_PML_CFG_PCS_AUTONEG_NEXT_PAGE(_port, _num)  (C_HNI_PML_BASE + SS2_PORT_PML_CFG_PCS_AUTONEG_NEXT_PAGE_OFFSET(_num))
+#define SS3_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE(_port, _num)  (C_HNI_PML_BASE + SS2_PORT_PML_STS_PCS_AUTONEG_BASE_PAGE_OFFSET(_num))
+#define SS3_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE(_port, _num)  (C_HNI_PML_BASE + SS2_PORT_PML_STS_PCS_AUTONEG_NEXT_PAGE_OFFSET(_num))
+#define SS3_PORT_PML_CFG_LLR_SUBPORT(_port, _num)            (C_HNI_PML_BASE + SS2_PORT_PML_CFG_LLR_SUBPORT_OFFSET(_num))
+#define SS3_PORT_PML_CFG_LLR_CF_SMAC(_port)                  (C_HNI_PML_BASE + SS2_PORT_PML_CFG_LLR_CF_SMAC_OFFSET)
+#define SS3_PORT_PML_CFG_LLR_CAPACITY(_port, _num)           (C_HNI_PML_BASE + SS2_PORT_PML_CFG_LLR_CAPACITY_OFFSET(_num))
+#define SS3_PORT_PML_CFG_SUBPORT_RESET(_port, _num)          (C_HNI_PML_BASE + SS2_PORT_PML_CFG_SUBPORT_RESET_OFFSET(_num))
+#define SS3_PORT_PML_CFG_LLR_SM(_port, _num)                 (C_HNI_PML_BASE + SS2_PORT_PML_CFG_LLR_SM_OFFSET(_num))
+#define SS3_PORT_PML_CFG_LLR_CF_ETYPE(_port)                 (C_HNI_PML_BASE + SS2_PORT_PML_CFG_LLR_CF_ETYPE_OFFSET)
+#define SS3_PORT_PML_CFG_RX_MAC_SUBPORT(_port, _num)         (C_HNI_PML_BASE + SS2_PORT_PML_CFG_RX_MAC_SUBPORT_OFFSET(_num))
+#define SS3_PORT_PML_ERR_INFO_PCS_TX_DP(_port)               (C_HNI_PML_BASE + SS2_PORT_PML_ERR_INFO_PCS_TX_DP_OFFSET)
+#define SS3_PORT_PML_CFG_TX_PCS(_port)                       (C_HNI_PML_BASE + SS2_PORT_PML_CFG_TX_PCS_OFFSET)
+#define SS3_PORT_PML_CFG_TX_MAC(_port)                       (C_HNI_PML_BASE + SS2_PORT_PML_CFG_TX_MAC_OFFSET)
+#define SS3_PORT_PML_CFG_RX_MAC_SUBPORT(_port, _num)         (C_HNI_PML_BASE + SS2_PORT_PML_CFG_RX_MAC_SUBPORT_OFFSET(_num))
+#define SS3_PORT_PML_CFG_RX_MAC_SUBPORT(_port, _num)         (C_HNI_PML_BASE + SS2_PORT_PML_CFG_RX_MAC_SUBPORT_OFFSET(_num))
+#define SS3_PORT_PML_CFG_LLR(_port)                          (C_HNI_PML_BASE + SS2_PORT_PML_CFG_LLR_OFFSET)
+#define SS3_PORT_PML_CFG_RX_MAC(_port)                       (C_HNI_PML_BASE + SS2_PORT_PML_CFG_RX_MAC_OFFSET)
 
-#define SL_CSR_TYPE(_csr_type) \
-	SL_CSR_PREFIX(_csr_type)
+#define SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_DISCARD     0
+#define SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_BLOCK       1
+#define SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_BEST_EFFORT 2
 
-#define SL_CSR_LINK(_csr_name, _num) \
-	SL_CSR_PREFIX(_csr_name)(_num)
-
-#define SL_CSR_OFFSET(_csr_name, _offset) \
-	SL_CSR_PREFIX(_csr_name##_OFFSET)(_offset)
-
-#define SL_CSR_GET(_csr_name, _csr_data) \
-	SL_CSR_PREFIX(_csr_name##_GET)(_csr_data)
-
-#define SL_CSR_SET(_csr_name, _val) \
-	SL_CSR_PREFIX(_csr_name##_SET)(_val)
-
-#define SL_CSR_UPDATE(_csr_data, _csr_field_name, _new_val) \
-	SL_CSR_PREFIX(_csr_field_name##_UPDATE)(_csr_data, _new_val)
-
-// FIXME: temporary addition in anticipation of CSR changes
-#define SL_PORT_PML_CFG_PORT_GROUP \
-	SS2_PORT_PML_CFG_PORT_GROUP
-
-// FIXME: the platform macros need to go in platform
 #define PLATFORM_ASIC   C_PLATFORM_ASIC
 #define PLATFORM_NETSIM C_PLATFORM_NETSIM
 #define PLATFORM_Z1     C_PLATFORM_Z1
-
-// FIXME: leave everything below in this file
 
 #define SL_MAX_SERDES_LANES 4
 

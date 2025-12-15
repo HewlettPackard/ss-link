@@ -4,6 +4,26 @@
 #ifndef _SL_ASIC_H_
 #define _SL_ASIC_H_
 
+/* SS2 */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-const-variable"
+#include "rosetta2_user_defs.h"
+#pragma GCC diagnostic pop
+#include "ss2_port_pml.h"
+#include "r2_csr_memorg.h"
+#include "r2_counters_def.h"
+
+/* SS3 */
+#include "rosetta3_user_defs.h"
+#include "ss3_port_pml.h"
+#include "r3_csr_memorg.h"
+#include "r3_counters_def.h"
+
+#define SS2_PORT_PML_CFG_PORT_GROUP \
+	(SS2_PORT_PML_BASE(port) + SS2_PORT_PML_CFG_PORT_GROUP_OFFSET)
+#define SS3_PORT_PML_CFG_PORT_GROUP \
+	(SS3_PORT_PML_BASE(port) + SS3_PORT_PML_CFG_PORT_GROUP_OFFSET)
+
 #define SL_MAX_SERDES_LANES 8
 
 #define SL_ASIC_MAX_LDEVS  1

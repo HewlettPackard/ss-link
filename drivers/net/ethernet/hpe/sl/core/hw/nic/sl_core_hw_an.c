@@ -3,7 +3,8 @@
 
 #include <linux/types.h>
 
-#include "sl_asic.h"
+#include "sl_platform.h"
+#include "sl_csr.h"
 #include "base/sl_core_log.h"
 #include "sl_core_link.h"
 #include "hw/sl_core_hw_io.h"
@@ -21,7 +22,8 @@ void sl_core_hw_an_config_timers(struct sl_core_link *core_link)
 
 	sl_core_log_dbg(core_link, LOG_NAME, "config timers (port = %d)", port);
 
-	sl_core_write64(core_link, SL_CSR(CFG_PCS_AUTONEG_TIMERS) + 8, autoneg_timers.qw[1]);
+	SL_CSR_WRITE_LINK_OFFSET(core_link->core_lgrp->core_ldev,
+				 core_link, CFG_PCS_AUTONEG_TIMERS, 8, autoneg_timers.qw[1]);
 
-	sl_core_flush64(core_link, SL_CSR(CFG_PCS_AUTONEG_TIMERS) + 8);
+	SL_CSR_FLUSH_LINK(core_link->core_lgrp->core_ldev, core_link, CFG_PCS_AUTONEG_TIMERS);
 }

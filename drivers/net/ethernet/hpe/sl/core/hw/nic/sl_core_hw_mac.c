@@ -3,7 +3,8 @@
 
 #include <linux/types.h>
 
-#include "sl_asic.h"
+#include "sl_platform.h"
+#include "sl_csr.h"
 #include "base/sl_core_log.h"
 #include "sl_core_mac.h"
 #include "hw/sl_core_hw_io.h"
@@ -13,21 +14,23 @@
 
 void sl_core_hw_mac_tx_config_subport(struct sl_core_mac *core_mac)
 {
-	u64 data64;
-	u32 port;
+	u64                  data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
 
 	port = core_mac->core_lgrp->num;
+	core_ldev = core_mac->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_mac, LOG_NAME, "tx config subport (port = %d)", port);
 
-	sl_core_mac_read64(core_mac, SL_CSR_LINK(CFG_TX_MAC_SUBPORT, core_mac->num), &data64);
-	data64 = SL_CSR_UPDATE(data64, CFG_TX_MAC_SUBPORT_MAC_CDT_THRESH,
-			       core_mac->settings.tx_cdt_thresh);
-	data64 = SL_CSR_UPDATE(data64, CFG_TX_MAC_SUBPORT_MAC_CDT_INIT_VAL,
-			       core_mac->settings.tx_cdt_init_val);
-	data64 = SL_CSR_UPDATE(data64, CFG_TX_MAC_SUBPORT_SHORT_PREAMBLE,
-			       core_mac->settings.tx_short_preamble);
-	sl_core_mac_write64(core_mac, SL_CSR_LINK(CFG_TX_MAC_SUBPORT, core_mac->num), data64);
+	SL_CSR_READ_MAC_NUM(core_ldev, core_mac, CFG_TX_MAC_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64,
+		      CFG_TX_MAC_SUBPORT_MAC_CDT_THRESH, core_mac->settings.tx_cdt_thresh);
+	SL_CSR_UPDATE(core_ldev, &data64,
+		      CFG_TX_MAC_SUBPORT_MAC_CDT_INIT_VAL, core_mac->settings.tx_cdt_init_val);
+	SL_CSR_UPDATE(core_ldev, &data64,
+		      CFG_TX_MAC_SUBPORT_SHORT_PREAMBLE, core_mac->settings.tx_short_preamble);
+	SL_CSR_WRITE_MAC_NUM(core_ldev, core_mac, CFG_TX_MAC_SUBPORT, data64);
 
-	sl_core_mac_flush64(core_mac, SL_CSR_LINK(CFG_TX_MAC_SUBPORT, core_mac->num));
+	SL_CSR_FLUSH_MAC_NUM(core_ldev, core_mac, CFG_TX_MAC_SUBPORT);
 }

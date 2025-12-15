@@ -6,14 +6,7 @@
 
 #include <linux/version.h>
 
-/* SS2 */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wunused-const-variable"
-#include "rosetta2_user_defs.h"
-#pragma GCC diagnostic pop
-
-/* SS3 */
-#include "rosetta3_user_defs.h"
+#include "sl_asic.h"
 
 #define SL_PLATFORM_IS_R2(_ldev) \
 	((_ldev)->device_id == 0x0370)

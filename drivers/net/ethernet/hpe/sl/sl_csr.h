@@ -7,21 +7,6 @@
 #include "sl_platform.h"
 #include "hw/sl_core_hw_io.h"
 
-/* SS2 */
-#include "ss2_port_pml.h"
-#include "r2_csr_memorg.h"
-#include "r2_counters_def.h"
-
-/* SS3 */
-#include "ss3_port_pml.h"
-#include "r3_csr_memorg.h"
-#include "r3_counters_def.h"
-
-#define SS2_PORT_PML_CFG_PORT_GROUP \
-	(SS2_PORT_PML_BASE(port) + SS2_PORT_PML_CFG_PORT_GROUP_OFFSET)
-#define SS3_PORT_PML_CFG_PORT_GROUP \
-	(SS3_PORT_PML_BASE(port) + SS3_PORT_PML_CFG_PORT_GROUP_OFFSET)
-
 #define SL_CSR_PREFIX_SS2(_csr)          SS2_PORT_PML_##_csr
 #define SL_CSR_SS2(_csr_name)            SL_CSR_PREFIX_SS2(_csr_name)
 #define SL_CSR_NUM_SS2(_csr_name, _num)  SL_CSR_PREFIX_SS2(_csr_name)(_num)

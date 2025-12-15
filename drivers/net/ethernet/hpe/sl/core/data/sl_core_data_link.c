@@ -8,6 +8,8 @@
 #include <linux/workqueue.h>
 #include <linux/ktime.h>
 
+#include "sl_platform.h"
+#include "sl_csr.h"
 #include "base/sl_core_work_link.h"
 #include "base/sl_core_log.h"
 #include "sl_common.h"
