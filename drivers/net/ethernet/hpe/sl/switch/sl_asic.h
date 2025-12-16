@@ -14,7 +14,10 @@
 #include "r2_counters_def.h"
 
 /* SS3 */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-const-variable"
 #include "rosetta3_user_defs.h"
+#pragma GCC diagnostic pop
 #include "ss3_port_pml.h"
 #include "r3_csr_memorg.h"
 #include "r3_counters_def.h"
