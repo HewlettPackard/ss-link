@@ -11,6 +11,7 @@
 #include "sl_log.h"
 #include "sl_sysfs.h"
 #include "sl_ctrl_ldev.h"
+#include "sl_core_ldev.h"
 #include "sl_module.h"
 #include "data/sl_media_data_ldev.h"
 #include "sl_media_ldev.h"
@@ -61,6 +62,19 @@ static ssize_t mod_hash_show(struct kobject *kobj, struct kobj_attribute *kattr,
 	return sysfs_emit(buf, "%s\n", sl_git_hash_str_get());
 }
 
+static ssize_t platform_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
+{
+	struct sl_ctrl_ldev *ctrl_ldev;
+
+	ctrl_ldev = container_of(kobj, struct sl_ctrl_ldev, sl_info_kobj);
+
+	sl_log_dbg(ctrl_ldev, LOG_BLOCK, LOG_NAME,
+		   "platform show (ldev = 0x%p, platform = %s)",
+		   ctrl_ldev, sl_core_ldev_platform_str(ctrl_ldev->num));
+
+	return scnprintf(buf, PAGE_SIZE, "%s\n", sl_core_ldev_platform_str(ctrl_ldev->num));
+}
+
 static ssize_t media_temperature_monitor_state_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
 {
 	struct sl_ctrl_ldev  *ctrl_ldev;
@@ -84,11 +98,13 @@ static ssize_t media_temperature_monitor_state_show(struct kobject *kobj, struct
 
 static struct kobj_attribute mod_ver                         = __ATTR_RO(mod_ver);
 static struct kobj_attribute mod_hash                        = __ATTR_RO(mod_hash);
+static struct kobj_attribute platform                        = __ATTR_RO(platform);
 static struct kobj_attribute media_temperature_monitor_state = __ATTR_RO(media_temperature_monitor_state);
 
 static struct attribute *ldev_attrs[] = {
 	&mod_ver.attr,
 	&mod_hash.attr,
+	&platform.attr,
 	&media_temperature_monitor_state.attr,
 	NULL
 };

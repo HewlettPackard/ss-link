@@ -196,3 +196,20 @@ bool sl_core_ldev_serdes_is_ready(struct sl_core_ldev *core_ldev)
 
 	return is_ready;
 }
+
+const char *sl_core_ldev_platform_str(u32 ldev_num)
+{
+	struct sl_core_ldev *core_ldev;
+
+	core_ldev = sl_core_data_ldev_get(ldev_num);
+
+	if (SL_PLATFORM_IS_R2(core_ldev))
+		return "R2";
+	if (SL_PLATFORM_IS_R3(core_ldev))
+		return "R3";
+	if (SL_PLATFORM_IS_C2(core_ldev))
+		return "C2";
+	if (SL_PLATFORM_IS_C3(core_ldev))
+		return "C3";
+	return "--";
+}

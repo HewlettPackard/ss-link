@@ -73,4 +73,6 @@ struct sl_core_ldev *sl_core_ldev_get(u8 ldev_num);
 void sl_core_ldev_serdes_is_ready_set(struct sl_core_ldev *core_ldev, bool ready);
 bool sl_core_ldev_serdes_is_ready(struct sl_core_ldev *core_ldev);
 
+const char *sl_core_ldev_platform_str(u32 ldev_num);
+
 #endif /* _SL_CORE_LDEV_H_ */
