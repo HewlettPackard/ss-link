@@ -8,8 +8,8 @@ struct sl_core_link;
 struct sl_core_lgrp;
 
 #define SL_CORE_HW_SERDES_TX_PLL_BW_DEFAULT      0x30
-#define SL_CORE_HW_SERDES_TX_PLL_BW_100Glane_AEC 0x24
-#define SL_CORE_HW_SERDES_TX_PLL_BW_100Glane_AOC 0x00
+#define SL_CORE_HW_SERDES_TX_PLL_BW_100GLANE_AEC 0x24
+#define SL_CORE_HW_SERDES_TX_PLL_BW_100GLANE_AOC 0x00
 
 #define LGRP_TO_SERDES(_lgrp_num) ((_lgrp_num) >> 1)
 

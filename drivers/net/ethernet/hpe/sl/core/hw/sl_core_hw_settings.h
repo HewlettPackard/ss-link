@@ -14,12 +14,16 @@
 #define SL_CORE_HW_PCS_MODE_CK_400G                      0x4
 #define SL_CORE_HW_PCS_MODE_CK_200G                      0x5
 #define SL_CORE_HW_PCS_MODE_CK_100G                      0x6
+#define SL_CORE_HW_PCS_MODE_DJ_800G                      0x7
+#define SL_CORE_HW_PCS_MODE_DJ_400G                      0x8
+#define SL_CORE_HW_PCS_MODE_DJ_200G                      0x9
 
 #define SL_CORE_HW_IFG_ADJ_200G                          0x0
 #define SL_CORE_HW_IFG_ADJ_100G                          0x1
 #define SL_CORE_HW_IFG_ADJ_50G                           0x2
 #define SL_CORE_HW_IFG_ADJ_NONE                          0x3
 #define SL_CORE_HW_IFG_ADJ_400G                          0x4
+#define SL_CORE_HW_IFG_ADJ_800G                          0x5
 
 #define SL_CORE_HW_ACTIVE_LANES_BS_200G                  0xF
 #define SL_CORE_HW_ACTIVE_LANES_BJ_100G                  0xF
@@ -28,6 +32,9 @@
 #define SL_CORE_HW_ACTIVE_LANES_CK_400G                  0xF
 #define SL_CORE_HW_ACTIVE_LANES_CK_200G(_link_num)       (0x3 << ((_link_num) * 2))
 #define SL_CORE_HW_ACTIVE_LANES_CK_100G(_link_num)       (0x1 << (_link_num))
+#define SL_CORE_HW_ACTIVE_LANES_DJ_800G                  0xF
+#define SL_CORE_HW_ACTIVE_LANES_DJ_400G(_link_num)       (0x3 << ((_link_num) * 2))
+#define SL_CORE_HW_ACTIVE_LANES_DJ_200G(_link_num)       (0x1 << (_link_num))
 
 #define SL_CORE_HW_AM_LOCK_LANES_BS_200G                 0xFF
 #define SL_CORE_HW_AM_LOCK_LANES_BJ_100G                 0xF

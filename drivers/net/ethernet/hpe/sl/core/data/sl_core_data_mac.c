@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-/* Copyright 2022,2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2022,2023,2024,2025,2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/types.h>
 #include <linux/slab.h>
@@ -106,6 +106,12 @@ int sl_core_data_mac_tx_settings(struct sl_core_mac *core_mac)
 		return -EINVAL;
 	}
 
+	if (SL_LGRP_CONFIG_TECH_DJ_800G & link_caps->tech_map)
+		core_mac->settings.tx_ifg_adj = SL_CORE_HW_IFG_ADJ_800G;
+	if (SL_LGRP_CONFIG_TECH_DJ_400G & link_caps->tech_map)
+		core_mac->settings.tx_ifg_adj = SL_CORE_HW_IFG_ADJ_400G;
+	if (SL_LGRP_CONFIG_TECH_DJ_200G & link_caps->tech_map)
+		core_mac->settings.tx_ifg_adj = SL_CORE_HW_IFG_ADJ_200G;
 	if (SL_LGRP_CONFIG_TECH_CK_400G & link_caps->tech_map)
 		core_mac->settings.tx_ifg_adj = SL_CORE_HW_IFG_ADJ_400G;
 	if (SL_LGRP_CONFIG_TECH_CK_200G & link_caps->tech_map)
@@ -114,12 +120,12 @@ int sl_core_data_mac_tx_settings(struct sl_core_mac *core_mac)
 		core_mac->settings.tx_ifg_adj = SL_CORE_HW_IFG_ADJ_100G;
 	if (SL_LGRP_CONFIG_TECH_BS_200G & link_caps->tech_map)
 		core_mac->settings.tx_ifg_adj = SL_CORE_HW_IFG_ADJ_200G;
+	if (SL_LGRP_CONFIG_TECH_BJ_100G & link_caps->tech_map)
+		core_mac->settings.tx_ifg_adj = SL_CORE_HW_IFG_ADJ_100G;
 	if (SL_LGRP_CONFIG_TECH_CD_100G & link_caps->tech_map)
 		core_mac->settings.tx_ifg_adj = SL_CORE_HW_IFG_ADJ_100G;
 	if (SL_LGRP_CONFIG_TECH_CD_50G  & link_caps->tech_map)
 		core_mac->settings.tx_ifg_adj = SL_CORE_HW_IFG_ADJ_50G;
-	if (SL_LGRP_CONFIG_TECH_BJ_100G & link_caps->tech_map)
-		core_mac->settings.tx_ifg_adj = SL_CORE_HW_IFG_ADJ_100G;
 
 	sl_core_log_dbg(core_mac, LOG_NAME, "tx settings (ifg = %u)", core_mac->settings.tx_ifg_adj);
 

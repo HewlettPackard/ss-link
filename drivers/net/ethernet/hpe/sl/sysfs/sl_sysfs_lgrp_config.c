@@ -83,33 +83,44 @@ static ssize_t tech_map_show(struct kobject *kobj, struct kobj_attribute *kattr,
 	if (rtn)
 		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
 
-	sl_log_dbg(ctrl_lgrp, LOG_BLOCK, LOG_NAME, "tech map show (map = 0x%X)", tech_map);
+	sl_log_dbg(ctrl_lgrp, LOG_BLOCK, LOG_NAME,
+		   "tech map show (lgrp = 0x%p, map = 0x%X)", ctrl_lgrp, tech_map);
 
 	if (tech_map == 0)
 		return sysfs_emit(buf, SL_SYSFS_STR_NONE "\n");
 
 	idx = 0;
+	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_DJ_800G))
+		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
+				sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_DJ_800G));
+	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_DJ_400G))
+		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
+				sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_DJ_400G));
+	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_DJ_200G))
+		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
+				sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_DJ_200G));
 	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_CK_400G))
 		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
-			sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_CK_400G));
+				sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_CK_400G));
 	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_CK_200G))
 		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
-			sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_CK_200G));
+				sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_CK_200G));
 	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_CK_100G))
 		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
-			sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_CK_100G));
+				sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_CK_100G));
 	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_BS_200G))
 		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
-			sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_BS_200G));
-	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_CD_100G))
-		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
-			sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_CD_100G));
-	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_CD_50G))
-		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
-			sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_CD_50G));
+				sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_BS_200G));
 	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_BJ_100G))
 		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
-			sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_BJ_100G));
+				sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_BJ_100G));
+	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_CD_100G))
+		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
+				sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_CD_100G));
+	if (is_flag_set(tech_map, SL_LGRP_CONFIG_TECH_CD_50G))
+		idx += snprintf(output + idx, sizeof(output) - idx, "%s ",
+				sl_lgrp_config_tech_str(SL_LGRP_CONFIG_TECH_CD_50G));
+
 	if (!idx)
 		return sysfs_emit(buf, SL_SYSFS_STR_NONE "\n");
 

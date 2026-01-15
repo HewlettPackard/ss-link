@@ -29,6 +29,7 @@ int sl_media_data_jack_scan(struct sl_media_ldev *media_ldev)
 		for (j = start; j < end; ++j) {
 			media_jack->cable_info[index].ldev_num = media_ldev->num;
 			media_jack->cable_info[index].lgrp_num = j;
+			media_jack->state                      = SL_MEDIA_JACK_CABLE_INSERTED;
 			index++;
 		}
 	}

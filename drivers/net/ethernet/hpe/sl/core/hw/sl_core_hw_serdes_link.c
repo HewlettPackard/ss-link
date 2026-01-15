@@ -128,6 +128,8 @@ static int sl_core_hw_serdes_link_up_settings(struct sl_core_link *core_link)
 							core_link->core_lgrp->num, &core_link->serdes.media_serdes_settings);
 	}
 
+	sl_core_log_dbg(core_link, LOG_NAME,
+			"link up settings (pcs_mode = %u)", core_link->pcs.settings.pcs_mode);
 	switch (core_link->pcs.settings.pcs_mode) {
 	case SL_CORE_HW_PCS_MODE_BJ_100G:
 		core_link->serdes.core_serdes_settings.encoding  = SL_CORE_HW_SERDES_ENCODING_NRZ;
@@ -153,10 +155,26 @@ static int sl_core_hw_serdes_link_up_settings(struct sl_core_link *core_link)
 		core_link->serdes.core_serdes_settings.width     = SL_CORE_HW_SERDES_WIDTH_160;
 		core_link->serdes.core_serdes_settings.osr       = SL_CORE_HW_SERDES_OSR_OSX1;
 		if (media_lgrp->cable_info->media_attr.type == SL_MEDIA_TYPE_AEC)
-			core_link->serdes.core_serdes_settings.tx_pll_bw = SL_CORE_HW_SERDES_TX_PLL_BW_100Glane_AEC;
+			core_link->serdes.core_serdes_settings.tx_pll_bw = SL_CORE_HW_SERDES_TX_PLL_BW_100GLANE_AEC;
+		else if (media_lgrp->cable_info->media_attr.type == SL_MEDIA_TYPE_AOC ||
+			media_lgrp->cable_info->media_attr.type == SL_MEDIA_TYPE_POC)
+			core_link->serdes.core_serdes_settings.tx_pll_bw = SL_CORE_HW_SERDES_TX_PLL_BW_100GLANE_AOC;
+		else
+			core_link->serdes.core_serdes_settings.tx_pll_bw = SL_CORE_HW_SERDES_TX_PLL_BW_DEFAULT;
+		break;
+	case SL_CORE_HW_PCS_MODE_DJ_200G:
+	case SL_CORE_HW_PCS_MODE_DJ_400G:
+	case SL_CORE_HW_PCS_MODE_DJ_800G:
+// FIXME: check these values for 200G
+		core_link->serdes.core_serdes_settings.encoding  = SL_CORE_HW_SERDES_ENCODING_PAM4_NR;
+		core_link->serdes.core_serdes_settings.clocking  = SL_CORE_HW_SERDES_CLOCKING_85;
+		core_link->serdes.core_serdes_settings.width     = SL_CORE_HW_SERDES_WIDTH_160;
+		core_link->serdes.core_serdes_settings.osr       = SL_CORE_HW_SERDES_OSR_OSX1;
+		if (media_lgrp->cable_info->media_attr.type == SL_MEDIA_TYPE_AEC)
+			core_link->serdes.core_serdes_settings.tx_pll_bw = SL_CORE_HW_SERDES_TX_PLL_BW_100GLANE_AEC;
 		else if (media_lgrp->cable_info->media_attr.type == SL_MEDIA_TYPE_AOC ||
 			 media_lgrp->cable_info->media_attr.type == SL_MEDIA_TYPE_POC)
-			core_link->serdes.core_serdes_settings.tx_pll_bw = SL_CORE_HW_SERDES_TX_PLL_BW_100Glane_AOC;
+			core_link->serdes.core_serdes_settings.tx_pll_bw = SL_CORE_HW_SERDES_TX_PLL_BW_100GLANE_AOC;
 		else
 			core_link->serdes.core_serdes_settings.tx_pll_bw = SL_CORE_HW_SERDES_TX_PLL_BW_DEFAULT;
 		break;

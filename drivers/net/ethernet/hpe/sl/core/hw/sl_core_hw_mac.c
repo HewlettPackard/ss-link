@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-/* Copyright 2022,2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2022,2023,2024,2025,2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/types.h>
 
@@ -19,7 +19,7 @@ void sl_core_hw_mac_tx_config(struct sl_core_mac *core_mac)
 	u32                  port;
 	struct sl_core_ldev *core_ldev;
 
-	port = core_mac->core_lgrp->num;
+	port      = core_mac->core_lgrp->num;
 	core_ldev = core_mac->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_mac, LOG_NAME, "tx - config (port = %d)", port);
@@ -108,7 +108,7 @@ void sl_core_hw_mac_rx_config(struct sl_core_mac *core_mac)
 	u32                  port;
 	struct sl_core_ldev *core_ldev;
 
-	port = core_mac->core_lgrp->num;
+	port      = core_mac->core_lgrp->num;
 	core_ldev = core_mac->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_mac, LOG_NAME, "rx - config (port = %d)", port);

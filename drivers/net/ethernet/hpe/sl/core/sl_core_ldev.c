@@ -19,7 +19,7 @@
 #define LOG_NAME SL_CORE_LDEV_LOG_NAME
 
 int sl_core_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
-	struct sl_ops *ops, struct workqueue_struct *workqueue)
+		     struct sl_ops *ops, struct workqueue_struct *workqueue)
 {
 	return sl_core_data_ldev_new(ldev_num, accessors, ops, workqueue);
 }
@@ -36,11 +36,16 @@ int sl_core_ldev_serdes_init(u8 ldev_num)
 	core_ldev = sl_core_ldev_get(ldev_num);
 	if (!core_ldev) {
 		sl_core_log_err(core_ldev, LOG_NAME,
-			"ldev invalid (ldev_num = %u)", ldev_num);
+				"ldev invalid (ldev_num = %u)", ldev_num);
 		return -EIO;
 	}
 
 	sl_core_log_dbg(core_ldev, LOG_NAME, "serdes_init");
+
+	if (SL_PLATFORM_IS_EMULATOR(core_ldev)) {
+		sl_core_ldev_serdes_is_ready_set(core_ldev, true);
+		return 0;
+	}
 
 	sl_core_ldev_serdes_is_ready_set(core_ldev, false);
 
@@ -66,7 +71,7 @@ int sl_core_ldev_serdes_init(u8 ldev_num)
 		rtn = sl_core_hw_serdes_init(core_lgrp);
 		if (rtn) {
 			sl_core_log_err(core_ldev, LOG_NAME,
-				"serdes_init (lgrp_num = %u) failed [%d]", lgrp_num, rtn);
+					"serdes_init (lgrp_num = %u) failed [%d]", lgrp_num, rtn);
 			goto out;
 		}
 	}
@@ -176,7 +181,7 @@ struct sl_core_ldev *sl_core_ldev_get(u8 ldev_num)
 void sl_core_ldev_serdes_is_ready_set(struct sl_core_ldev *core_ldev, bool is_ready)
 {
 	sl_core_log_dbg(core_ldev, LOG_NAME,
-		"set is_ready to %s", is_ready ? "true" : "false");
+			"set is_ready to %s", is_ready ? "true" : "false");
 
 	spin_lock(&core_ldev->data_lock);
 	core_ldev->serdes.is_ready = is_ready;
@@ -192,7 +197,7 @@ bool sl_core_ldev_serdes_is_ready(struct sl_core_ldev *core_ldev)
 	spin_unlock(&core_ldev->data_lock);
 
 	sl_core_log_dbg(core_ldev, LOG_NAME,
-		"is_ready = %s", is_ready ? "true" : "false");
+			"is_ready = %s", is_ready ? "true" : "false");
 
 	return is_ready;
 }

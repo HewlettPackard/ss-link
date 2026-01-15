@@ -2443,6 +2443,7 @@ link_down:
 
 static inline int sl_core_hw_link_speed_get(u32 pcs_mode, int hweight)
 {
+// FIXME: need to fix this for DJ
 	return hweight * (pcs_mode == SL_CORE_HW_PCS_MODE_CK_400G ? 100 : 50);
 }
 

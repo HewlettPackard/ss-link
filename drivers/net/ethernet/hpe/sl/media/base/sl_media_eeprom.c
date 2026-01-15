@@ -92,7 +92,7 @@ static void sl_media_eeprom_appsel_info_store(struct sl_media_jack *media_jack, 
 		break;
 	default:
 		sl_media_log_dbg(media_jack, LOG_NAME,
-				"invalid host interface (0x%x)", host_interface);
+				 "invalid host interface (0x%x)", host_interface);
 	}
 }
 

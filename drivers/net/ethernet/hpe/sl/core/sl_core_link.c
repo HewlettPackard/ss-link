@@ -44,7 +44,7 @@ int sl_core_link_up(u8 ldev_num, u8 lgrp_num, u8 link_num,
 			core_link, core_link->config.flags);
 
 	if (!sl_core_ldev_serdes_is_ready(core_link->core_lgrp->core_ldev)) {
-		sl_core_log_dbg(core_link, LOG_NAME, "up serdes isn't ready");
+		sl_core_log_warn_trace(core_link, LOG_NAME, "up - serdes isn't ready");
 		return -EIO;
 	}
 

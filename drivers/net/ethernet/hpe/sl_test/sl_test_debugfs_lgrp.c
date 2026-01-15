@@ -493,9 +493,12 @@ STATIC_TECH_MAP_ENTRY(ck400g, CK_400G);
 STATIC_TECH_MAP_ENTRY(ck200g, CK_200G);
 STATIC_TECH_MAP_ENTRY(ck100g, CK_100G);
 STATIC_TECH_MAP_ENTRY(bs200g, BS_200G);
+STATIC_TECH_MAP_ENTRY(bj100g, BJ_100G);
 STATIC_TECH_MAP_ENTRY(cd100g, CD_100G);
 STATIC_TECH_MAP_ENTRY(cd50g,  CD_50G);
-STATIC_TECH_MAP_ENTRY(bj100g, BJ_100G);
+STATIC_TECH_MAP_ENTRY(dj800g, DJ_800G);
+STATIC_TECH_MAP_ENTRY(dj400g, DJ_400G);
+STATIC_TECH_MAP_ENTRY(dj200g, DJ_200G);
 
 static void sl_test_lgrp_config_init(void)
 {
@@ -576,6 +579,9 @@ int sl_test_debugfs_lgrp_create(struct dentry *top_dir)
 	SL_TEST_DEBUGFS_CREATE(opt,          "tech_map_cd100g_set", config_dir, &tech_map_cd100g_set);
 	SL_TEST_DEBUGFS_CREATE(opt,          "tech_map_cd50g_set",  config_dir, &tech_map_cd50g_set);
 	SL_TEST_DEBUGFS_CREATE(opt,          "tech_map_bj100g_set", config_dir, &tech_map_bj100g_set);
+	SL_TEST_DEBUGFS_CREATE(opt,          "tech_map_dj800g_set", config_dir, &tech_map_dj800g_set);
+	SL_TEST_DEBUGFS_CREATE(opt,          "tech_map_dj400g_set", config_dir, &tech_map_dj400g_set);
+	SL_TEST_DEBUGFS_CREATE(opt,          "tech_map_dj200g_set", config_dir, &tech_map_dj200g_set);
 	SL_TEST_DEBUGFS_CREATE(str_conv_u32, "furcation",           config_dir, &lgrp_furcation);
 	SL_TEST_DEBUGFS_CREATE(opt,          "lock",                config_dir, &option_lock);
 	SL_TEST_DEBUGFS_CREATE(opt,          "fabric_link",         config_dir, &config_option_fabric_link);

@@ -29,7 +29,7 @@ static DEFINE_SPINLOCK(core_ldevs_lock);
 #define LOG_NAME SL_CORE_DATA_LDEV_LOG_NAME
 
 int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
-	struct sl_ops *ops, struct workqueue_struct *workqueue)
+			  struct sl_ops *ops, struct workqueue_struct *workqueue)
 {
 	int                  rtn;
 	struct sl_core_ldev *core_ldev;
@@ -71,6 +71,8 @@ int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 			core_ldev->is_no_pcs = (ops->read64(accessors->pci, SL_CSR_SS2(CFG_PCS)) == -1);
 		else if (SL_PLATFORM_IS_SS3(core_ldev))
 			core_ldev->is_no_pcs = (ops->read64(accessors->pci, SL_CSR_SS3(CFG_PCS)) == -1);
+
+		sl_core_ldev_serdes_is_ready_set(core_ldev, true);
 	}
 
 	if (SL_PLATFORM_IS_SS3(core_ldev))
@@ -78,8 +80,9 @@ int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 	else
 		core_ldev->serdes.addrs = serdes_addrs_osprey;
 
-	sl_core_log_dbg(core_ldev, LOG_NAME, "new (ldev = 0x%p, platform = %u, revision = %u)",
-		core_ldev, core_ldev->platform, core_ldev->revision);
+	sl_core_log_dbg(core_ldev, LOG_NAME,
+			"new (ldev = 0x%p, platform = %u, device_id = 0x%X, revision = %u)",
+			core_ldev, core_ldev->platform, core_ldev->device_id, core_ldev->revision);
 
 #if defined(SL_TEST)
 	sl_test_data_ldev_reset(ldev_num);

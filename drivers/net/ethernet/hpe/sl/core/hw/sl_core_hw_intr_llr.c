@@ -135,16 +135,12 @@ void sl_core_hw_intr_llr_flgs_clr(struct sl_core_llr *core_llr, u32 intr_num)
 	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME,
-		"flgs clr (port = %d, intr = %d, "
-		"flgs = 0x%016llX, 0x%016llX, 0x%016llX, 0x%016llX)",
-		port, intr_num,
-		core_llr->intrs[intr_num].flgs[0],
-		core_llr->intrs[intr_num].flgs[1],
-		core_llr->intrs[intr_num].flgs[2],
-		core_llr->intrs[intr_num].flgs[3]);
+			"flgs clr (port = %d, intr = %d, flgs = 0x%016llX, 0x%016llX, 0x%016llX, 0x%016llX)",
+			port, intr_num, core_llr->intrs[intr_num].flgs[0], core_llr->intrs[intr_num].flgs[1],
+			core_llr->intrs[intr_num].flgs[2], core_llr->intrs[intr_num].flgs[3]);
 
 	for (x = 0; x < SL_CORE_HW_INTR_LLR_FLGS_COUNT; ++x)
-		SL_CSR_WRITE_LLR_OFFSET(core_ldev, core_llr, ERR_CLR, (x * 8), core_llr->intrs[intr_num].source[x]);
+		SL_CSR_WRITE_LLR_OFFSET(core_ldev, core_llr, ERR_CLR, (x * 8), core_llr->intrs[intr_num].flgs[x]);
 	SL_CSR_FLUSH_LLR(core_ldev, core_llr, ERR_CLR);
 }
 

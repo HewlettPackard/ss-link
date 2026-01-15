@@ -270,12 +270,18 @@ const char *sl_lgrp_config_tech_str(u32 config)
 		return "ck100G";
 	if (config == SL_LGRP_CONFIG_TECH_BS_200G)
 		return "bs200G";
+	if (config == SL_LGRP_CONFIG_TECH_BJ_100G)
+		return "bj100G";
 	if (config == SL_LGRP_CONFIG_TECH_CD_100G)
 		return "cd100G";
 	if (config == SL_LGRP_CONFIG_TECH_CD_50G)
 		return "cd50G";
-	if (config == SL_LGRP_CONFIG_TECH_BJ_100G)
-		return "bj100G";
+	if (config == SL_LGRP_CONFIG_TECH_DJ_800G)
+		return "dj800G";
+	if (config == SL_LGRP_CONFIG_TECH_DJ_400G)
+		return "dj400G";
+	if (config == SL_LGRP_CONFIG_TECH_DJ_200G)
+		return "dj200G";
 
 	return "unknown";
 }

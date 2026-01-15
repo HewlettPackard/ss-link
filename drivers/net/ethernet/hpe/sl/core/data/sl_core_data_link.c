@@ -412,17 +412,17 @@ int sl_core_data_link_settings(struct sl_core_link *core_link)
 	link_caps   = &(core_link->core_lgrp->link_caps[core_link->num]);
 
 	sl_core_log_dbg(core_link, LOG_NAME,
-		"settings - tech map  = 0x%08X", link_caps->tech_map);
+			"settings - tech map  = 0x%08X", link_caps->tech_map);
 	sl_core_log_dbg(core_link, LOG_NAME,
-		"settings - fec map   = 0x%08X", link_caps->fec_map);
+			"settings - fec map   = 0x%08X", link_caps->fec_map);
 	sl_core_log_dbg(core_link, LOG_NAME,
-		"settings - pause map = 0x%08X", link_caps->pause_map);
+			"settings - pause map = 0x%08X", link_caps->pause_map);
 	sl_core_log_dbg(core_link, LOG_NAME,
-		"settings - hpe map   = 0x%08X", link_caps->hpe_map);
+			"settings - hpe map   = 0x%08X", link_caps->hpe_map);
 	sl_core_log_dbg(core_link, LOG_NAME,
-		"settings - furcation = %u", lgrp_config->furcation);
+			"settings - furcation = %u", lgrp_config->furcation);
 	sl_core_log_dbg(core_link, LOG_NAME,
-		"settings - options   = %u", lgrp_config->options);
+			"settings - options   = %u", lgrp_config->options);
 
 	/* abilities */
 	if (hweight_long(link_caps->tech_map) != 1) {
@@ -438,6 +438,45 @@ int sl_core_data_link_settings(struct sl_core_link *core_link)
 
 	/* PCS */
 	core_link->pcs.settings.clock_period = sl_core_data_link_clock_period_get();
+	if (SL_LGRP_CONFIG_TECH_DJ_800G & link_caps->tech_map) {
+		core_link->pcs.settings.speed           = SL_LGRP_CONFIG_TECH_DJ_800G;
+		core_link->pcs.settings.pcs_mode        = SL_CORE_HW_PCS_MODE_DJ_800G;
+		core_link->pcs.settings.rx_active_lanes = SL_CORE_HW_ACTIVE_LANES_DJ_800G;
+// FIXME: check these values
+		if (is_flag_set(lgrp_config->options, SL_LGRP_CONFIG_OPT_FABRIC)) {
+			core_link->pcs.settings.tx_cdc_ready_level         = 8;
+			core_link->pcs.settings.tx_en_pk_bw_limiter        = 1;
+			core_link->pcs.settings.tx_gearbox_credits         = 12;
+			core_link->pcs.settings.cw_gap                     = 6;
+		} else {
+			core_link->pcs.settings.tx_cdc_ready_level         = 8;
+			core_link->pcs.settings.tx_en_pk_bw_limiter        = 1;
+			core_link->pcs.settings.tx_gearbox_credits         = 8;
+			core_link->pcs.settings.cw_gap                     = 6;
+		}
+		if (sl_core_link_config_is_enable_ald_set(core_link))
+			core_link->pcs.settings.tx_gearbox_credits = 12;
+	}
+	if (SL_LGRP_CONFIG_TECH_DJ_400G & link_caps->tech_map) {
+		core_link->pcs.settings.speed                      = SL_LGRP_CONFIG_TECH_DJ_400G;
+		core_link->pcs.settings.pcs_mode                   = SL_CORE_HW_PCS_MODE_DJ_400G;
+		core_link->pcs.settings.rx_active_lanes            = SL_CORE_HW_ACTIVE_LANES_DJ_400G(core_link->num);
+// FIXME: check these values
+		core_link->pcs.settings.tx_cdc_ready_level         = 8;
+		core_link->pcs.settings.tx_en_pk_bw_limiter        = 1;
+		core_link->pcs.settings.tx_gearbox_credits         = 8;
+		core_link->pcs.settings.cw_gap                     = 6;
+	}
+	if (SL_LGRP_CONFIG_TECH_DJ_200G & link_caps->tech_map) {
+		core_link->pcs.settings.speed                      = SL_LGRP_CONFIG_TECH_DJ_200G;
+		core_link->pcs.settings.pcs_mode                   = SL_CORE_HW_PCS_MODE_DJ_200G;
+		core_link->pcs.settings.rx_active_lanes            = SL_CORE_HW_ACTIVE_LANES_DJ_200G(core_link->num);
+// FIXME: check these values
+		core_link->pcs.settings.tx_cdc_ready_level         = 8;
+		core_link->pcs.settings.tx_en_pk_bw_limiter        = 1;
+		core_link->pcs.settings.tx_gearbox_credits         = 4;
+		core_link->pcs.settings.cw_gap                     = 16;
+	}
 	if (SL_LGRP_CONFIG_TECH_CK_400G & link_caps->tech_map) {
 		core_link->pcs.settings.speed                      = SL_LGRP_CONFIG_TECH_CK_400G;
 		core_link->pcs.settings.pcs_mode                   = SL_CORE_HW_PCS_MODE_CK_400G;

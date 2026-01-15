@@ -290,7 +290,7 @@ const char *sl_media_host_interface_str(u32 speed, u32 type)
 			return "50GBASE-CR";
 
 		case SL_MEDIA_SPEEDS_SUPPORT_DJ_800G:
-			return "800GBASE-CR8";
+			return "800GBASE-???";
 		case SL_MEDIA_SPEEDS_SUPPORT_DJ_400G:
 			return "400GBASE-CR4";
 		case SL_MEDIA_SPEEDS_SUPPORT_DJ_200G:
