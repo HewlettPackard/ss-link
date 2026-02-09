@@ -170,15 +170,18 @@ struct sl_lgrp_notif_info_link_up {
 };
 
 union sl_lgrp_notif_info {
-	struct sl_lgrp_notif_info_link_up         link_up;
-	struct sl_link_caps                       lp_link_caps;
-	struct sl_llr_data                        llr_data;
-	struct sl_media_attr                      media_attr;
-	struct sl_link_degrade_info               degrade_info;
-	struct sl_link_pml_rec_info               pml_rec_info;
-	bool                                      is_degrade_recoverable;
-	int                                       error;
-	u64                                       cause_map;
+	struct sl_lgrp_notif_info_link_up link_up;                 /* used for NOTIF_LINK_UP          */
+	struct sl_link_caps               lp_link_caps;            /* used for NOTIF_AN_DATA          */
+	struct sl_llr_data                llr_data;                /* used for NOTIF_LLR_SETUP        */
+	struct sl_media_attr              media_attr;              /* used for NOTIF_MEDIA_PRESENT    */
+	struct sl_link_degrade_info       degrade_info;            /* used for NOTIF_LANE_DEGRADE     */
+	struct sl_link_pml_rec_info       pml_rec_info;            /* used for NOTIF_PML_RECOVERY     */
+	bool                              is_degrade_recoverable;  /* used for NOTIF_LANE_DEGRADE     */
+	int                               error;                   /* used for NOTIF_LINK_ERROR,
+									       NOTIF_LLR_ERROR        */
+	u64                               cause_map;               /* used for NOTIF_LINK_UP_FAIL,
+									       NOTIF_LINK_ASYNC_DOWN,
+									       NOTIF_LINK_DOWN        */
 };
 
 struct sl_lgrp_notif_msg {
