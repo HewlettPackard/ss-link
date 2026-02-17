@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-/* Copyright 2022,2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2022-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/types.h>
 #include <linux/random.h>
@@ -40,37 +40,48 @@ void sl_core_hw_an_tx_pages_encode(struct sl_core_link *core_link, struct sl_lin
 {
 	int x;
 
+	core_link->an.tx_count = 0;
 	memset(core_link->an.tx_pages, 0, sizeof(core_link->an.tx_pages));
 
-	/* 1 - base page */
-	core_link->an.tx_pages[0] |= SL_CORE_HW_AN_BP_802_3;
-	core_link->an.tx_pages[0] |= ((u64)(my_caps->pause_map & SL_LINK_CONFIG_PAUSE_MASK) <<
-		SL_CORE_HW_AN_BP_PAUSE_SHIFT);
-	core_link->an.tx_pages[0] |= ((u64)(my_caps->tech_map & SL_LGRP_CONFIG_TECH_MASK) <<
-		SL_CORE_HW_AN_BP_TECH_SHIFT);
-	core_link->an.tx_pages[0] |= ((u64)(my_caps->fec_map & SL_LGRP_CONFIG_FEC_MASK) <<
-		SL_CORE_HW_AN_BP_FEC_SHIFT);
+	/* base page */
+	core_link->an.tx_pages[core_link->an.tx_count] |= SL_CORE_HW_AN_BP_802_3;
+	core_link->an.tx_pages[core_link->an.tx_count] |=
+		((u64)(my_caps->pause_map & SL_LINK_CONFIG_PAUSE_MASK) << SL_CORE_HW_AN_BP_PAUSE_SHIFT);
+	core_link->an.tx_pages[core_link->an.tx_count] |=
+		((u64)(my_caps->tech_map & SL_LGRP_CONFIG_TECH_MASK) << SL_CORE_HW_AN_BP_TECH_SHIFT);
+	core_link->an.tx_pages[core_link->an.tx_count] |=
+		((u64)(my_caps->fec_map & SL_LGRP_CONFIG_FEC_MASK) << SL_CORE_HW_AN_BP_FEC_SHIFT);
+	core_link->an.tx_count++;
 
-	/* 2 - OUI message next page */
-	set_bit(SL_CORE_HW_AN_NP_BIT_MP, (unsigned long *)&(core_link->an.tx_pages[1]));
-	core_link->an.tx_pages[1] |= SL_CORE_HW_AN_NP_MSG_OUI_EXTD;
-	core_link->an.tx_pages[1] |= SL_CORE_HW_AN_NP_OUI_HPE;
+	/* extended technology ability next page (must be first NP) */
+	if (my_caps->tech_map & SL_LGRP_CONFIG_TECH_DJ_MASK) {
+		set_bit(SL_CORE_HW_AN_NP_BIT_MP, (unsigned long *)&(core_link->an.tx_pages[core_link->an.tx_count]));
+		core_link->an.tx_pages[core_link->an.tx_count] |= SL_CORE_HW_AN_NP_MSG_EA;
+		core_link->an.tx_pages[core_link->an.tx_count] |=
+			((u64)(my_caps->tech_map & SL_LGRP_CONFIG_TECH_DJ_MASK) >> SL_CORE_HW_AN_NP_EA_SHIFT);
+		core_link->an.tx_count++;
+	}
 
-	/* 3 - unformatted page with OUI message next page */
+	/* OUI message next page */
+	set_bit(SL_CORE_HW_AN_NP_BIT_MP, (unsigned long *)&(core_link->an.tx_pages[core_link->an.tx_count]));
+	core_link->an.tx_pages[core_link->an.tx_count] |= SL_CORE_HW_AN_NP_MSG_OUI_EXTD;
+	core_link->an.tx_pages[core_link->an.tx_count] |= SL_CORE_HW_AN_NP_OUI_HPE;
+	core_link->an.tx_count++;
+
+	/* unformatted page with OUI message next page */
 	// FIXME: send version one until we have a SBL fix
-	//core_link->an.tx_pages[2] |= SL_CORE_HW_AN_NP_OUI_VER_0_2;
-	core_link->an.tx_pages[2] |= SL_CORE_HW_AN_NP_OUI_VER_0_1;
-	core_link->an.tx_pages[2] |= ((my_caps->hpe_map & SL_LINK_CONFIG_HPE_MASK) <<
-		SL_CORE_HW_AN_NP_HPE_SHIFT);
+	//core_link->an.tx_pages[core_link->an.tx_count] |= SL_CORE_HW_AN_NP_OUI_VER_0_2;
+	core_link->an.tx_pages[core_link->an.tx_count] |= SL_CORE_HW_AN_NP_OUI_VER_0_1;
+	core_link->an.tx_pages[core_link->an.tx_count] |=
+		((my_caps->hpe_map & SL_LINK_CONFIG_HPE_MASK) << SL_CORE_HW_AN_NP_HPE_SHIFT);
 	// FIXME: get from hardware?
-	core_link->an.tx_pages[2] |= (2ULL << SL_CORE_HW_AN_NP_BIT_OUI_ASIC_VER);
-
-	core_link->an.tx_count = 3;
+	core_link->an.tx_pages[core_link->an.tx_count] |= (2ULL << SL_CORE_HW_AN_NP_BIT_OUI_ASIC_VER);
+	core_link->an.tx_count++;
 
 	sl_core_log_dbg(core_link, LOG_NAME, "tx pages encode (count = %u)", core_link->an.tx_count);
 	for (x = 0; x < core_link->an.tx_count; ++x)
 		sl_core_log_dbg(core_link, LOG_NAME,
-			"tx pages encode pages (%d = 0x%016llX)", x, core_link->an.tx_pages[x]);
+				"tx pages encode pages (%d = 0x%016llX)", x, core_link->an.tx_pages[x]);
 }
 
 #define SL_CORE_HW_AN_NUONCE_MASK 0xF
@@ -483,6 +494,7 @@ int sl_core_hw_an_rx_pages_decode(struct sl_core_link *core_link,
 				  struct sl_link_caps *my_caps, struct sl_link_caps *link_caps)
 {
 	int x;
+	u8  count;
 	u32 pause_map;
 	u32 tech_map;
 	u32 fec_map;
@@ -493,27 +505,36 @@ int sl_core_hw_an_rx_pages_decode(struct sl_core_link *core_link,
 		sl_core_log_dbg(core_link, LOG_NAME,
 				"rx pages decode pages (%d = 0x%016llX)", x, core_link->an.rx_pages[x]);
 
+	count = 0;
+
 	/* base page */
-	if (!(core_link->an.rx_pages[0] & SL_CORE_HW_AN_BP_802_3)) {
+	if (!(core_link->an.rx_pages[count] & SL_CORE_HW_AN_BP_802_3)) {
 		sl_core_log_err_trace(core_link, LOG_NAME, "rx pages decode no base page");
 		sl_core_data_link_an_fail_cause_set(core_link,
 						    SL_CORE_HW_AN_FAIL_CAUSE_PAGES_DECODE_NO_BP);
 		core_link->an.state = SL_CORE_HW_AN_STATE_ERROR;
 		return -EIO;
 	}
-	pause_map  = (core_link->an.rx_pages[0] >> SL_CORE_HW_AN_BP_PAUSE_SHIFT);
+	pause_map  = (core_link->an.rx_pages[count] >> SL_CORE_HW_AN_BP_PAUSE_SHIFT);
 	pause_map &= SL_LINK_CONFIG_PAUSE_MASK;
 	pause_map &= core_link->config.pause_map;
-	tech_map   = (core_link->an.rx_pages[0] >> SL_CORE_HW_AN_BP_TECH_SHIFT);
+	tech_map   = (core_link->an.rx_pages[count] >> SL_CORE_HW_AN_BP_TECH_SHIFT);
 	tech_map  &= SL_LGRP_CONFIG_TECH_MASK;
 	tech_map  &= core_link->core_lgrp->config.tech_map;
-	fec_map    = (core_link->an.rx_pages[0] >> SL_CORE_HW_AN_BP_FEC_SHIFT);
+	fec_map    = (core_link->an.rx_pages[count] >> SL_CORE_HW_AN_BP_FEC_SHIFT);
 	fec_map   &= SL_LGRP_CONFIG_FEC_MASK;
 	fec_map   &= core_link->core_lgrp->config.fec_map;
+	count++;
+
+	/* ea next page (always first NP if it exists) */
+	if ((core_link->an.rx_pages[count] & SL_CORE_HW_AN_NP_MSG_MASK) == SL_CORE_HW_AN_NP_MSG_EA) {
+		tech_map &= ((core_link->an.rx_pages[count] & SL_CORE_HW_AN_NP_EA_MASK) << SL_CORE_HW_AN_NP_EA_SHIFT);
+		count++;
+	}
 
 	/* next pages */
 	hpe_map = 0;
-	for (x = 1; x < core_link->an.rx_count; ++x) {
+	for (x = count; x < core_link->an.rx_count; ++x) {
 		if (AN_IS_OUI_HPE_EXTD(core_link->an.rx_pages[x])) {
 			if (++x >= core_link->an.rx_count) {
 				sl_core_log_err_trace(core_link, LOG_NAME,

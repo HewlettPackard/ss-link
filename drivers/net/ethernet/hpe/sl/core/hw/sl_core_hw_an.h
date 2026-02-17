@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2022,2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2022-2026 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_CORE_HW_AN_H_
 #define _SL_CORE_HW_AN_H_
@@ -51,9 +51,11 @@ struct work_struct;
 #define SL_CORE_HW_AN_NP_BIT_ACK2                  12
 #define SL_CORE_HW_AN_NP_BIT_T                     11
 #define SL_CORE_HW_AN_NP_MSG_NULL                  (BIT_ULL(0) | (BIT_ULL(0) << SL_CORE_HW_AN_NP_BIT_MP))
+#define SL_CORE_HW_AN_NP_MSG_EA                    0x2ULL
 #define SL_CORE_HW_AN_NP_MSG_OUI                   0x5ULL
 #define SL_CORE_HW_AN_NP_MSG_OUI_EXTD              0xBULL
 #define SL_CORE_HW_AN_NP_MSG_MASK                  0x7FFULL
+#define SL_CORE_HW_AN_NP_EA_MASK                   0x70000LL
 #define SL_CORE_HW_AN_NP_OUI_HPE                   (0xEC9B8BULL << SL_CORE_HW_AN_NP_BIT_OUI)
 #define SL_CORE_HW_AN_NP_OUI_HPE_MASK              (0xFFFFFFULL << SL_CORE_HW_AN_NP_BIT_OUI)
 #define SL_CORE_HW_AN_NP_OUI_VER_0_1               (0x01ULL << SL_CORE_HW_AN_NP_BIT_OUI)
@@ -65,6 +67,7 @@ struct work_struct;
 #define SL_CORE_HW_AN_BP_TECH_SHIFT  21
 #define SL_CORE_HW_AN_BP_FEC_SHIFT   44
 #define SL_CORE_HW_AN_NP_HPE_SHIFT   24
+#define SL_CORE_HW_AN_NP_EA_SHIFT    4
 
 enum sl_core_hw_an_state {
 	SL_CORE_HW_AN_STATE_START     = 0,
