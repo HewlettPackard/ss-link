@@ -54,8 +54,8 @@ int sl_core_hw_serdes_lane_up_tx_setup(struct sl_core_link *core_link, u8 serdes
 
 	/* power on */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		core_lgrp->core_ldev->serdes.addrs[SERDES_TX_CKRST_CTRL_TX_LANE_CLK_RESET_N_POWERDOWN_CONTROL],
-		0x0000, 0x0001); /* tx_s_pwrdn */
+			  core_lgrp->core_ldev->serdes.addrs[SERDES_TX_CKRST_CTRL_TX_LANE_CLK_RESET_N_POWERDOWN_CONTROL],
+			  0x0000, 0x0001); /* ln_tx_s_pwrdn */
 
 	usleep_range(10000, 20000); /* avoid power surge */
 
@@ -78,8 +78,8 @@ int sl_core_hw_serdes_lane_up_tx_setup(struct sl_core_link *core_link, u8 serdes
 
 	/* disable DP */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		core_lgrp->core_ldev->serdes.addrs[SERDES_TXCOM_CKRST_CTRL_TXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL],
-		0x0000, 0x0001); /* TX_LN_DP_EN */
+			  core_lgrp->core_ldev->serdes.addrs[SERDES_TXCOM_CKRST_CTRL_TXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL],
+			  0x0000, 0x0001); /* tx_ln_dp_s_rstb */
 
 	/* assert DP reset */
 	SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_TX, &data64);
@@ -141,8 +141,8 @@ int sl_core_hw_serdes_lane_up_tx_config(struct sl_core_link *core_link, u8 serde
 		core_link->serdes.media_serdes_settings.post1, core_link->serdes.media_serdes_settings.post2);
 
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		addrs[SERDES_TLB_TX_TLB_TX_PAM4_CONFIG_0],
-		0x0000, 0x0002); /* PAM4_PRECODER_EN */
+			  addrs[SERDES_TLB_TX_TLB_TX_PAM4_CONFIG_0],
+			  0x0000, 0x0002); /* pam4_precoder_en */
 
 	/* pre3 */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
@@ -168,58 +168,53 @@ int sl_core_hw_serdes_lane_up_tx_config(struct sl_core_link *core_link, u8 serde
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
 		addrs[SERDES_TX_FED_TXFIR_TAP_CONTROL5],
 		core_link->serdes.media_serdes_settings.post2, 0x01FF);
-	/* tap enable */
-	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		addrs[SERDES_TX_FED_TXFIR_TAP_CONTROL0], 0x1000, 0x7000);
-	/* load coefficients */
-	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		addrs[SERDES_TX_FED_TXFIR_TAP_CONTROL0], 0x0800, 0x0800); /* TXFIR_TAP_LOAD */
+	if (SL_PLATFORM_IS_SS2(core_link->core_lgrp->core_ldev)) {
+		/* tap enable */
+		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
+				  addrs[SERDES_TX_FED_TXFIR_TAP_CONTROL0], 0x1000, 0x7000);
+		/* load coefficients */
+		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
+				  addrs[SERDES_TX_FED_TXFIR_TAP_CONTROL0], 0x0800, 0x0800);
+	} else if (SL_PLATFORM_IS_SS3(core_link->core_lgrp->core_ldev)) {
+		// FIXME: add SERDES_TX_FED_TXFIR_TAP_ENABLE and SERDES_TX_FED_TXFIR_TAP_LOAD
+	}
 
 	/* invert */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
 		addrs[SERDES_TLB_TX_TXMISC_CONFIG],
-		core_lgrp->serdes.dt.lane_info[asic_lane_num].tx_invert, 0x0001);
+		core_lgrp->serdes.dt.lane_info[asic_lane_num].tx_invert, 0x0001); /* tx_pmd_dp_invert */
 
 	/* link training */
 	if (is_flag_set(core_link->core_lgrp->link_caps[core_link->num].hpe_map, SL_LINK_CONFIG_HPE_LINKTRAIN)) {
 		sl_core_log_dbg(core_lgrp, LOG_NAME,
-			"lane up tx config link train on (serdes = %u)", serdes_lane_num);
+				"lane up tx config link train on (serdes = %u)", serdes_lane_num);
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-			addrs[SERDES_LINKTRN_IEEE_TX_LINKTRNIT_BASE_R_PMD_CONTROL], 0x0002, 0x0002);
+				  addrs[SERDES_LINKTRN_IEEE_TX_LINKTRNIT_BASE_R_PMD_CONTROL],
+				  0x0002, 0x0002); /* linktrn_ieee_training_enable */
 	} else {
 		sl_core_log_dbg(core_lgrp, LOG_NAME,
-			"lane up tx config link train off (serdes = %u)", serdes_lane_num);
+				"lane up tx config link train off (serdes = %u)", serdes_lane_num);
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-			addrs[SERDES_LINKTRN_IEEE_TX_LINKTRNIT_BASE_R_PMD_CONTROL], 0x0000, 0x0002);
+				  addrs[SERDES_LINKTRN_IEEE_TX_LINKTRNIT_BASE_R_PMD_CONTROL],
+				  0x0000, 0x0002) /* linktrn_ieee_training_enable */;
 	}
 
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		addrs[SERDES_TLB_TX_RMT_LPBK_CONFIG], 0x0000, 0x0001); /* RMT_LPBK_EN */
-
-#if 0
-	// FIXME: use when PRBS mode is set
-	/* set prbs mode */
-	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num,
-		0, 0xD171, 5, 11, 0xF800); /* PRBS_GEN_MODE_SEL_MSB ?? */
-	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num,
-		0, 0xD171, 0, 4, 0x0010); /* PRBS_GEN_INV */
-	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num,
-		0, 0xD171, 1, 0, 0x0001); /* PRBS_GEN_EN */
-#endif
+			  addrs[SERDES_TLB_TX_RMT_LPBK_CONFIG], 0x0000, 0x0001); /* rmt_lpbk_en */
 
 	/* set core mode */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		addrs[SERDES_TLB_TX_PRBS_GEN_CONFIG], 0x0000, 0x0001); /* PRBS_GEN_EN */
+			  addrs[SERDES_TLB_TX_PRBS_GEN_CONFIG], 0x0000, 0x0001); /* prbs_gen_en */
 
 	/* patern generator disable */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		addrs[SERDES_TLB_TX_PATT_GEN_CONFIG], 0x0000, 0x0001); /* PATT_GEN_EN */
+			  addrs[SERDES_TLB_TX_PATT_GEN_CONFIG], 0x0000, 0x0001); /* patt_gen_en */
 
 	/* PRBS check enable */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		addrs[SERDES_TLB_RX_PRBS_CHK_CONFIG], 0x0000, 0x0001); /* PRBS_CHK_EN */
+			  addrs[SERDES_TLB_RX_PRBS_CHK_CONFIG], 0x0000, 0x0001); /* prbs_chk_en */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		addrs[SERDES_TLB_RX_PRBS_CHK_CONFIG], 0x0001, 0x0001); /* PRBS_CHK_EN */
+			  addrs[SERDES_TLB_RX_PRBS_CHK_CONFIG], 0x0001, 0x0001); /* prbs_chk_en */
 
 	rtn = 0;
 out:
@@ -249,8 +244,8 @@ int sl_core_hw_serdes_lane_up_tx_start(struct sl_core_link *core_link, u8 serdes
 
 	/* enable DP */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		core_lgrp->core_ldev->serdes.addrs[SERDES_TXCOM_CKRST_CTRL_TXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL],
-		0x0001, 0x0001); /* TX_LN_DP_EN */
+			  core_lgrp->core_ldev->serdes.addrs[SERDES_TXCOM_CKRST_CTRL_TXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL],
+			  0x0001, 0x0001); /* tx_ln_dp_s_rstb */
 
 	/* release DP reset */
 	SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_TX, &data64);
@@ -261,7 +256,7 @@ int sl_core_hw_serdes_lane_up_tx_start(struct sl_core_link *core_link, u8 serdes
 	/* enable TX */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
 		core_lgrp->core_ldev->serdes.addrs[SERDES_TX_FED_TXFIR_MISC_CONTROL0],
-		0x0000, 0x0001); /* TX_DISABLE */
+		0x0000, 0x0001); /* sdk_tx_disable */
 
 	rtn = 0;
 out:
@@ -292,7 +287,7 @@ void sl_core_hw_serdes_lane_down_tx_stop(struct sl_core_link *core_link, u8 serd
 	/* disable TX */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
 		core_lgrp->core_ldev->serdes.addrs[SERDES_TX_FED_TXFIR_MISC_CONTROL0],
-		0x0001, 0x0001); /* TX_DISABLE */
+		0x0001, 0x0001); /* sdk_tx_disable */
 
 	/* disable DP */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,

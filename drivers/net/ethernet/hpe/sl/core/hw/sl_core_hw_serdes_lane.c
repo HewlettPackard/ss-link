@@ -7,6 +7,7 @@
 #include "sl_csr.h"
 #include "sl_asic.h"
 #include "sl_common.h"
+#include "sl_platform.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link.h"
 #include "sl_core_str.h"
@@ -412,7 +413,7 @@ int sl_core_hw_serdes_lane_dfe_get(struct sl_core_lgrp *core_lgrp, u8 asic_lane_
 	serdes_lane_num = sl_core_hw_serdes_rx_serdes_lane_num_get(core_lgrp, asic_lane_num);
 
 	SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		core_lgrp->core_ldev->serdes.addrs[SERDES_FW_API_DATA0], &data16);
+			  core_lgrp->core_ldev->serdes.addrs[SERDES_RX_FW_API_DATA0], &data16);
 
 	*dfe = ((data16 >> 2) & 0x1);
 
@@ -435,7 +436,7 @@ int sl_core_hw_serdes_lane_scramble_dis_get(struct sl_core_lgrp *core_lgrp, u8 a
 	serdes_lane_num = sl_core_hw_serdes_rx_serdes_lane_num_get(core_lgrp, asic_lane_num);
 
 	SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		core_lgrp->core_ldev->serdes.addrs[SERDES_FW_API_DATA0], &data16);
+			  core_lgrp->core_ldev->serdes.addrs[SERDES_RX_FW_API_DATA0], &data16);
 
 	*scramble_dis = ((data16 >> 8) & 0x1);
 
@@ -479,36 +480,6 @@ static int sl_core_hw_serdes_lane_up_clock_align(struct sl_core_lgrp *core_lgrp,
 out:
 	return rtn;
 }
-
-#if 0 // FIXME: removed for now, but leave here just in case.
-#define LANE_UP_LINKTRAIN_NUM_TRIES      10
-#define LANE_UP_LINKTRAIN_FRAME_LOCK_BIT BIT(1)
-#define LANE_UP_LINKTRAIN_COMPLETED_BIT  BIT(0)
-#define LANE_UP_LINKTRAIN_CHECK_BITS     (LANE_UP_LINKTRAIN_FRAME_LOCK_BIT | \
-					  LANE_UP_LINKTRAIN_COMPLETED_BIT)
-static int sl_core_hw_serdes_lane_up_linktrain_check(struct sl_core_lgrp *core_lgrp, u8 lane_num)
-{
-	int rtn;
-	u8  x;
-	u16 data16;
-
-	for (x = 0; x < LANE_UP_LINKTRAIN_NUM_TRIES; ++x) {
-		msleep(200);
-		SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, 0, 0,
-			core_lgrp->core_ldev->serdes.addrs[SERDES_LINKTRN_IEEE_TX_LINKTRNIT_BASE_R_PMD_STATUS,
-			&data16);
-		if ((data16 & LANE_UP_LINKTRAIN_CHECK_BITS) == LANE_UP_LINKTRAIN_CHECK_BITS)
-			return 0;
-	}
-
-	sl_core_log_err(core_lgrp, LOG_NAME,
-		"lane up linktrain check fail (lane = %u, status = 0x%04X)", lane_num, data16);
-	rtn = -EIO;
-
-out:
-	return rtn;
-}
-#endif
 
 #define LANE_UP_TX_CHECK_NUM_TRIES 10
 #define LANE_UP_TX_DATA_VALID_BIT  BIT(20)
@@ -627,10 +598,11 @@ static int sl_core_hw_serdes_lane_up_quality_check(struct sl_core_link *core_lin
 		SL_CSR_GET(core_lgrp->core_ldev, &osr_mode, CFG_SERDES_TX_PMD_TX_OSR_MODE, data64);
 		if (osr_mode & 0x40) {
 			SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-				core_lgrp->core_ldev->serdes.addrs[SERDES_CDR_CONTROL_0], &extended);
+					  core_lgrp->core_ldev->serdes.addrs[SERDES_CDR_CONTROL_0],
+					  &extended); /* rx_pam4_er_mode */
 			sl_core_log_dbg(core_lgrp, LOG_NAME,
-				"extended get (serdes_lane_num = %u, extended = 0x%X)",
-				serdes_lane_num, (extended & 0x8000));
+					"extended get (serdes_lane_num = %u, extended = 0x%X)",
+					serdes_lane_num, (extended & 0x8000));
 			if (extended & 0x8000) {
 				sl_core_log_dbg(core_lgrp, LOG_NAME, "lane up quality check extended reach");
 				core_link->core_lgrp->serdes.eye_limits[asic_lane_num].low  = 5;
@@ -779,29 +751,17 @@ int sl_core_hw_serdes_lanes_up(struct sl_core_link *core_link, bool is_autoneg)
 		}
 	}
 
-	/* clock align */
-	for_each_set_bit(serdes_lane_num, &lane_map, SL_MAX_SERDES_LANES) {
-		rtn = sl_core_hw_serdes_lane_up_clock_align(core_link->core_lgrp, serdes_lane_num);
-		if (rtn) {
-			sl_core_log_err_trace(core_link, LOG_NAME, "lane_up_clock_align failed [%d]", rtn);
-			sl_core_data_link_last_up_fail_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_SERDES_CONFIG_MAP);
-			goto out;
-		}
-	}
-
-#if 0 // FIXME: removed for now, but leave here just in case.
-	/* link training check */
-	if (is_flag_set(flags, SL_CORE_LINK_CFG_FLAG_LINKTRAIN_ON)) {
+	if (SL_PLATFORM_IS_SS2(core_link->core_lgrp->core_ldev)) {
+		/* clock align */
 		for_each_set_bit(serdes_lane_num, &lane_map, SL_MAX_SERDES_LANES) {
-			rtn = sl_core_hw_serdes_lane_up_linktrain_check(core_link->core_lgrp, serdes_lane_num);
+			rtn = sl_core_hw_serdes_lane_up_clock_align(core_link->core_lgrp, serdes_lane_num);
 			if (rtn) {
-				sl_core_log_err(core_link, LOG_NAME,
-					"lane_up_linktrain_check failed [%d]", rtn);
+				sl_core_log_err_trace(core_link, LOG_NAME, "lane_up_clock_align failed [%d]", rtn);
+				sl_core_data_link_last_up_fail_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_SERDES_CONFIG_MAP);
 				goto out;
 			}
 		}
 	}
-#endif
 
 	if (!is_autoneg) {
 

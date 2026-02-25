@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2025-2026 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_CORE_HW_SERDES_OSPREY_H_
 #define _SL_CORE_HW_SERDES_OSPREY_H_
@@ -29,11 +29,12 @@ static u16 serdes_addrs_osprey[] = {
 	[SERDES_MICRO_C_COM_RAM_CONTROL2]                                      = 0xD22E, /* Micro RAM Stack     */
 	[SERDES_COMMON_CLOCK]                                                  = 0xD19D,
 	[SERDES_MDIO_MMDSEL_AER_COM_MDIO_BRCST_PORT_ADDR]                      = 0xFFDC,
-	[SERDES_RXTXCOM_CKRST_CTRL_RXTXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL] = 0xD0B1, /* Lane Enable         */
+	[SERDES_RXTXCOM_CKRST_CTRL_RXTXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL] = 0xD0B1, /* Lane Reset          */
 	[SERDES_CORE_PLL_COM_TOP_USER_CONTROL]                                 = 0xD184, /* PLL Reset           */
 	[SERDES_DIG_COM_RESET_CONTROL_PMD]                                     = 0xD101, /* Reset Control       */
 	[SERDES_CORE_PLL_COM_RESET_CONTROL_PLL_DP]                             = 0xD182,
 	[SERDES_PLL_RESET2]                                                    = 0xD119, /* PLL Reset2          */
+	[SERDES_PLL_ENABLE]                                                    = SERDES_ADDR_UNUSED,
 	[SERDES_AMS_PLL_COM_PLL_CONTROL_10]                                    = 0xD11A, /* PLL Div Control 0   */
 	[SERDES_AMS_PLL_COM_PLL_CONTROL_11]                                    = 0xD11B, /* PLL Div Control 1   */
 	[SERDES_AMS_PLL_COM_PLL_CONTROL_12]                                    = 0xD11C, /* PLL Div Control 2   */
@@ -46,22 +47,26 @@ static u16 serdes_addrs_osprey[] = {
 	[SERDES_PLL_COM_PLL_CONTROL_1]                                         = 0xD111,
 	[SERDES_PLL_COM_PLL_CONTROL_4]                                         = 0xD114,
 	[SERDES_PLL_POWER_DOWN]                                                = 0xD327, /* PLL Power Down      */
+	[SERDES_PLL_POWER_DOWN_SELECT]                                         = SERDES_ADDR_UNUSED,
 	[SERDES_PLL_COM_B_PLL_CTRL_0]                                          = 0xD320,
+	[SERDES_PLL_COM_B_PLL_CTRL_4]                                          = SERDES_ADDR_UNUSED,
 	[SERDES_PLL_COM_B_PLL_CTRL_2]                                          = 0xD322,
 	[SERDES_PLL_COM_B_PLL_CTRL_1]                                          = 0xD321,
 	[SERDES_PLL_CONTROL]                                                   = 0xD110, /* PLL Control         */
 	[SERDES_PLL_COM_PLL_CONTROL_3]                                         = 0xD113,
 	[SERDES_PLL_COM_B_PLL_CTRL_3]                                          = 0xD323,
 	[SERDES_PLL_SELECT]                                                    = 0xD11D,
-	[SERDES_PLL_FW_API_DATA0]                                              = 0xD18D, /* PLL FW API Data 0   */
+	[SERDES_PLL_CORE_CONFIG]                                               = 0xD18D, /* PLL Core Config     */
 	[SERDES_TX_FED_TXFIR_TAP_CONTROL0]                                     = 0xD133, /* TX FIR Tap0         */
+	[SERDES_TX_FED_TXFIR_TAP_ENABLE]                                       = SERDES_ADDR_UNUSED,
+	[SERDES_TX_FED_TXFIR_TAP_LOAD]                                         = SERDES_ADDR_UNUSED,
 	[SERDES_TX_FED_TXFIR_TAP_CONTROL1]                                     = 0xD134, /* TX FIR Tap1         */
 	[SERDES_TX_FED_TXFIR_TAP_CONTROL2]                                     = 0xD135, /* TX FIR Tap2         */
 	[SERDES_TX_FED_TXFIR_TAP_CONTROL3]                                     = 0xD136, /* TX FIR Tap3         */
 	[SERDES_TX_FED_TXFIR_TAP_CONTROL4]                                     = 0xD137, /* TX FIR Tap4         */
 	[SERDES_TX_FED_TXFIR_TAP_CONTROL5]                                     = 0xD138, /* TX FIR Tap5         */
 	[SERDES_CDR_CONTROL_0]                                                 = 0xD590,
-	[SERDES_FW_API_DATA0]                                                  = 0xD1AD, /* RX FW API Data 0    */
+	[SERDES_RX_FW_API_DATA0]                                               = 0xD1AD, /* RX FW API Data 0    */
 	[SERDES_AMS_TX_TXCONTROL_3]                                            = 0xD0D3,
 	[SERDES_TX_PI_TXPICONTROL_5]                                           = 0xD0A5,
 	[SERDES_TX_PI_TXPICONTROL_0]                                           = 0xD0A0,
