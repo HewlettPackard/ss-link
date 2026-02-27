@@ -282,6 +282,7 @@
 #define SS3_PORT_PML_CFG_TX_PCS_SUBPORT_GEARBOX_CREDITS_UPDATE(a, b)                 CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_pcs_subport, gearbox_credits)
 
 #define SS3_PORT_PML_CFG_RX_MAC_FLIT_PACKING_CNT_UPDATE(a, b)                        CSR_UPDATE(a, b, ss3_port_pml_cfg_rx_mac, flit_packing_cnt)
+#define SS3_PORT_PML_CFG_RX_MAC_SUBPORT_ENABLE_CTL_OS_UPDATE(a, b)                   CSR_UPDATE(a, b, ss3_port_pml_cfg_rx_mac_subport, enable_ctl_os)
 #define SS3_PORT_PML_CFG_RX_MAC_SUBPORT_MAC_OPERATIONAL_UPDATE(a, b)                 CSR_UPDATE(a, b, ss3_port_pml_cfg_rx_mac_subport, mac_operational)
 #define SS3_PORT_PML_CFG_RX_MAC_SUBPORT_MAC_OPERATIONAL_GET(a)                       CSR_GET(a, ss3_port_pml_cfg_rx_mac_subport, mac_operational)
 #define SS3_PORT_PML_CFG_RX_MAC_SUBPORT_SHORT_PREAMBLE_UPDATE(a, b)                  CSR_UPDATE(a, b, ss3_port_pml_cfg_rx_mac_subport, short_preamble)
@@ -290,6 +291,7 @@
 #define SS3_PORT_PML_CFG_TX_MAC_IEEE_IFG_ADJUSTMENT_UPDATE(a, b)                     CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_mac, ieee_ifg_adjustment)
 #define SS3_PORT_PML_CFG_TX_MAC_MAC_PAD_IDLE_THRESH_UPDATE(a, b)                     CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_mac, mac_pad_idle_thresh)
 #define SS3_PORT_PML_CFG_TX_MAC_IFG_MODE_UPDATE(a, b)                                CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_mac, ifg_mode)
+#define SS3_PORT_PML_CFG_TX_MAC_SUBPORT_ENABLE_CTL_OS_UPDATE(a, b)                   CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_mac_subport, enable_ctl_os)
 #define SS3_PORT_PML_CFG_TX_MAC_SUBPORT_MAC_OPERATIONAL_UPDATE(a, b)                 CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_mac_subport, mac_operational)
 #define SS3_PORT_PML_CFG_TX_MAC_SUBPORT_MAC_OPERATIONAL_GET(a)                       CSR_GET(a, ss3_port_pml_cfg_tx_mac_subport, mac_operational)
 #define SS3_PORT_PML_CFG_TX_MAC_SUBPORT_MAC_CDT_THRESH_UPDATE(a, b)                  CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_mac_subport, mac_cdt_thresh)
