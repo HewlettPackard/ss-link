@@ -1,19 +1,19 @@
-@Library(["dst-shared-2@master", "scimage-jenkins-library@main"]) _
+@Library(["dst-shared-2@master", "scimage-jenkins-library@release/slingshot-3.9"]) _
 
 import com.cray.scimage.SCImageProject
 
-def scimageProject_r2_arm64 = new SCImageProject(
+def scimageProject_arm64 = new SCImageProject(
         script:            this,         // necessary for scripts within library
         project_name:      'sl-driver',
         build_steps:       'build_sl_driver',
         slack_channel_failure: '#slingshot-team-platform',
         ct_build_steps:    'build_unified_rosetta2_drivers,build_unified_rosetta3_drivers,build_rosetta2_sdk',
-        ct_target_arch:    'ss400',
-        tools_branch:      'feature/SSHOTPLAT-6481',
-        sequence_dir:      'tools.d'
+        ct_target_arch:    'all',
+        tools_branch:      'release/slingshot-3.9',
+        sequence_dir:      'tools_r3_arm64.d'
     )
 
 script {
-    scimageProject_r2_arm64.setUniqueID()
-    hmsPipeline(scimageProject_r2_arm64)
+    scimageProject_arm64.setUniqueID()
+    hmsPipeline(scimageProject_arm64)
 }
