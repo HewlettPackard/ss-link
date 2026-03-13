@@ -7,7 +7,10 @@
 #include "sl_asic.h"
 #include "sl_common.h"
 #include "sl_csr.h"
+#include "sl_asic.h"
+#include "sl_platform.h"
 #include "sl_core_lgrp.h"
+#include "sl_core_link.h"
 #include "base/sl_core_log.h"
 #include "data/sl_core_data_lgrp.h"
 #include "data/sl_core_data_link.h"
@@ -35,11 +38,11 @@ int sl_core_hw_serdes_lane_up_rx_setup(struct sl_core_link *core_link, u8 serdes
 	asic_lane_num = sl_core_hw_serdes_rx_asic_lane_num_get(core_link, serdes_lane_num);
 
 	sl_core_log_dbg(core_lgrp, LOG_NAME,
-		"lane up rx setup (port = %u, serdes_lane_num = %u, asic_lane_num = %u)",
-		port, serdes_lane_num, asic_lane_num);
+			"lane up rx setup (port = %u, serdes_lane_num = %u, asic_lane_num = %u)",
+			port, serdes_lane_num, asic_lane_num);
 
 	sl_core_hw_serdes_rx_lane_state_set(core_lgrp,
-		asic_lane_num, SL_CORE_HW_SERDES_LANE_STATE_SETUP);
+					    asic_lane_num, SL_CORE_HW_SERDES_LANE_STATE_SETUP);
 
 	/* clock gate */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
@@ -60,31 +63,35 @@ int sl_core_hw_serdes_lane_up_rx_setup(struct sl_core_link *core_link, u8 serdes
 	usleep_range(10000, 20000); /* avoid power surge */
 
 	SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, &data64);
-	SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_H_PWRDN, 0); /* active high */
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_H_PWRDN, 0); /* ln_rx_h_pwrdn */
 	SL_CSR_WRITE_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, data64);
 	SL_CSR_FLUSH_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX);
 
 	/* disable DP */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
 			  core_lgrp->core_ldev->serdes.addrs[SERDES_RXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL],
-			  0x0000, 0x0001); /* rx_ln_dp_s_rstb */
+			  0x0000, 0x0001); /* rx_ln_dp_en */
 
 	/* assert DP reset */
 	SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, &data64);
-	SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_DP_H_RSTB, 0); /* active low */
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_DP_H_RSTB, 0); /* ln_rx_dp_h_rstb */
 	SL_CSR_WRITE_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, data64);
 	SL_CSR_FLUSH_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX);
 
-	/* toggle reset */
-	SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, &data64);
-	SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_H_RSTB, 0); /* active low */
-	SL_CSR_WRITE_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, data64);
-	SL_CSR_FLUSH_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX);
-	usleep_range(10, 20);
-	SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, &data64);
-	SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_H_RSTB, 1); /* active low */
-	SL_CSR_WRITE_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, data64);
-	SL_CSR_FLUSH_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX);
+	if (SL_PLATFORM_IS_SS2(core_lgrp->core_ldev)) {
+		/* toggle reset */
+		SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, &data64);
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_H_RSTB, 0); /* ln_rx_h_rstb */
+		SL_CSR_WRITE_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, data64);
+		SL_CSR_FLUSH_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX);
+		usleep_range(10, 20);
+		SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, &data64);
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_H_RSTB, 1); /* ln_rx_h_rstb */
+		SL_CSR_WRITE_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, data64);
+		SL_CSR_FLUSH_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX);
+	} else if (SL_PLATFORM_IS_SS3(core_lgrp->core_ldev)) {
+		// FIXME: toggle power down here?
+	}
 
 	rtn = 0;
 out:
@@ -106,12 +113,12 @@ int sl_core_hw_serdes_lane_up_rx_config(struct sl_core_link *core_link, u8 serde
 	asic_lane_num = sl_core_hw_serdes_rx_asic_lane_num_get(core_link, serdes_lane_num);
 
 	sl_core_log_dbg(core_lgrp, LOG_NAME,
-		"lane up rx config (port = %u, serdes_lane_num = %u, asic_lane_num = %u, hpe_map = 0x%X)",
-		port, serdes_lane_num, asic_lane_num,
-		core_link->core_lgrp->link_caps[core_link->num].hpe_map);
+			"lane up rx config (port = %u, serdes_lane_num = %u, asic_lane_num = %u, hpe_map = 0x%X)",
+			port, serdes_lane_num, asic_lane_num,
+			core_link->core_lgrp->link_caps[core_link->num].hpe_map);
 
 	sl_core_hw_serdes_rx_lane_state_set(core_lgrp,
-		asic_lane_num, SL_CORE_HW_SERDES_LANE_STATE_CONFIG);
+					    asic_lane_num, SL_CORE_HW_SERDES_LANE_STATE_CONFIG);
 
 	/* OSR */
 	SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, &data64);
@@ -134,16 +141,16 @@ int sl_core_hw_serdes_lane_up_rx_config(struct sl_core_link *core_link, u8 serde
 	/* link training */
 	if (is_flag_set(core_link->core_lgrp->link_caps[core_link->num].hpe_map, SL_LINK_CONFIG_HPE_LINKTRAIN)) {
 		sl_core_log_dbg(core_lgrp, LOG_NAME,
-			"lane up rx config link train on (logical = %u)", serdes_lane_num);
+				"lane up rx config link train on (logical = %u)", serdes_lane_num);
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-			core_lgrp->core_ldev->serdes.addrs[SERDES_LINKTRN_IEEE_TX_LINKTRNIT_BASE_R_PMD_CONTROL],
-			0x0002, 0x0002); /* linktrn_ieee_training_enable */
+				  core_lgrp->core_ldev->serdes.addrs[SERDES_LINKTRN_IEEE_TX_LINKTRNIT_BASE_R_PMD_CONTROL],
+				  0x0002, 0x0002); /* linktrn_ieee_training_enable */
 	} else {
 		sl_core_log_dbg(core_lgrp, LOG_NAME,
-			"lane up rx config link train off (logical = %u)", serdes_lane_num);
+				"lane up rx config link train off (logical = %u)", serdes_lane_num);
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-			core_lgrp->core_ldev->serdes.addrs[SERDES_LINKTRN_IEEE_TX_LINKTRNIT_BASE_R_PMD_CONTROL],
-			0x0000, 0x0002); /* linktrn_ieee_training_enable */
+				  core_lgrp->core_ldev->serdes.addrs[SERDES_LINKTRN_IEEE_TX_LINKTRNIT_BASE_R_PMD_CONTROL],
+				  0x0000, 0x0002); /* linktrn_ieee_training_enable */
 	}
 
 	/* digital loopback */
@@ -183,20 +190,20 @@ int sl_core_hw_serdes_lane_up_rx_start(struct sl_core_link *core_link, u8 serdes
 	asic_lane_num = sl_core_hw_serdes_rx_asic_lane_num_get(core_link, serdes_lane_num);
 
 	sl_core_log_dbg(core_lgrp, LOG_NAME,
-		"lane up rx start (port = %u, serdes_lane_num = %u, asic_lane_num = %u)",
-		port, serdes_lane_num, asic_lane_num);
+			"lane up rx start (port = %u, serdes_lane_num = %u, asic_lane_num = %u)",
+			port, serdes_lane_num, asic_lane_num);
 
 	sl_core_hw_serdes_rx_lane_state_set(core_lgrp,
-		asic_lane_num, SL_CORE_HW_SERDES_LANE_STATE_START);
+					    asic_lane_num, SL_CORE_HW_SERDES_LANE_STATE_START);
 
 	/* enable DP */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
 			  core_lgrp->core_ldev->serdes.addrs[SERDES_RXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL],
-			  0x0001, 0x0001); /* rx_ln_dp_s_rstb */
+			  0x0001, 0x0001); /* rx_ln_dp_en */
 
 	/* release DP reset */
 	SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, &data64);
-	SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_DP_H_RSTB, 1); /* active low */
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_DP_H_RSTB, 1); /* ln_rx_dp_h_rstb */
 	SL_CSR_WRITE_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, data64);
 	SL_CSR_FLUSH_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX);
 
@@ -220,20 +227,20 @@ void sl_core_hw_serdes_lane_down_rx_stop(struct sl_core_link *core_link, u8 serd
 	asic_lane_num = sl_core_hw_serdes_rx_asic_lane_num_get(core_link, serdes_lane_num);
 
 	sl_core_log_dbg(core_lgrp, LOG_NAME,
-		"lane down rx stop (port = %u, serdes_lane_num = %u, asic_lane_num = %u)",
-		port, serdes_lane_num, asic_lane_num);
+			"lane down rx stop (port = %u, serdes_lane_num = %u, asic_lane_num = %u)",
+			port, serdes_lane_num, asic_lane_num);
 
 	sl_core_hw_serdes_rx_lane_state_set(core_lgrp,
-		asic_lane_num, SL_CORE_HW_SERDES_LANE_STATE_STOP);
+					    asic_lane_num, SL_CORE_HW_SERDES_LANE_STATE_STOP);
 
 	/* disable DP */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
 			  core_lgrp->core_ldev->serdes.addrs[SERDES_RXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL],
-			  0x0000, 0x0001); /* rx_ln_dp_s_rstb */
+			  0x0000, 0x0001); /* rx_ln_dp_en */
 
 	/* assert DP reset */
 	SL_CSR_READ_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, &data64);
-	SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_DP_H_RSTB, 0); /* active low */
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_SERDES_RX_PMD_LN_RX_DP_H_RSTB, 0); /* ln_rx_dp_h_rstb */
 	SL_CSR_WRITE_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX, data64);
 	SL_CSR_FLUSH_LGRP_LANE_NUM(core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_RX);
 
@@ -246,8 +253,8 @@ void sl_core_hw_serdes_lane_down_rx_stop(struct sl_core_link *core_link, u8 serd
 
 	/* clear the config */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, serdes_lane_num, 0,
-		core_lgrp->core_ldev->serdes.addrs[SERDES_RX_FW_API_DATA0],
-		0x0000, 0xFFFF); /* LANE_CFG_FWAPI_DATA0 */
+			  core_lgrp->core_ldev->serdes.addrs[SERDES_RX_FW_API_DATA0],
+			  0x0000, 0xFFFF); /* LANE_CFG_FWAPI_DATA0 */
 
 out:
 	return;

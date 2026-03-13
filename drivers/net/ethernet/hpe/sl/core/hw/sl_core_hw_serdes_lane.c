@@ -14,7 +14,6 @@
 #include "sl_media_lgrp.h"
 #include "sl_platform.h"
 #include "base/sl_core_log.h"
-#include "data/sl_core_data_lgrp.h"
 #include "data/sl_core_data_link.h"
 #include "hw/sl_core_hw_serdes_lane.h"
 #include "hw/sl_core_hw_io.h"
@@ -686,12 +685,12 @@ static void sl_core_hw_pmd_tx_enable(struct sl_core_link *core_link, u8 serdes_l
 	asic_lane_num = sl_core_hw_serdes_tx_asic_lane_num_get(core_link, serdes_lane_num);
 
 	sl_core_log_dbg(core_link, LOG_NAME,
-		"pmd_tx_enable (port = %u, serdes_lane_num = %u, asic_lane_num = %u)",
-		port, serdes_lane_num, asic_lane_num);
+			"pmd_tx_enable (port = %u, serdes_lane_num = %u, asic_lane_num = %u)",
+			port, serdes_lane_num, asic_lane_num);
 
 	SL_CSR_READ_LGRP_LANE_NUM(core_link->core_lgrp->core_ldev,
 				  core_link->core_lgrp, asic_lane_num, CFG_SERDES_TX, &data64);
-	SL_CSR_UPDATE(core_link->core_lgrp->core_ldev, &data64, CFG_SERDES_TX_PMD_TX_DISABLE, 0);
+	SL_CSR_UPDATE(core_link->core_lgrp->core_ldev, &data64, CFG_SERDES_TX_PMD_TX_DISABLE, 0); /* tx_disable */
 	SL_CSR_WRITE_LGRP_LANE_NUM(core_link->core_lgrp->core_ldev,
 				   core_link->core_lgrp, asic_lane_num, CFG_SERDES_TX, data64);
 
@@ -860,7 +859,8 @@ void sl_core_hw_serdes_degraded_lanes_state_set(struct sl_core_link *core_link, 
 	unsigned long tx_degrade_lane_map_ul;
 	unsigned long rx_degrade_lane_map_ul;
 
-	sl_core_log_dbg(core_link, LOG_NAME, "degraded lanes state set (tx_degrade_map = 0x%X, rx_degrade_map = 0x%X)",
+	sl_core_log_dbg(core_link, LOG_NAME,
+			"degraded lanes state set (tx_degrade_map = 0x%X, rx_degrade_map = 0x%X)",
 			tx_degrade_map, rx_degrade_map);
 
 	tx_degrade_lane_map_ul = (unsigned long)tx_degrade_map ^ 0x0F;
