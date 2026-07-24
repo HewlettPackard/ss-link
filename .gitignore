@@ -44,3 +44,5 @@ debian/sl-driver-dev
 debian/sl-driver-test
 debian/sl-driver
 debian/tmp
+
+usr/linktool/linktool

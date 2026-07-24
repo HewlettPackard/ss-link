@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0
 /* Copyright 2023-2026 Hewlett Packard Enterprise Development LP */
 
+#ifdef LINKTOOL
+#include "linktool.h"
+#else
 #include <linux/types.h>
 #include <linux/umh.h>
 #include <linux/delay.h>
@@ -13,6 +16,7 @@
 #include "hw/sl_core_hw_pmi.h"
 #include "hw/sl_core_hw_sbus.h"
 #include "hw/sl_core_hw_sbus_pmi.h"
+#endif /* LINKTOOL */
 #include "hw/sl_core_hw_serdes_fw.h"
 #include "hw/sl_core_hw_serdes_addrs.h"
 
@@ -66,7 +70,7 @@ int sl_core_hw_serdes_fw_setup(struct sl_core_lgrp *core_lgrp)
 		usleep_range(1000, 2000);
 		SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, 0, 0,
 				  addrs[SERDES_MICRO_A_COM_AHB_STATUS0], &data16); /* micro_ra_initdone */
-		sl_core_log_dbg(core_lgrp, LOG_NAME, "code RAM init 0x%X = 0x%X",
+		sl_core_log_dbg(core_lgrp, LOG_NAME, "fw setup code RAM init 0x%X = 0x%X",
 				addrs[SERDES_MICRO_A_COM_AHB_STATUS0], data16);
 		if ((data16 & 0x0001) != 0)
 			break;
@@ -85,7 +89,7 @@ int sl_core_hw_serdes_fw_setup(struct sl_core_lgrp *core_lgrp)
 		usleep_range(1000, 2000);
 		SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 				  addrs[SERDES_MICRO_A_COM_AHB_STATUS0], &data16); /* micro_ra_initdone */
-		sl_core_log_dbg(core_lgrp, LOG_NAME, "code RAM init 0x%X = 0x%X",
+		sl_core_log_dbg(core_lgrp, LOG_NAME, "fw setup code RAM init 0x%X = 0x%X",
 				addrs[SERDES_MICRO_A_COM_AHB_STATUS0], data16);
 		if ((data16 & 0x0001) != 0)
 			break;
@@ -93,7 +97,7 @@ int sl_core_hw_serdes_fw_setup(struct sl_core_lgrp *core_lgrp)
 	SL_CORE_HW_SBUS_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_addr, core_lgrp->serdes.dt.dev_id, 0, 0,
 			       addrs[SERDES_MICRO_A_COM_AHB_CONTROL0], 0x0000, 0x0300); /* micro_ra_init */
 	if (x >= SL_HW_SERDES_INIT_CHECK_TRIES) {
-		sl_core_log_err_trace(core_lgrp, LOG_NAME, "code RAM init timeout");
+		sl_core_log_err_trace(core_lgrp, LOG_NAME, "fw setup code RAM init timeout");
 		rtn = -EIO;
 		goto out;
 	}

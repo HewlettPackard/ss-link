@@ -15,6 +15,7 @@ static u16 serdes_addrs_osprey[] = {
 	[SERDES_HW_VERSION]                                                    = 0xD0D8,
 	[SERDES_MICRO_E_COM_MICRO_CORE_CLOCK_CONTROL0]                         = 0xD240, /* Clock Control       */
 	[SERDES_MICRO_E_COM_MICRO_CORE_RESET_CONTROL0]                         = 0xD241, /* Reset Control       */
+	[SERDES_MICRO_E_COM_MICRO_CORE_LOW_POWER_CONTROL0]                     = 0xD245, /* Low Power Control   */
 	[SERDES_MICRO_C_COM_RAM_CONTROL0]                                      = 0xD227, /* RAM Control         */
 	[SERDES_MICRO_A_COM_CLOCK_CONTROL0]                                    = 0xD200, /* Micro Clock Control */
 	[SERDES_MICRO_A_COM_RESET_CONTROL0]                                    = 0xD201, /* Reset Control       */
