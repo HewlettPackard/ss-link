@@ -322,6 +322,11 @@ int sl_core_hw_serdes_lane_encoding_get(struct sl_core_lgrp *core_lgrp, u8 asic_
 
 	port = core_lgrp->num;
 
+	if (!SL_PLATFORM_IS_HARDWARE(core_lgrp->core_ldev)) {
+		*encoding = SL_CORE_HW_SERDES_ENCODING_PAM4_NR; // FIXME: get this from core
+		return 0;
+	}
+
 	SL_CSR_READ_LGRP_LANE_NUM(core_lgrp->core_ldev, core_lgrp, asic_lane_num, CFG_SERDES_TX, &data64);
 
 	SL_CSR_GET(core_lgrp->core_ldev, &osr_mode, CFG_SERDES_TX_PMD_TX_OSR_MODE, data64);
@@ -347,6 +352,8 @@ int sl_core_hw_serdes_lane_encoding_get(struct sl_core_lgrp *core_lgrp, u8 asic_
 out:
 	return rtn;
 }
+
+// FIXME: need a clocking show function
 
 int sl_core_hw_serdes_lane_width_get(struct sl_core_lgrp *core_lgrp, u8 asic_lane_num, u8 *width)
 {
@@ -443,6 +450,8 @@ int sl_core_hw_serdes_lane_scramble_dis_get(struct sl_core_lgrp *core_lgrp, u8 a
 out:
 	return rtn;
 }
+
+// FIXME:  need a tx_pll_bw show function
 
 static int sl_core_hw_serdes_lane_up_clock_align(struct sl_core_lgrp *core_lgrp, u8 serdes_lane_num)
 {

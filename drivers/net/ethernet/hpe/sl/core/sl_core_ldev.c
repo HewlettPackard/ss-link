@@ -49,11 +49,14 @@ int sl_core_ldev_serdes_init(u8 ldev_num)
 
 	sl_core_ldev_serdes_is_ready_set(core_ldev, false);
 
-// FIXME: need to add cassini here
 	if (SL_PLATFORM_IS_R2(core_ldev))
 		filename = SL_HW_SERDES_FW_FILE_R2;
 	else if (SL_PLATFORM_IS_R3(core_ldev))
 		filename = SL_HW_SERDES_FW_FILE_R3;
+	else if (SL_PLATFORM_IS_C2(core_ldev))
+		filename = SL_HW_SERDES_FW_FILE_C2;
+	else if (SL_PLATFORM_IS_C3(core_ldev))
+		filename = SL_HW_SERDES_FW_FILE_C3;
 	else
 		filename = SL_HW_SERDES_FW_FILE_UNKNOWN;
 

@@ -308,6 +308,31 @@ static int sl_core_hw_an_next_page_send(struct sl_core_link *core_link)
 	return 0;
 }
 
+#define SL_CORE_HW_AN_STATE_SS2_COMPLETE_ACK  5
+#define SL_CORE_HW_AN_STATE_SS2_AN_GOOD_CHECK 9
+
+#define SL_CORE_HW_AN_STATE_SS3_COMPLETE_ACK  5
+#define SL_CORE_HW_AN_STATE_SS3_AN_GOOD_CHECK 7
+
+static bool sl_core_hw_an_is_state_ok(struct sl_core_link *core_link, u64 state)
+{
+	u64 check1;
+	u64 check2;
+
+	if (SL_PLATFORM_IS_SS2(core_link->core_lgrp->core_ldev)) {
+		check1 = SL_CORE_HW_AN_STATE_SS2_COMPLETE_ACK;
+		check2 = SL_CORE_HW_AN_STATE_SS2_AN_GOOD_CHECK;
+	} else if (SL_PLATFORM_IS_SS3(core_link->core_lgrp->core_ldev)) {
+		check1 = SL_CORE_HW_AN_STATE_SS3_COMPLETE_ACK;
+		check2 = SL_CORE_HW_AN_STATE_SS3_AN_GOOD_CHECK;
+	} else {
+		check1 = 0;
+		check2 = 0;
+	}
+
+	return state == check1 || state == check2;
+}
+
 static void sl_core_hw_an_base_page_store(struct sl_core_link *core_link)
 {
 	u64                  data64;
@@ -330,8 +355,7 @@ static void sl_core_hw_an_base_page_store(struct sl_core_link *core_link)
 			"base page store (port = %u, pg %u = 0x%016llX, state = %llu)",
 			port, core_link->an.page_num, data64, state);
 
-	if ((state != SL_CORE_HW_AN_STATE_COMPLETE_ACK) &&
-		(state != SL_CORE_HW_AN_STATE_AN_GOOD_CHECK)) {
+	if (!sl_core_hw_an_is_state_ok(core_link, state)) {
 		sl_core_log_err_trace(core_link, LOG_NAME,
 				      "base page store bad state (pg %u = 0x%016llX)",
 				      core_link->an.page_num, data64);
@@ -404,8 +428,7 @@ static void sl_core_hw_an_next_page_store(struct sl_core_link *core_link)
 			"next page store (port = %u, pg %u = 0x%016llX, state = %llu)",
 			port, core_link->an.page_num, data64, state);
 
-	if ((state != SL_CORE_HW_AN_STATE_COMPLETE_ACK) &&
-		(state != SL_CORE_HW_AN_STATE_AN_GOOD_CHECK)) {
+	if (!sl_core_hw_an_is_state_ok(core_link, state)) {
 		sl_core_log_err_trace(core_link, LOG_NAME,
 				      "next page store bad state (pg %u = 0x%016llX)",
 				      core_link->an.page_num, data64);
@@ -464,8 +487,7 @@ static void sl_core_hw_an_next_page_check(struct sl_core_link *core_link)
 			"next page check (port = %u, data = 0x%016llX, state = %llu)",
 			port, data64, state);
 
-	if ((state != SL_CORE_HW_AN_STATE_COMPLETE_ACK) &&
-		(state != SL_CORE_HW_AN_STATE_AN_GOOD_CHECK)) {
+	if (!sl_core_hw_an_is_state_ok(core_link, state)) {
 		sl_core_log_err_trace(core_link, LOG_NAME,
 				      "next page check bad state (pg %u = 0x%016llX)",
 				      core_link->an.page_num, data64);

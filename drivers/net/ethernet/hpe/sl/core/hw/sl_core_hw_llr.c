@@ -303,19 +303,21 @@ static void sl_core_hw_llr_down_behavior_discard_set(struct sl_core_llr *core_ll
 
 static void sl_core_hw_llr_down_behavior_config_set(struct sl_core_llr *core_llr)
 {
-	u32 port;
-	u64 data64;
+	u32                  port;
+	struct sl_core_ldev *core_ldev;
+	u64                  data64;
 
-	port = core_llr->core_lgrp->num;
+	port      = core_llr->core_lgrp->num;
+	core_ldev = core_llr->core_lgrp->core_ldev;
 
 	sl_core_log_dbg(core_llr, LOG_NAME, "down behavior config set (port = %d)", port);
 
-	sl_core_llr_read64(core_llr, SS2_PORT_PML_CFG_LLR_SUBPORT(core_llr->num), &data64);
-	data64 = SS2_PORT_PML_CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR_UPDATE(data64,
-									core_llr->settings.link_down_behavior);
-	sl_core_llr_write64(core_llr, SS2_PORT_PML_CFG_LLR_SUBPORT(core_llr->num), data64);
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
+		      core_llr->settings.link_down_behavior);
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, data64);
 
-	sl_core_llr_flush64(core_llr, SS2_PORT_PML_CFG_LLR_SUBPORT(core_llr->num));
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT);
 }
 
 #define SL_CORE_PACKET_BYTES_MAX 9000

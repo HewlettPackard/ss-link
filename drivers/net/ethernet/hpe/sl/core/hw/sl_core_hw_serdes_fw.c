@@ -185,11 +185,20 @@ int sl_core_hw_serdes_fw_finish(struct sl_core_lgrp *core_lgrp)
 
 	SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, 0, 0,
 			  addrs[SERDES_MICRO_B_COM_RMI_RAM_CR_CRCSTATUS0], &data16); /* micro_cr_crc_checksum */
+
 	if (SL_PLATFORM_IS_R2(core_lgrp->core_ldev)) {
 		if (data16 != SL_HW_SERDES_FW_IMAGE_CRC_R2) {
 			sl_core_log_err(core_lgrp, LOG_NAME,
 					"fw finish crc check failure (crc = 0x%04X, expected = 0x%04X)",
 					data16, SL_HW_SERDES_FW_IMAGE_CRC_R2);
+			rtn = -EIO;
+			goto out;
+		}
+	} else if (SL_PLATFORM_IS_C2(core_lgrp->core_ldev)) {
+		if (data16 != SL_HW_SERDES_FW_IMAGE_CRC_C2) {
+			sl_core_log_err(core_lgrp, LOG_NAME,
+					"fw finish crc check failure (crc = 0x%04X, expected = 0x%04X)",
+					data16, SL_HW_SERDES_FW_IMAGE_CRC_C2);
 			rtn = -EIO;
 			goto out;
 		}
@@ -201,6 +210,18 @@ int sl_core_hw_serdes_fw_finish(struct sl_core_lgrp *core_lgrp)
 			rtn = -EIO;
 			goto out;
 		}
+	} else if (SL_PLATFORM_IS_C3(core_lgrp->core_ldev)) {
+		if (data16 != SL_HW_SERDES_FW_IMAGE_CRC_C3) {
+			sl_core_log_err(core_lgrp, LOG_NAME,
+					"fw finish crc check failure (crc = 0x%04X, expected = 0x%04X)",
+					data16, SL_HW_SERDES_FW_IMAGE_CRC_C3);
+			rtn = -EIO;
+			goto out;
+		}
+	} else {
+		sl_core_log_err(core_lgrp, LOG_NAME, "fw finish unknown platform");
+		rtn = -EIO;
+		goto out;
 	}
 
 	rtn = 0;

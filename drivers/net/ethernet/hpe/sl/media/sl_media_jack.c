@@ -859,12 +859,12 @@ int sl_media_jack_signal_get(u8 ldev_num, u8 lgrp_num, u8 serdes_lane_map, struc
 
 	if (!sl_media_lgrp_media_type_is_active(ldev_num, lgrp_num)) {
 		sl_media_log_warn_trace(media_jack, LOG_NAME, "cable not active");
-		return -EBADRQC;
+		return 0;
 	}
 
 	if (!sl_media_lgrp_is_signal_status_supported(ldev_num, lgrp_num)) {
 		sl_media_log_dbg(media_jack, LOG_NAME, "signal status unsupported");
-		return -EBADRQC;
+		return 0;
 	}
 
 	spin_lock(&media_jack->data_lock);

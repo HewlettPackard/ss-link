@@ -17,6 +17,7 @@
 #include "sl_ctrl_link_counters.h"
 #include "sl_ctrl_link_fec.h"
 #include "sl_ctrl_link_fec_priv.h"
+#include "sl_core_ldev.h"
 #include "sl_core_link.h"
 #include "sl_platform.h"
 
@@ -177,6 +178,9 @@ int sl_ctrl_link_fec_mon_start(struct sl_ctrl_link *ctrl_link)
 	u32 period_ms;
 
 	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "monitor start");
+
+	if (!SL_PLATFORM_IS_HARDWARE(sl_core_ldev_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num)))
+		return 0;
 
 	if (SL_PLATFORM_IS_NETSIM(sl_core_ldev_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num)))
 		return 0;

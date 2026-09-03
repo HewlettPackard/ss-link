@@ -197,6 +197,8 @@ static void sl_core_hw_link_up_no_pcs(struct sl_core_link *core_link)
 {
 	struct sl_core_link_up_info link_up_info;
 
+	sl_core_log_dbg(core_link, LOG_NAME, "up no pcs (link = 0x%p)", core_link);
+
 	sl_core_data_link_settings(core_link);
 
 	sl_core_data_link_state_set(core_link, SL_CORE_LINK_STATE_UP);
@@ -1283,7 +1285,7 @@ out:
 	SL_CSR_UPDATE(core_ldev, &data64, ERR_INFO_PCS_TX_DP_TX_CDC_UNDERRUN, core_link->pcs.settings.mac_tx_credits);
 	SL_CSR_WRITE_LINK(core_ldev, core_link, ERR_INFO_PCS_TX_DP, data64);
 
-	if (core_link->fec.settings.up_settle_wait_ms && SL_PLATFORM_IS_HARDWARE(core_link->core_lgrp->core_ldev)) {
+	if (core_link->fec.settings.up_settle_wait_ms && SL_PLATFORM_IS_HARDWARE(core_ldev)) {
 		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_FEC_SETTLE_START);
 		sl_core_timer_link_begin(core_link, SL_CORE_TIMER_LINK_UP_FEC_SETTLE);
 		return;

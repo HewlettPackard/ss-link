@@ -62,7 +62,7 @@ int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 
 	core_ldev->workqueue = workqueue;
 
-	if (SL_PLATFORM_IS_EMULATOR(core_ldev)) {
+	if (!SL_PLATFORM_IS_HARDWARE(core_ldev)) {
 		u32 port;
 
 		port = 0;
@@ -75,10 +75,15 @@ int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 		sl_core_ldev_serdes_is_ready_set(core_ldev, true);
 	}
 
-	if (SL_PLATFORM_IS_SS3(core_ldev))
+	if (SL_PLATFORM_IS_SS3(core_ldev)) {
 		core_ldev->serdes.addrs = serdes_addrs_condor;
-	else
+		// FIXME: temp hack for FEC data
+		core_ldev->ops.dmac_alloc = NULL;
+		core_ldev->ops.dmac_xfer  = NULL;
+		core_ldev->ops.dmac_free  = NULL;
+	} else {
 		core_ldev->serdes.addrs = serdes_addrs_osprey;
+	}
 
 	sl_core_log_dbg(core_ldev, LOG_NAME,
 			"new (ldev = 0x%p, platform = %u, device_id = 0x%X, revision = %u)",

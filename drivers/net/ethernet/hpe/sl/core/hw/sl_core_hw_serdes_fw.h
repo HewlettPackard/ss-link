@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2025-2026 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_CORE_HW_SERDES_FW_H_
 #define _SL_CORE_HW_SERDES_FW_H_
@@ -20,9 +20,9 @@
 #define SL_HW_SERDES_FW_IMAGE_CRC_R3     0x73EC /* from the ucode file */
 #define SL_HW_SERDES_FW_STACK_SIZE_R3    0x0EF0 /* from the ucode file */
 
-#define SL_HW_SERDES_FW_FILE_C3          "sl_fw_ss2_quad_3.04.bin"
-#define SL_HW_SERDES_FW_IMAGE_CRC_C3     0xA744 /* from the ucode file */
-#define SL_HW_SERDES_FW_STACK_SIZE_C3    0x13E4 /* from the ucode file */
+#define SL_HW_SERDES_FW_FILE_C3          "sl_fw_ss3_1.00.bin"
+#define SL_HW_SERDES_FW_IMAGE_CRC_C3     0x73EC /* from the ucode file */
+#define SL_HW_SERDES_FW_STACK_SIZE_C3    0x0EF0 /* from the ucode file */
 
 struct sl_core_lgrp;
 
