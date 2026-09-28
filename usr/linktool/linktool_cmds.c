@@ -3,7 +3,7 @@
 
 #include "linktool.h"
 
-static u8 log;
+static u8 log = 0;
 
 void cmds_log_set(u8 val)
 {
@@ -188,8 +188,24 @@ out:
 	return rtn;
 }
 
-#include "sl_core_hw_serdes_fw.h"
-#include "sl_core_hw_serdes_condor.h"
+#include "hw/sl_core_hw_serdes_condor.h"
+void lt_init(struct sl_core_ldev *core_ldev, struct sl_core_lgrp *core_lgrp)
+{
+	memset(core_lgrp, 0, sizeof(struct sl_core_lgrp));
+	memset(core_ldev, 0, sizeof(struct sl_core_ldev));
+
+	core_ldev->platform                = PLATFORM_ASIC;
+	core_ldev->device_id               = DEVICE_ID_C3;
+
+	core_lgrp->core_ldev               = core_ldev;
+// FIXME: what else is needed here?
+	core_lgrp->serdes.dt.dev_addr      = lt_dev_addr_get();
+	core_lgrp->serdes.dt.dev_id        = lt_dev_id_get();
+// FIXME: hardcode for condor
+	core_lgrp->core_ldev->serdes.addrs = serdes_addrs_condor;
+}
+
+#include "hw/sl_core_hw_serdes_fw.h"
 #include "ucode/ss3.h"
 void lt_fw_load()
 {
@@ -200,18 +216,11 @@ void lt_fw_load()
 
 	LOG_DBG(log, "fw load\n");
 
-	memset(&core_lgrp, 0, sizeof(struct sl_core_lgrp));
-	memset(&core_ldev, 0, sizeof(struct sl_core_ldev));
+	lt_init(&core_ldev, &core_lgrp);
 
-	core_lgrp.core_ldev               = &core_ldev;
-// FIXME: what else is needed here?
-	core_lgrp.serdes.dt.dev_addr      = lt_dev_addr_get();
-	core_lgrp.serdes.dt.dev_id        = lt_dev_id_get();
-// FIXME: hardcode for condor
-	core_lgrp.core_ldev->serdes.addrs = serdes_addrs_condor;
-	fw.size                           = CONDOR3_PC_UCODE_IMAGE_SIZE;
-	fw.data                           = condor3_pc_ucode_image;
-	core_lgrp.core_ldev->serdes.fw    = &fw;
+	fw.size                        = CONDOR3_PC_UCODE_IMAGE_SIZE;
+	fw.data                        = condor3_pc_ucode_image;
+	core_lgrp.core_ldev->serdes.fw = &fw;
 
 	LOG_DBG(log, "fw load (addr = 0x%X, id = 0x%X)\n", core_lgrp.serdes.dt.dev_addr, core_lgrp.serdes.dt.dev_id);
 
@@ -224,6 +233,22 @@ void lt_fw_load()
 		return;
 
 	rtn = sl_core_hw_serdes_fw_finish(&core_lgrp);
+	if (rtn)
+		return;
+}
+
+#include "hw/sl_core_hw_serdes_core.h"
+void lt_core_init()
+{
+	int                 rtn;
+	struct sl_core_lgrp core_lgrp;
+	struct sl_core_ldev core_ldev;
+
+	lt_init(&core_ldev, &core_lgrp);
+
+	LOG_DBG(log, "core init\n");
+
+	rtn = sl_core_hw_serdes_core_init(&core_lgrp);
 	if (rtn)
 		return;
 }

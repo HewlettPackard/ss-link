@@ -40,7 +40,7 @@ static u16 serdes_addrs_condor[] = {
 	[SERDES_AMS_PLL_COM_PLL_CONTROL_11]                                    = 0xC00B, /* PLL Div Control 1   */
 	[SERDES_AMS_PLL_COM_PLL_CONTROL_12]                                    = 0xC00C, /* PLL Div Control 2   */
 	[SERDES_PLL_CAL_COM_STS_0]                                             = 0xC312, /* PLL Cal Status      */
-	[SERDES_TXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL]                      = 0x5401, /* TX Lane Enable      */ // checked
+	[SERDES_TXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL]                      = 0x5401, /* TX Lane Enable      */
 	[SERDES_TXCOM_CKRST_CTRL_TXCOM_LN_S_RSTB_CONTROL]                      = 0x540E, /* TX Lane rstb        */
 	[SERDES_RXCOM_LANE_CLK_RESET_N_POWERDOWN_CONTROL]                      = 0x5301, /* RX Lane Enable      */
 	[SERDES_RXCOM_CKRST_CTRL_RXCOM_LN_S_RSTB_CONTROL]                      = 0x530E, /* RX Lane rstb        */
@@ -55,7 +55,7 @@ static u16 serdes_addrs_condor[] = {
 	[SERDES_PLL_COM_B_PLL_CTRL_1]                                          = 0xC00E, /* PLL Control 14      */
 	[SERDES_PLL_CONTROL]                                                   = 0xC000, /* PLL Control 0       */
 	[SERDES_PLL_COM_PLL_CONTROL_3]                                         = 0xC002, /* PLL Control 2       */
-	[SERDES_PLL_COM_B_PLL_CTRL_3]                                          = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_COM_B_PLL_CTRL_3]                                          = 0xC003, /* PLL Control 3       */
 	[SERDES_PLL_SELECT]                                                    = 0xC00D, /* PLL Control 13      */
 	[SERDES_PLL_CORE_CONFIG]                                               = 0xC20D, /* PLL Core Config     */
 	[SERDES_TX_FED_TXFIR_TAP_CONTROL0]                                     = 0x7603, /* TX FIR Tap0         */
@@ -90,6 +90,16 @@ static u16 serdes_addrs_condor[] = {
 	[SERDES_MICRO_A_COM_AHB_RDADDR_LSW]                                    = 0xD808, /* RD Addr LSW         */
 	[SERDES_MICRO_A_COM_AHB_RDDATA_LSW]                                    = 0xD80A, /* RD Data LSW         */
 	[SERDES_DIG_COM_TOP_USER_CONTROL_0]                                    = 0xD104, /* User CTRL 0         */
+	[SERDES_PLL_CONTROL_5]                                                 = 0xC005, /* PLL Control         */
+	[SERDES_PLL_CONTROL_6]                                                 = 0xC006, /* PLL Control         */
+	[SERDES_PLL_CONTROL_8]                                                 = 0xC008, /* PLL Control         */
+	[SERDES_PLL_CONTROL_11]                                                = 0xC011, /* PLL Control         */
+	[SERDES_PLL_CONTROL_12]                                                = 0xC012, /* PLL Control         */
+	[SERDES_PLL_CONTROL_13]                                                = 0xC013, /* PLL Control         */
+	[SERDES_PLL_CONTROL_15]                                                = 0xC015, /* PLL Control         */
+	[SERDES_PLL_CONTROL_16]                                                = 0xC016, /* PLL Control         */
+	[SERDES_PLL_CONTROL_18]                                                = 0xC018, /* PLL Control         */
+	[SERDES_PLL_CONTROL_19]                                                = 0xC019, /* PLL Control         */
 };
 
 #endif /* _SL_CORE_HW_SERDES_CONDOR_H_ */

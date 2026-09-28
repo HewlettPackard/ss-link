@@ -3,6 +3,7 @@
 
 #ifdef LINKTOOL
 #include "linktool.h"
+#include "sl_platform.h"
 #else
 #include <linux/types.h>
 #include <linux/umh.h>
@@ -202,19 +203,11 @@ int sl_core_hw_serdes_fw_finish(struct sl_core_lgrp *core_lgrp)
 			rtn = -EIO;
 			goto out;
 		}
-	} else if (SL_PLATFORM_IS_R3(core_lgrp->core_ldev)) {
-		if (data16 != SL_HW_SERDES_FW_IMAGE_CRC_R3) {
+	} else if (SL_PLATFORM_IS_SS3(core_lgrp->core_ldev)) {
+		if (data16 != SL_HW_SERDES_FW_IMAGE_CRC_SS3) {
 			sl_core_log_err(core_lgrp, LOG_NAME,
 					"fw finish crc check failure (crc = 0x%04X, expected = 0x%04X)",
-					data16, SL_HW_SERDES_FW_IMAGE_CRC_R3);
-			rtn = -EIO;
-			goto out;
-		}
-	} else if (SL_PLATFORM_IS_C3(core_lgrp->core_ldev)) {
-		if (data16 != SL_HW_SERDES_FW_IMAGE_CRC_C3) {
-			sl_core_log_err(core_lgrp, LOG_NAME,
-					"fw finish crc check failure (crc = 0x%04X, expected = 0x%04X)",
-					data16, SL_HW_SERDES_FW_IMAGE_CRC_C3);
+					data16, SL_HW_SERDES_FW_IMAGE_CRC_SS3);
 			rtn = -EIO;
 			goto out;
 		}

@@ -17,6 +17,7 @@ static void lt_help()
 	printf("                                  sbus_pmi_rd = pmi over sbus read\n");
 	printf("                                  info        = serdes info\n");
 	printf("                                  fw_load     = load the firmware into the serdes\n");
+	printf("                                  core_init   = init the serdes core\n");
 	printf("            --chip <chip>     = chip number\n");
 	printf("            --ring <ring>     = ring number\n");
 	printf("            --lane <lane>     = lane number\n");
@@ -26,6 +27,8 @@ static void lt_help()
 	printf("            --reg_addr <reg>  = register\n");
 	printf("            --pmi_addr <addr> = pmi address\n");
 	printf("            --data <data>     = data\n");
+	printf("            --debug           = enable debug logging\n");
+	printf("            --log             = enable driver logging\n");
 	printf("            --help | -h       = this help message\n");
 }
 
@@ -40,6 +43,8 @@ static struct option long_options[] = {
 	{"reg_addr",   required_argument, 0, 'g'},
 	{"pmi_addr",   required_argument, 0, 'm'},
 	{"data",       required_argument, 0, 'd'},
+	{"debug",      no_argument,       0, 'v'},
+	{"log",        no_argument,       0, 'l'},
 	{"help",       no_argument,       0, 'h'},
 	{0,            0,                 0, 0}
 };
@@ -52,9 +57,11 @@ static struct option long_options[] = {
 #define CMD_SBUS_PMI_RD  32
 #define CMD_INFO         41
 #define CMD_FW_LOAD      51
+#define CMD_CORE_INIT    52
 
-static u8 dev_addr;
-static u8 dev_id;
+static u8   dev_addr   = 0;
+static u8   dev_id     = 0;
+static bool log_enable = false;
 
 int main(int argc, char *argv[])
 {
@@ -88,6 +95,8 @@ int main(int argc, char *argv[])
 				cmd = CMD_INFO;
 			} else if (strcmp(optarg, "fw_load") == 0) {
 				cmd = CMD_FW_LOAD;
+			} else if (strcmp(optarg, "core_init") == 0) {
+				cmd = CMD_CORE_INIT;
 			} else {
 				lt_help();
 				return -1;
@@ -120,9 +129,12 @@ int main(int argc, char *argv[])
 		case 'd': // data
 			data32 = strtoul(optarg, NULL, 0);
 			break;
-		case 'l': // log
+		case 'v': // debug
 			cmds_log_set(1);
 			aacs_log_set(1);
+			break;
+		case 'l': // log
+			log_enable_set(true);
 			break;
 		case 'h':
 		default:
@@ -139,6 +151,9 @@ int main(int argc, char *argv[])
 		break;
 	case CMD_FW_LOAD:
 		lt_fw_load();
+		break;
+	case CMD_CORE_INIT:
+		lt_core_init();
 		break;
 	case CMD_SBUS_WR:
 		lt_sbus_wr(chip, ring, dev_addr, reg_addr, data32);
@@ -177,3 +192,14 @@ u8 lt_dev_id_get()
 {
 	return dev_id;
 }
+
+void log_enable_set(bool val)
+{
+	log_enable = val;
+}
+
+bool log_enable_get()
+{
+	return log_enable;
+}
+

@@ -58,19 +58,22 @@ int aacs_connect()
 int aacs_send(char *cmd)
 {
 	ssize_t bytes;
+	ssize_t cmd_len;
 
 	LOG_DBG(log, "aacs send\n");
 
-	bytes = send(fd, cmd, strlen(cmd), MSG_NOSIGNAL);
+	cmd_len = strlen(cmd);
+	bytes = send(fd, cmd, cmd_len, MSG_NOSIGNAL);
 	if (bytes < 0) {
-		LOG_ERR("send failed");
+		LOG_ERR("send failed\n");
 		return -EIO;
 	}
 
-	LOG_DBG(log, "send (cmd = \"%s\", length = %lu, bytes = %ld)\n", cmd, strlen(cmd), bytes);
+	cmd[strcspn(cmd, "\n")] = '\0';
+	LOG_DBG(log, "send (cmd = \"%s\", length = %u, bytes = %d)\n", cmd, (unsigned int)strlen(cmd), (int)bytes);
 		
-	if (bytes != (ssize_t)strlen(cmd)) {
-		LOG_ERR("send (bytes = %ld)", bytes);
+	if (bytes != cmd_len) {
+		LOG_ERR("send (bytes = %d)\n", (int)bytes);
 		return -EIO;
 	}
 
@@ -102,7 +105,7 @@ int aacs_recv(u32 *data32)
 
 	*data32 = strtoul(result, NULL, 2);
 
-	LOG_DBG(log, "recv (result = \"%s\", bytes = %ld, data = 0x%X)\n", result, bytes, *data32);
+	LOG_DBG(log, "recv (result = \"%s\", bytes = %d, data = 0x%X)\n", result, (int)bytes, *data32);
 
 	return 0;
 }

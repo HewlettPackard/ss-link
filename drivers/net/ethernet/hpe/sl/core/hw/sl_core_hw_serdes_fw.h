@@ -16,13 +16,9 @@
 
 /* SS3 */
 
-#define SL_HW_SERDES_FW_FILE_R3          "sl_fw_ss3_1.00.bin"
-#define SL_HW_SERDES_FW_IMAGE_CRC_R3     0x73EC /* from the ucode file */
-#define SL_HW_SERDES_FW_STACK_SIZE_R3    0x0EF0 /* from the ucode file */
-
-#define SL_HW_SERDES_FW_FILE_C3          "sl_fw_ss3_1.00.bin"
-#define SL_HW_SERDES_FW_IMAGE_CRC_C3     0x73EC /* from the ucode file */
-#define SL_HW_SERDES_FW_STACK_SIZE_C3    0x0EF0 /* from the ucode file */
+#define SL_HW_SERDES_FW_FILE_SS3         "sl_fw_ss3_1.00.bin"
+#define SL_HW_SERDES_FW_IMAGE_CRC_SS3    0x73EC /* from the ucode file */
+#define SL_HW_SERDES_FW_STACK_SIZE_SS3   0x0EF0 /* from the ucode file */
 
 struct sl_core_lgrp;
 

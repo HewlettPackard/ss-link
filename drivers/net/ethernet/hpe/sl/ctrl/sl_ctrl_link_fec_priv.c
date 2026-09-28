@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0
 /* Copyright 2023-2026 Hewlett Packard Enterprise Development LP */
 
+#include <linux/types.h>
+#include <linux/version.h>
 #include <linux/string.h>
 #include <linux/spinlock.h>
 #include <linux/time.h>

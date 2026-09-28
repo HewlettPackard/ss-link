@@ -90,6 +90,16 @@ static u16 serdes_addrs_osprey[] = {
 	[SERDES_MICRO_A_COM_AHB_RDADDR_LSW]                                    = 0xD208,
 	[SERDES_MICRO_A_COM_AHB_RDDATA_LSW]                                    = 0xD20A,
 	[SERDES_DIG_COM_TOP_USER_CONTROL_0]                                    = 0xD104,
+	[SERDES_PLL_CONTROL_5]                                                 = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_CONTROL_6]                                                 = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_CONTROL_8]                                                 = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_CONTROL_11]                                                = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_CONTROL_12]                                                = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_CONTROL_13]                                                = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_CONTROL_15]                                                = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_CONTROL_16]                                                = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_CONTROL_18]                                                = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_CONTROL_19]                                                = SERDES_ADDR_UNUSED,
 };
 
 #endif /* _SL_CORE_HW_SERDES_OSPREY_H_ */

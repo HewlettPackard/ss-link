@@ -14,8 +14,8 @@ int sbus_pmi_wr(struct sl_core_lgrp *core_lgrp, u8 dev_addr, u8 dev_id, u8 lane,
 	data32 = (~mask & 0xFFFF) | (data16 << 16);
 
 	lt_log("INFO", "SBUS PMI WR",
-	       "start (dev_addr = 0x%X, dev_id = 0x%X, lane = %d, pll = %d, addr = 0x%X, data = 0x%X, mask = 0x%X, addr32 = 0x%X, data32 = 0x%X)",
-		dev_addr, dev_id, lane, pll, addr, data16, mask, addr32, data32);
+	       "start (dev_addr = 0x%02X, dev_id = 0x%X, lane = %d, pll = %d, addr = 0x%04X, data = 0x%04X, mask = 0x%04X, addr32 = 0x%08X, data32 = 0x%08X)",
+	       dev_addr, dev_id, lane, pll, addr, data16, mask, addr32, data32);
 
 	rtn = sbus_wr(core_lgrp, dev_addr, SBUS_PMI_ADDR_REG, addr32); /* PMI_ADDR */
 	if (rtn) {
@@ -50,7 +50,7 @@ int sbus_pmi_rd(struct sl_core_lgrp *core_lgrp, u8 dev_addr, u8 dev_id, u8 lane,
 	addr32 = PMI_ADDR32(dev_id, pll, lane, addr);
 
 	lt_log("INFO", "SBUS PMI RD",
-	       "start (dev_addr = 0x%X, dev_id = 0x%X, lane = %d, pll = %d, addr = 0x%X, mask = 0x%X, addr32 = 0x%X)",
+	       "start (dev_addr = 0x%02X, dev_id = 0x%X, lane = %d, pll = %d, addr = 0x%04X, mask = 0x%04X, addr32 = 0x%08X)",
 	       dev_addr, dev_id, lane, pll, addr, mask, addr32);
 
 	rtn = sbus_wr(core_lgrp, dev_addr, SBUS_PMI_ADDR_REG, addr32); /* PMI_ADDR */

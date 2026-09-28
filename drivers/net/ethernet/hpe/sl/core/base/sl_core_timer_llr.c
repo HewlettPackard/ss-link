@@ -2,6 +2,7 @@
 /* Copyright 2024-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/types.h>
+#include <linux/version.h>
 #include <linux/timer.h>
 #include <linux/workqueue.h>
 #include <linux/version.h>

@@ -4,10 +4,6 @@
 #ifndef _SL_PLATFORM_H_
 #define _SL_PLATFORM_H_
 
-#include <linux/version.h>
-
-#include "sl_asic.h"
-
 #define SL_PLATFORM_IS_R2(_ldev) \
 	((_ldev)->device_id == 0x0370)
 #define SL_PLATFORM_IS_R3(_ldev) \
