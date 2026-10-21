@@ -28,14 +28,14 @@
 #define LOG_NAME SL_CORE_SERDES_LOG_NAME
 
 #define SL_HW_SERDES_WAIT_UC_ACTIVE_TRIES 10
-static int sl_core_hw_serdes_core_proc_reset(struct sl_core_lgrp *core_lgrp)
+static int sl_core_hw_serdes_core_proc_reset_osprey(struct sl_core_lgrp *core_lgrp)
 {
 	int  rtn;
 	u16  data16;
 	u8   x;
 	u16 *addrs;
 
-	sl_core_log_dbg(core_lgrp, LOG_NAME, "proc reset");
+	sl_core_log_dbg(core_lgrp, LOG_NAME, "proc reset osprey");
 
 	addrs = core_lgrp->core_ldev->serdes.addrs;
 
@@ -57,10 +57,6 @@ static int sl_core_hw_serdes_core_proc_reset(struct sl_core_lgrp *core_lgrp)
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 				  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2],
 				  (SL_HW_SERDES_FW_STACK_SIZE_C2 << 2), 0x7FFC); /* micro_core_stack_size */
-	else if (SL_PLATFORM_IS_SS3(core_lgrp->core_ldev))
-		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-				  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2],
-				  (SL_HW_SERDES_FW_STACK_SIZE_SS3 << 2), 0x7FFC); /* micro_core_stack_size */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2], 0x8000, 0x8000); /* micro_core_stack_en */
 
@@ -116,10 +112,6 @@ static int sl_core_hw_serdes_core_proc_reset(struct sl_core_lgrp *core_lgrp)
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 				  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2],
 				  (SL_HW_SERDES_FW_STACK_SIZE_C2 << 2), 0x7FFC); /* micro_core_stack_size */
-	else if (SL_PLATFORM_IS_SS3(core_lgrp->core_ldev))
-		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-				  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2],
-				  (SL_HW_SERDES_FW_STACK_SIZE_SS3 << 2), 0x7FFC); /* micro_core_stack_size */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2], 0x8000, 0x8000); /* micro_core_stack_en */
 
@@ -136,9 +128,6 @@ static int sl_core_hw_serdes_core_proc_reset(struct sl_core_lgrp *core_lgrp)
 	for (x = 0; x < SL_SERDES_NUM_MICROS; ++x) {
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, x,
 				  addrs[SERDES_MICRO_E_COM_MICRO_CORE_CLOCK_CONTROL0], 0x0001, 0x0001); /* micro_core_clk_en */
-		if (SL_PLATFORM_IS_SS3(core_lgrp->core_ldev))
-			SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, x,
-					  addrs[SERDES_MICRO_E_COM_MICRO_CORE_LOW_POWER_CONTROL0], (0x1 << 3), 0x0008); /* micro_m0p_gclk_frc */
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, x,
 				  addrs[SERDES_MICRO_E_COM_MICRO_CORE_RESET_CONTROL0], 0x0001, 0x0001); /* micro_core_rstb */
 	}
@@ -169,6 +158,112 @@ static int sl_core_hw_serdes_core_proc_reset(struct sl_core_lgrp *core_lgrp)
 
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, x,
 			  addrs[SERDES_DIG_COM_TOP_USER_CONTROL_0], 0x04E2, 0xFFF); /* heartbeat_count */
+
+	rtn = 0;
+out:
+	return rtn;
+}
+
+static int sl_core_hw_serdes_core_proc_reset_condor(struct sl_core_lgrp *core_lgrp)
+{
+	int  rtn;
+	u16  data16;
+	u8   x;
+	u16 *addrs;
+
+	sl_core_log_dbg(core_lgrp, LOG_NAME, "proc reset condor");
+
+	addrs = core_lgrp->core_ldev->serdes.addrs;
+
+/* FIXME: temporarily leave in place for reference.
+EFUN(wrc_micro_micro_s_rstb(0x0));			condor3_tc_acc_mwr_reg_u8(sa__, 0xdb0e,0x0001,0,wr_val)
+EFUN(wrc_micro_micro_s_rstb(0x1));			condor3_tc_acc_mwr_reg_u8(sa__, 0xdb0e,0x0001,0,wr_val)
+EFUN(wrc_micro_cr_crc_calc_en(0x0));			condor3_tc_acc_mwr_reg_u8(sa__, 0xd907,0x0001,0,wr_val)
+EFUN(wrc_micro_core_stack_size(stack_size));		condor3_pc_acc_mwr_reg(sa__, 0xda0e,0x3fff,0,wr_val)
+EFUN(wrc_micro_core_stack_en(1));			condor3_tc_acc_mwr_reg_u8(sa__, 0xda0e,0x8000,15,wr_val)
+EFUN(wrc_uc_active(0));					condor3_tc_acc_mwr_reg_u8(sa__, 0xd101,0x0002,1,wr_val)
+*/
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_D_COM_RMI_MICRO_CONTROL0], (0x0 << 0), 0x0001); /* micro_micro_s_rstb */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_D_COM_RMI_MICRO_CONTROL0], (0x1 << 0), 0x0001); /* micro_micro_s_rstb */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_B_COM_RMI_RAM_CR_CRCCONTROL0], (0x0 << 0), 0x0001); /* micro_cr_crc_calc_en */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2], (SL_HW_SERDES_FW_STACK_SIZE_SS3 << 0), 0x3FFF); /* micro_core_stack_size */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_C_COM_RAM_CONTROL2], (0x1 << 15), 0x8000); /* micro_core_stack_en */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0, 0,
+			  addrs[SERDES_DIG_COM_RESET_CONTROL_PMD], (0x0 << 1), 0x0002); /* uc_active */
+
+/* FIXME: temporarily leave in place for reference.
+EFUN(wrc_bcm_serdes_ams_pll_i_en_ext_cmos_refclk_in(sa__, core_config->pll0_en_ext_cmos_refclk_in));	bcm_serdes_acc_mwr_reg_u8_pll(sa__,0xc004,0x0001,0,wr_val)
+EFUN(wrc_bcm_serdes_heartbeat_count_1us(sa__, ((core_config->comclk/1000)*4)/1000));			bcm_serdes_acc_mwr_reg(sa__,0xd104,0x0fff,0,wr_val)
+*/
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0, 0,
+			  addrs[SERDES_PLL_COM_PLL_CONTROL_4], (0x0 << 0), 0x0001); /* pll_i_en_ext_cmos_refclk_in */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0, 0,
+			  addrs[SERDES_DIG_COM_TOP_USER_CONTROL_0], (0x04E2 << 0), 0x0FFF); /* heartbeat_count_1us */
+
+/* FIXME: temporarily leave in place for reference.
+EFUN(wrc_micro_micro_s_rstb(0x1));		condor3_tc_acc_mwr_reg_u8(sa__, 0xdb0e,0x0001,0,wr_val)
+EFUN(wrc_micro_master_clk_en (0x1));		condor3_tc_acc_mwr_reg_u8(sa__, 0xd800,0x0001,0,wr_val)
+EFUN(wrc_micro_master_rstb   (0x1));		condor3_tc_acc_mwr_reg_u8(sa__, 0xd801,0x0001,0,wr_val)
+EFUN(wrc_micro_cr_access_en  (0x1));		condor3_tc_acc_mwr_reg_u8(sa__, 0xda07,0x0001,0,wr_val)
+*/
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_D_COM_RMI_MICRO_CONTROL0], (0x1 << 0), 0x0001); /* micro_micro_s_rstb */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_A_COM_CLOCK_CONTROL0], (0x1 << 0), 0x0001); /* micro_master_clk_en */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_A_COM_RESET_CONTROL0], (0x1 << 0), 0x0001); /* micro_master_rstb */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_C_COM_RAM_CONTROL0], (0x1 << 0), 0x0001); /* micro_cr_access_en */
+
+/* FIXME: temporarily leave in place for reference.
+EFUN(wrc_micro_ra_init(0x2));			condor3_tc_acc_mwr_reg_u8(sa__, 0xd802,0x0300,8,wr_val)
+EFUN(wrc_micro_ra_init(0x0));			condor3_tc_acc_mwr_reg_u8(sa__, 0xd802,0x0300,8,wr_val)
+for each micro...
+	CFUN(wrc_micro_core_clk_en(0x1));	condor3_tc_acc_mwr_reg_u8_micro(sa__, 0xdc00,0x0001,0,wr_val)
+	CFUN(wrc_micro_m0p_gclk_frc(0));	condor3_tc_acc_mwr_reg_u8_micro(sa__, 0xdc05,0x0008,3,wr_val)
+	CFUN(wrc_micro_core_rstb(0x1));		condor3_tc_acc_mwr_reg_u8_micro(sa__, 0xdc01,0x0001,0,wr_val)
+rdc_uc_active());				condor3_tc_acc_rde_field_u8(sa__, 0xd101,14,15,__ERR)
+reg_rdc_MICRO_B_COM_RMI_MICRO_SDK_STATUS0()	condor3_tc_acc_rde_reg(sa__, 0xd90a,__ERR)
+*/
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_A_COM_AHB_CONTROL0], (0x2 << 8), 0x0300); /* micro_cr_access_en */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_MICRO_A_COM_AHB_CONTROL0], (0x0 << 8), 0x0300); /* micro_cr_access_en */
+	for (x = 0; x < SL_SERDES_NUM_MICROS; ++x) {
+		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, x,
+				  addrs[SERDES_MICRO_E_COM_MICRO_CORE_CLOCK_CONTROL0], (0x1 << 0), 0x0001); /* wrc_micro_core_clk_en */
+		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, x,
+				  addrs[SERDES_MICRO_E_COM_MICRO_CORE_LOW_POWER_CONTROL0], (0x0 << 3), 0x0008); /* wrc_micro_m0p_gclk_frc */
+		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, x,
+				  addrs[SERDES_MICRO_E_COM_MICRO_CORE_RESET_CONTROL0], (0x1 << 0), 0x0001); /* wrc_micro_core_rstb */
+	}
+	for (x = 0; x < SL_HW_SERDES_WAIT_UC_ACTIVE_TRIES; ++x) {
+		usleep_range(1000, 2000);
+		SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+				  addrs[SERDES_DIG_COM_RESET_CONTROL_PMD], &data16); /* uc_active */
+		sl_core_log_dbg(core_lgrp, LOG_NAME, "micro init 0x%04X = 0x%04X",
+				addrs[SERDES_DIG_COM_RESET_CONTROL_PMD], data16);
+		if ((data16 & 0x0003) == 0)
+			continue;
+		SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+				  addrs[SERDES_MICRO_B_COM_RMI_MICRO_SDK_STATUS0], &data16); /* all uc_active */
+		sl_core_log_dbg(core_lgrp, LOG_NAME, "micro status 0x%04X = 0x%04X",
+				addrs[SERDES_MICRO_B_COM_RMI_MICRO_SDK_STATUS0], data16);
+		if ((data16 & 0x000F) != SL_SERDES_ACTIVE_MICROS)
+			continue;
+		break;
+	}
+	if (x >= SL_HW_SERDES_WAIT_UC_ACTIVE_TRIES) {
+		sl_core_log_err_trace(core_lgrp, LOG_NAME, "uc active failed");
+		rtn = -EIO;
+		goto out;
+	}
+	sl_core_log_dbg(core_lgrp, LOG_NAME, "uc active");
 
 	rtn = 0;
 out:
@@ -383,9 +478,9 @@ EFUN(wrc_ams_pll_fracn_enable(0x0));		condor3_tc_acc_mwr_reg_u8_pll(sa__, 0xc009
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_PLL_CONTROL_13], (0x2 << 12), 0x3000); /* pll_rz_sel_high */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_PLL_COM_PLL_CONTROL_1], (0x2 << 7), 0x0300); /* pll_cp_sel */
+			  addrs[SERDES_PLL_COM_PLL_CONTROL_1], (0x2 << 7), 0x0380); /* pll_cp_sel */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_PLL_COM_B_PLL_CTRL_2], (0x0 << 11), 0x0800); /* pll_ictrl_drv_r_pll */
+			  addrs[SERDES_PLL_COM_B_PLL_CTRL_2], (0x0 << 11), 0x0800); /* pll_cp_sel_extra */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_PLL_COM_B_PLL_CTRL_4], (0x3 << 0), 0x0003); /* pll_fp3_r_sel */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
@@ -412,9 +507,9 @@ EFUN(wrc_ams_pll_iqbuf_cm_rx_l(0x2));		condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc01
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_PLL_CONTROL_18], (0x0 << 14), 0x4000); /* pll_iqbuf_en_lb_rx_l */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_PLL_CONTROL_16], (0x0 << 0), 0x0007); /* pll_iqbuf_bias_rx_r */
+			  addrs[SERDES_PLL_CONTROL_16], (0x0 << 0), 0x0007); /* pll_iqbuf_band_rx_r */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_PLL_CONTROL_19], (0x0 << 0), 0x0007); /* pll_iqbuf_bias_rx_l */
+			  addrs[SERDES_PLL_CONTROL_19], (0x0 << 0), 0x0007); /* pll_iqbuf_band_rx_l */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_PLL_CONTROL_16], (0x2 << 6), 0x01C0); /* pll_iqbuf_cm_rx_r */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
@@ -473,9 +568,12 @@ static int sl_core_hw_serdes_core_clock_init_condor_config_set(struct sl_core_lg
 	addrs = core_lgrp->core_ldev->serdes.addrs;
 
 /* FIXME: temporarily leave in place for reference.
+EFUN(wrc_ams_pll_pwrdn(0x0));			condor3_tc_acc_mwr_reg_u8_pll(sa__, 0xc204,0x0001,0,wr_val)
 EFUN(wrc_ams_pll_pwrdn_hbvco(0x1));		condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc000,0x0010,4,wr_val)
 EFUN(wrc_ams_pll_pwrdn_lbvco(0x1));		condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc000,0x0008,3,wr_val)
 */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_CORE_PLL_COM_TOP_USER_CONTROL], (0x0 << 0), 0x0001); /* pll_pwrdn */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_PLL_CONTROL], (0x1 << 4), 0x0010); /* pll_pwrdn_hbvco */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
@@ -497,7 +595,7 @@ EFUN(wrc_ams_pll_div2_itail_ctrl(0x3));		condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_PLL_COM_B_PLL_CTRL_0], (0x0 << 2), 0x0004); /* pll_en_lb_ind */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_PLL_CONTROL_11], (0x4 << 4), 0x0070); /* pll_ictrl_buf_pll */
+			  addrs[SERDES_PLL_CONTROL_11], (0x4 << 4), 0x0070); /* pll_vcobuf_bandcntrl */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_PLL_CONTROL_12], (0x5 << 13), 0xE000); /* pll_ictrl_buf_pll */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
@@ -564,9 +662,9 @@ iqbuf_cm_rx_l = 4;
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_PLL_CONTROL_18], (0x0 << 14), 0x4000); /* pll_iqbuf_en_lb_rx_l */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_PLL_CONTROL_16], (0x2 << 0), 0x0007); /* pll_iqbuf_bias_rx_r */
+			  addrs[SERDES_PLL_CONTROL_16], (0x2 << 0), 0x0007); /* pll_iqbuf_band_rx_r */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_PLL_CONTROL_19], (0x2 << 0), 0x0007); /* pll_iqbuf_bias_rx_l */
+			  addrs[SERDES_PLL_CONTROL_19], (0x2 << 0), 0x0007); /* pll_iqbuf_band_rx_l */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
 			  addrs[SERDES_PLL_CONTROL_16], (0x4 << 6), 0x01C0); /* pll_iqbuf_cm_rx_r */
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
@@ -704,18 +802,23 @@ int sl_core_hw_serdes_core_init(struct sl_core_lgrp *core_lgrp)
 	trace_map = sl_serdes_core_io_trace_lgrp_map_get();
 	sl_core_data_lgrp_io_trace_set(core_lgrp, test_bit(core_lgrp->num, (unsigned long *)&trace_map));
 
-	rtn = sl_core_hw_serdes_core_proc_reset(core_lgrp);
-	if (rtn) {
-		sl_core_log_err_trace(core_lgrp, LOG_NAME, "core_proc_reset failed [%d]", rtn);
-		goto out;
-	}
 	if (SL_PLATFORM_IS_SS2(core_lgrp->core_ldev)) {
+		rtn = sl_core_hw_serdes_core_proc_reset_osprey(core_lgrp);
+		if (rtn) {
+			sl_core_log_err_trace(core_lgrp, LOG_NAME, "core_proc_reset_osprey failed [%d]", rtn);
+			goto out;
+		}
 		rtn = sl_core_hw_serdes_core_clock_init_osprey(core_lgrp);
 		if (rtn) {
 			sl_core_log_err_trace(core_lgrp, LOG_NAME, "core_clock_init_osprey failed [%d]", rtn);
 			goto out;
 		}
 	} else if (SL_PLATFORM_IS_SS3(core_lgrp->core_ldev)) {
+		rtn = sl_core_hw_serdes_core_proc_reset_condor(core_lgrp);
+		if (rtn) {
+			sl_core_log_err_trace(core_lgrp, LOG_NAME, "core_proc_reset_condor failed [%d]", rtn);
+			goto out;
+		}
 		rtn = sl_core_hw_serdes_core_clock_init_condor(core_lgrp);
 		if (rtn) {
 			sl_core_log_err_trace(core_lgrp, LOG_NAME, "core_clock_init_condor failed [%d]", rtn);
@@ -803,50 +906,100 @@ static int sl_core_hw_serdes_core_pll_set_condor(struct sl_core_lgrp *core_lgrp,
 	int  rtn;
 	u16 *addrs;
 
+	(void)tx_pll_bw; /* FIXME: how to set this? */
+
 	sl_core_log_dbg(core_lgrp, LOG_NAME, "pll set condor");
 
 	addrs = core_lgrp->core_ldev->serdes.addrs;
 
+/* FIXME: temporarily leave in place for reference.
+EFUN(wrc_ams_pll_icp_sel(icp_sel));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc00d,0x003c,2,wr_val)
+EFUN(wrc_ams_pll_rz_sel_high(rz_sel_high));					condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc013,0x3000,12,wr_val)
+EFUN(wrc_ams_pll_rz_sel(rz_sel));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc00e,0x0700,8,wr_val)
+EFUN(wrc_ams_pll_cp_sel(cp_sel));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc001,0x0380,7,wr_val)
+EFUN(wrc_ams_pll_fp3_r_sel(fp3_r_sel));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc00f,0x0003,0,wr_val)
+EFUN(wrc_ams_pll_fp3_c_sel(fp3_c_sel));						condor3_tc_acc_mwr_reg_u8_pll(sa__, 0xc00e,0x7800,11,wr_val)
+EFUN(wrc_ams_pll_fracn_enable(fracn_enable));					condor3_tc_acc_mwr_reg_u8_pll(sa__, 0xc009,0x0001,0,wr_val)
+EFUN(wrc_ams_pll_cp_sel_extra(cp_sel_extra));					condor3_tc_acc_mwr_reg_u8_pll(sa__, 0xc010,0x0800,11,wr_val)
+icp_sel = 0xD,
+rz_sel_high = 0x2
+rz_sel = 0x5
+cp_sel = 0x0
+fp3_r_sel = 0x3
+fp3_c_sel = 0x0
+fracn_enable = 0
+cp_sel_extra = 0
+*/
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_12],
-			  0x0000, 0x0010); /* pll_i_ndiv_valid */
+			  addrs[SERDES_PLL_SELECT], (0xD << 2), 0x003C); /* pll_icp_sel */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_PLL_CONTROL_13], (0x2 << 12), 0x3000); /* pll_rz_sel_high */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_PLL_COM_B_PLL_CTRL_0], (0x5 << 8), 0x0700); /* pll_rz_sel */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_PLL_COM_PLL_CONTROL_1], (0x0 << 7), 0x0380); /* pll_cp_sel */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_PLL_COM_B_PLL_CTRL_4], (0x3 << 0), 0x0003); /* pll_fp3_r_sel */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_PLL_COM_B_PLL_CTRL_0], (0x0 << 11), 0x7800); /* pll_fp3_c_sel */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_PLL_ENABLE], (0x0 << 0), 0x0001); /* pll_fracn_enable */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_PLL_COM_B_PLL_CTRL_2], (0x0 << 11), 0x0800); /* pll_cp_sel_extra */
 
+/* FIXME: temporarily leave in place for reference.
+EFUN(wrc_ams_pll_resetb_mmd(0x0));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc00a,0x0004,2,wr_val)
+EFUN(wrc_ams_pll_resetb_mmd(0x1));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc00a,0x0004,2,wr_val)
+EFUN(wrc_ams_pll_i_ndiv_valid(0x0));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc00c,0x0010,4,wr_val)
+EFUN(wrc_ams_pll_pll_frac_mode(0x1));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc00a,0x0018,3,wr_val)
+EFUN(wrc_ams_pll_fracn_ndiv_int   (pll_fracn_ndiv_int));			condor3_pc_acc_mwr_reg_pll(sa__, 0xc00a,0xffc0,6,wr_val)
+EFUN(wrc_ams_pll_fracn_ndiv_frac_l(_ndiv_frac_l(pll_fracn_div)));		condor3_pc_acc_mwr_reg_pll(sa__, 0xc00b,0xfffe,1,wr_val)
+EFUN(wrc_ams_pll_fracn_ndiv_frac_h((uint8_t)(_ndiv_frac_h(pll_fracn_div))));	condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc00c,0x0007,0,wr_val)
+EFUN(wrc_ams_pll_rstb_rtl_div(0));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc007,0x0002,1,wr_val)
+EFUN(wrc_ams_pll_rstb_rtl_div(1));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc007,0x0002,1,wr_val)
+EFUN(wrc_ams_pll_i_ndiv_valid(0x1));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc00c,0x0010,4,wr_val)
+EFUN(USR_DELAY_US(5));
+EFUN(wrc_ams_pll_i_ndiv_valid(0x0));						condor3_pc_acc_mwr_reg_u8_pll(sa__, 0xc00c,0x0010,4,wr_val)
+reg_wrc_CORE_PLL_COM_PLL_UC_CORE_CONFIG(wr_val)					condor3_pc_acc_wr_reg_pll(sa__, 0xc20d,wr_val)
+*/
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_10],
-			  0x0008, 0x0018); /* pll_pll_frac_mode */
+			  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_10], (0 << 2), 0x0004); /* pll_resetb_mmd */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_10], (1 << 2), 0x0004); /* pll_resetb_mmd */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_12], (0 << 4), 0x0010); /* pll_i_ndiv_valid */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_10], (1 << 3), 0x0018); /* pll_pll_frac_mode */
 
 	if (clocking == SL_CORE_HW_SERDES_CLOCKING_82P5) {
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_10],
-				  0x1480, 0xFFC0); /* pll_fracn_ndiv_int */
+				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_10], 0x1480, 0xFFC0); /* pll_fracn_ndiv_int */
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_11],
-				  0x0000, 0xFFFF); /* fracn_ndiv_frac_l */
+				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_11], 0x0000, 0xFFFE); /* pll_fracn_ndiv_frac_l */
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_12],
-				  0x0002, 0x0007); /* pll_fracn_ndiv_frac_h */
+				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_12], 0x0002, 0x0007); /* pll_fracn_ndiv_frac_h */
 	} else {
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_10],
-				  0x1540, 0xFFC0); /* pll_fracn_ndiv_int */
+				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_10], 0x1540, 0xFFC0); /* pll_fracn_ndiv_int */
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_11],
-				  0x0000, 0xFFFF); /* fracn_ndiv_frac_l */
+				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_11], 0x0000, 0xFFFE); /* pll_fracn_ndiv_frac_l */
 		SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_12],
-				  0x0000, 0x0007); /* pll_fracn_ndiv_frac_h */
+				  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_12], 0x0000, 0x0007); /* pll_fracn_ndiv_frac_h */
 	}
 
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_12],
-			  0x0010, 0x0010); /* pll_i_ndiv_valid */
+			  addrs[SERDES_PLL_CONTROL_7], (0 << 1), 0x0002); /* pll_rstb_rtl_div */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_PLL_CONTROL_7], (1 << 1), 0x0002); /* pll_rstb_rtl_div */
+	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+			  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_12], (1 << 4), 0x0010); /* pll_i_ndiv_valid */
 	usleep_range(10, 20);
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_12],
-			  0x0000, 0x0010); /* pll_i_ndiv_valid */
+			  addrs[SERDES_AMS_PLL_COM_PLL_CONTROL_12], (0 << 4), 0x0010); /* pll_i_ndiv_valid */
 
+// FIXME: in aapl code there is a calculation for this value
 	SL_CORE_HW_PMI_WR(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_PLL_SELECT], tx_pll_bw, 0x003C); /* pll_icp_sel */
+			  addrs[SERDES_PLL_CORE_CONFIG], 0x00C1, 0xFFFF); /* pll_uc_core_config */
 
 	rtn = 0;
 out:
@@ -858,30 +1011,33 @@ static int sl_core_hw_serdes_core_pll_check(struct sl_core_lgrp *core_lgrp)
 	int  rtn;
 	u16  data16;
 	u16 *addrs;
+	u8   x;
 
 	sl_core_log_dbg(core_lgrp, LOG_NAME, "pll check");
 
 	addrs = core_lgrp->core_ldev->serdes.addrs;
 
-	SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
-			  addrs[SERDES_PLL_CAL_COM_STS_0], &data16);
-	sl_core_log_dbg(core_lgrp, LOG_NAME, "0x%X = 0x%X", addrs[SERDES_PLL_CAL_COM_STS_0], data16);
-	if (SL_PLATFORM_IS_SS2(core_lgrp->core_ldev)) {
-		if ((data16 & 0x0200) == 0) { /* pll_lock */
-			sl_core_log_err(core_lgrp, LOG_NAME, "pll lock failed");
-			rtn = -EIO;
-			goto out;
-		}
-	} else if (SL_PLATFORM_IS_SS3(core_lgrp->core_ldev)) {
-		if ((data16 & 0x0001) == 0) { /* pll_lock */
-			sl_core_log_err(core_lgrp, LOG_NAME, "pll lock failed");
-			rtn = -EIO;
-			goto out;
+	for (x = 0; x < 3; ++x) {
+		SL_CORE_HW_PMI_RD(core_lgrp, core_lgrp->serdes.dt.dev_id, 0xFF, 0,
+				  addrs[SERDES_PLL_CAL_COM_STS_0], &data16);
+		sl_core_log_dbg(core_lgrp, LOG_NAME, "0x%X = 0x%X", addrs[SERDES_PLL_CAL_COM_STS_0], data16);
+		if (SL_PLATFORM_IS_SS2(core_lgrp->core_ldev)) {
+			if ((data16 & 0x0200) == 0x0200) {
+				sl_core_log_dbg(core_lgrp, LOG_NAME, "pll locked");
+				rtn = 0;
+				goto out;
+			}
+		} else if (SL_PLATFORM_IS_SS3(core_lgrp->core_ldev)) {
+			if ((data16 & 0x0001) == 0x0001) {
+				sl_core_log_dbg(core_lgrp, LOG_NAME, "pll locked");
+				rtn = 0;
+				goto out;
+			}
 		}
 	}
-	sl_core_log_dbg(core_lgrp, LOG_NAME, "pll locked");
+	sl_core_log_err(core_lgrp, LOG_NAME, "pll lock failed");
 
-	rtn = 0;
+	rtn = -EIO;
 out:
 	return rtn;
 }

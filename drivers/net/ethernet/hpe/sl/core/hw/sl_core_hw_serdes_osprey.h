@@ -92,6 +92,7 @@ static u16 serdes_addrs_osprey[] = {
 	[SERDES_DIG_COM_TOP_USER_CONTROL_0]                                    = 0xD104,
 	[SERDES_PLL_CONTROL_5]                                                 = SERDES_ADDR_UNUSED,
 	[SERDES_PLL_CONTROL_6]                                                 = SERDES_ADDR_UNUSED,
+	[SERDES_PLL_CONTROL_7]                                                 = SERDES_ADDR_UNUSED,
 	[SERDES_PLL_CONTROL_8]                                                 = SERDES_ADDR_UNUSED,
 	[SERDES_PLL_CONTROL_11]                                                = SERDES_ADDR_UNUSED,
 	[SERDES_PLL_CONTROL_12]                                                = SERDES_ADDR_UNUSED,

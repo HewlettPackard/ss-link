@@ -206,7 +206,7 @@ void lt_init(struct sl_core_ldev *core_ldev, struct sl_core_lgrp *core_lgrp)
 }
 
 #include "hw/sl_core_hw_serdes_fw.h"
-#include "ucode/ss3.h"
+#include "hw/ucode/ss3.h"
 void lt_fw_load()
 {
 	int                 rtn;
@@ -249,6 +249,12 @@ void lt_core_init()
 	LOG_DBG(log, "core init\n");
 
 	rtn = sl_core_hw_serdes_core_init(&core_lgrp);
+	if (rtn)
+		return;
+
+	rtn = sl_core_hw_serdes_core_pll(&core_lgrp,
+					 SL_CORE_HW_SERDES_CLOCKING_85,
+					 SL_CORE_HW_SERDES_TX_PLL_BW_DEFAULT);
 	if (rtn)
 		return;
 }

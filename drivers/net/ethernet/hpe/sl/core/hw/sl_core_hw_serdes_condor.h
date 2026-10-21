@@ -92,6 +92,7 @@ static u16 serdes_addrs_condor[] = {
 	[SERDES_DIG_COM_TOP_USER_CONTROL_0]                                    = 0xD104, /* User CTRL 0         */
 	[SERDES_PLL_CONTROL_5]                                                 = 0xC005, /* PLL Control         */
 	[SERDES_PLL_CONTROL_6]                                                 = 0xC006, /* PLL Control         */
+	[SERDES_PLL_CONTROL_7]                                                 = 0xC007, /* PLL Control         */
 	[SERDES_PLL_CONTROL_8]                                                 = 0xC008, /* PLL Control         */
 	[SERDES_PLL_CONTROL_11]                                                = 0xC011, /* PLL Control         */
 	[SERDES_PLL_CONTROL_12]                                                = 0xC012, /* PLL Control         */
