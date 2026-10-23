@@ -71,11 +71,11 @@ SHAPE_MAP = {
 }
 
 SPEED_MAP = {
-    "200G E": "200G",
-    "200Gb":  "200G",
-    "400G E": "400G",
-    "400Gb":  "400G",
-    "800Gb":  "800G",
+    "200G E": "CK200G",
+    "400G E": "CK400G",
+    "200Gb":  "DJ200G",
+    "400Gb":  "DJ400G",
+    "800Gb":  "DJ800G",
 }
 
 SERDES_BY_TYPE_STR = {
