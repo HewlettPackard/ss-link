@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0
 #
-# Copyright 2025 Hewlett Packard Enterprise Development LP. All rights reserved.
+# Copyright 2025-2026 Hewlett Packard Enterprise Development LP. All rights reserved.
 #
 
 # TODO: remove in favor of sl_run_autoneg_ck400_bs200.sh once the test is verified to be working.
@@ -17,6 +17,9 @@ autoneg=1
 hpe_map_linktrain_set=1
 
 # Tech map for auto-negotiation
+tech_map_dj800g_set=0
+tech_map_dj400g_set=0
+tech_map_dj200g_set=0
 tech_map_ck400g_set=1
 tech_map_bs200g_set=1
 tech_map_ck200g_set=0

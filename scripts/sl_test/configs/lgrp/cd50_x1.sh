@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0
 #
-# Copyright 2025 Hewlett Packard Enterprise Development LP. All rights reserved.
+# Copyright 2025-2026 Hewlett Packard Enterprise Development LP. All rights reserved.
 #
 
 fabric_link=${fabric_link:-0}
@@ -21,3 +21,6 @@ tech_map_bs200g_set=${tech_map_bs200g_set:-0}
 tech_map_cd100g_set=${tech_map_cd100g_set:-0}
 tech_map_cd50g_set=${tech_map_cd50g_set:-1}
 tech_map_bj100g_set=${tech_map_bj100g_set:-0}
+tech_map_dj800g_set=${tech_map_dj800g_set:-0}
+tech_map_dj400g_set=${tech_map_dj400g_set:-0}
+tech_map_dj200g_set=${tech_map_dj200g_set:-0}

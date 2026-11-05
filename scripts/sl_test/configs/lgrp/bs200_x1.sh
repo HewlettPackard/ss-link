@@ -21,3 +21,6 @@ tech_map_bs200g_set=${tech_map_bs200g_set:-1}
 tech_map_cd100g_set=${tech_map_cd100g_set:-0}
 tech_map_cd50g_set=${tech_map_cd50g_set:-0}
 tech_map_bj100g_set=${tech_map_bj100g_set:-0}
+tech_map_dj800g_set=${tech_map_dj800g_set:-0}
+tech_map_dj400g_set=${tech_map_dj400g_set:-0}
+tech_map_dj200g_set=${tech_map_dj200g_set:-0}

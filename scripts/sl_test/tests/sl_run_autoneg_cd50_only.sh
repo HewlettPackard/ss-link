@@ -16,6 +16,9 @@ LINK_NOTIF_TIMEOUT=275000 # Timeout in milliseconds
 expected_speed="cd50g"
 
 # Tech map for auto-negotiation
+tech_map_dj800g_set=0
+tech_map_dj400g_set=0
+tech_map_dj200g_set=0
 tech_map_ck400g_set=0
 tech_map_bs200g_set=0
 tech_map_ck200g_set=0

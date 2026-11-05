@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0
 #
-# Copyright 2025 Hewlett Packard Enterprise Development LP. All rights reserved.
+# Copyright 2025-2026 Hewlett Packard Enterprise Development LP. All rights reserved.
 #
 
 brief="Test auto-negotiation selects fastest speed: ck100 and cd50 enabled (should select ck100g)."
@@ -16,6 +16,9 @@ LINK_NOTIF_TIMEOUT=275000 # Timeout in milliseconds
 expected_speed="ck100g"
 
 # Tech map for auto-negotiation
+tech_map_dj800g_set=0
+tech_map_dj400g_set=0
+tech_map_dj200g_set=0
 tech_map_ck400g_set=0
 tech_map_bs200g_set=0
 tech_map_ck200g_set=0
