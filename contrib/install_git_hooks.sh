@@ -15,13 +15,14 @@ then
 	printf '%s: Error! not in a git clone or repo.\n'  "${scriptname}"
 	exit 1
 fi
-if [ ! -d "${BASE_REPO_DIR}/.git/hooks" ]
+GIT_DIR=$(git rev-parse --git-common-dir 2>/dev/null)
+if [ ! -d "${GIT_DIR}/hooks" ]
 then
-	printf '%s: Error! .git/hooks/ not found.\n'  "${scriptname}"
+	printf '%s: Error! %s/hooks/ not found.\n'  "${scriptname}" "${GIT_DIR}"
 	exit 1
 fi
 
-cat >"${BASE_REPO_DIR}/.git/hooks/pre-commit" <<'EOI'
+cat >"${GIT_DIR}/hooks/pre-commit" <<'EOI'
 #!/bin/sh
 
 scriptname="${0##*/}"
@@ -42,7 +43,7 @@ fi
 
 exit ${errval}
 EOI
-chmod +x "${BASE_REPO_DIR}/.git/hooks/pre-commit"
+chmod +x "${GIT_DIR}/hooks/pre-commit"
 
 printf '%s: The pre-commit git hook was installed successfully.\n'\
 	"${scriptname}"
