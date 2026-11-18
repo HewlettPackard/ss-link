@@ -5,6 +5,7 @@
 #include <linux/slab.h>
 #include <linux/workqueue.h>
 
+#include "sl_platform.h"
 #include "sl_csr.h"
 #include "sl_core_link.h"
 #include "sl_core_str.h"

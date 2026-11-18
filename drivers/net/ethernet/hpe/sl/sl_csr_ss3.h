@@ -1,0 +1,262 @@
+/* SPDX-License-Identifier: GPL-2.0 */
+/* Copyright 2026 Hewlett Packard Enterprise Development LP */
+
+#ifndef _SL_CSR_SS3_H_
+#define _SL_CSR_SS3_H_
+
+#include "hw/sl_core_hw_io.h"
+
+#define SL_LINK_DOWN_BEHAVIOR_DISCARD     SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_DISCARD
+#define SL_LINK_DOWN_BEHAVIOR_BLOCK       SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_BLOCK
+#define SL_LINK_DOWN_BEHAVIOR_BEST_EFFORT SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_BEST_EFFORT
+
+#define SL_CSR_PREFIX(_csr)          SS3_PORT_PML_##_csr
+#define SL_CSR_NUM(_csr_name, _num)  SL_CSR_PREFIX(_csr_name)(_num)
+#define SL_CSR_SET(_csr_name, _val)  SL_CSR_PREFIX(_csr_name##_SET)(_val)
+
+#define SL_CSR_UPDATE(_ldev, _csr_data, _csr_field_name, _new_val)                              \
+	do {                                                                                    \
+		typeof(_new_val)  new_val  = _new_val;                                          \
+		typeof(_csr_data) csr_data = _csr_data;                                         \
+												\
+		*(csr_data) = SS3_PORT_PML_##_csr_field_name##_UPDATE(*(csr_data), new_val);    \
+	} while (0)
+
+#define SL_CSR_GET(_ldev, _val, _csr_name, _csr_data)                   \
+	do {                                                            \
+		typeof(_csr_data) csr_data = _csr_data;                 \
+		typeof(_val)      val      = _val;                      \
+									\
+		*(val) = SS3_PORT_PML_##_csr_name##_GET(csr_data);      \
+	} while (0)
+
+/* READ */
+
+#define SL_CSR_READ_LINK(_ldev, _link, _csr_name, _data)                \
+	do {                                                            \
+		typeof(_link) link = _link;                             \
+		typeof(_data) data = _data;                             \
+									\
+		sl_core_read64(link, SS3_PORT_PML_##_csr_name, data);   \
+	} while (0)
+
+#define SL_CSR_READ_LINK_OFFSET(_ldev, _link, _csr_name, _offset, _data)        \
+	do {                                                                    \
+		typeof(_link)   link   = _link;                                 \
+		typeof(_offset) offset = _offset;                               \
+		typeof(_data)   data   = _data;                                 \
+										\
+		sl_core_read64(link, SS3_PORT_PML_##_csr_name + offset, data);  \
+	} while (0)
+
+#define SL_CSR_READ_LINK_NUM(_ldev, _link, _csr_name, _data)                            \
+	do {                                                                            \
+		typeof(_link) link = _link;                                             \
+		typeof(_data) data = _data;                                             \
+											\
+		sl_core_read64(link, SS3_PORT_PML_##_csr_name(link->num), data);        \
+	} while (0)
+
+#define SL_CSR_READ_LLR(_ldev, _llr, _csr_name, _data)                          \
+	do {                                                                    \
+		typeof(_llr)  llr  = _llr;                                      \
+		typeof(_data) data = _data;                                     \
+										\
+		sl_core_llr_read64(llr, SS3_PORT_PML_##_csr_name, data);        \
+	} while (0)
+
+#define SL_CSR_READ_LLR_OFFSET(_ldev, _llr, _csr_name, _offset, _data)                  \
+	do {                                                                            \
+		typeof(_llr)    llr    = _llr;                                          \
+		typeof(_offset) offset = _offset;                                       \
+		typeof(_data)   data   = _data;                                         \
+											\
+		sl_core_llr_read64(llr, SS3_PORT_PML_##_csr_name + offset, data);       \
+	} while (0)
+
+#define SL_CSR_READ_LLR_NUM(_ldev, _llr, _csr_name, _data)                              \
+	do {                                                                            \
+		typeof(_llr)  llr  = _llr;                                              \
+		typeof(_data) data = _data;                                             \
+											\
+		sl_core_llr_read64(llr, SS3_PORT_PML_##_csr_name(llr->num), data);      \
+	} while (0)
+
+#define SL_CSR_READ_MAC(_ldev, _mac, _csr_name, _data)                          \
+	do {                                                                    \
+		typeof(_mac)  mac  = _mac;                                      \
+		typeof(_data) data = _data;                                     \
+										\
+		sl_core_mac_read64(mac, SS3_PORT_PML_##_csr_name, data);        \
+	} while (0)
+
+#define SL_CSR_READ_MAC_NUM(_ldev, _mac, _csr_name, _data)                              \
+	do {                                                                            \
+		typeof(_mac)  mac  = _mac;                                              \
+		typeof(_data) data = _data;                                             \
+											\
+		sl_core_mac_read64(mac, SS3_PORT_PML_##_csr_name(mac->num), data);      \
+	} while (0)
+
+#define SL_CSR_READ_LGRP(_ldev, _lgrp, _csr_name, _data)                        \
+	do {                                                                    \
+		typeof(_lgrp) lgrp = _lgrp;                                     \
+		typeof(_data) data = _data;                                     \
+										\
+		sl_core_lgrp_read64(lgrp, SS3_PORT_PML_##_csr_name, data);      \
+	} while (0)
+
+#define SL_CSR_READ_LGRP_LANE_NUM(_ldev, _lgrp, _lane_num, _csr_name, _data)            \
+	do {                                                                            \
+		typeof(_lgrp)     lgrp     = _lgrp;                                     \
+		typeof(_lane_num) lane_num = _lane_num;                                 \
+		typeof(_data)     data     = _data;                                     \
+											\
+		sl_core_lgrp_read64(lgrp, SS3_PORT_PML_##_csr_name(lane_num), data);    \
+	} while (0)
+
+/* WRITE */
+
+#define SL_CSR_WRITE_LINK(_ldev, _link, _csr_name, _data)                       \
+	do {                                                                    \
+		typeof(_link) link = _link;                                     \
+		typeof(_data) data = _data;                                     \
+										\
+		sl_core_write64(link, SS3_PORT_PML_##_csr_name, data);          \
+	} while (0)
+
+#define SL_CSR_WRITE_LINK_OFFSET(_ldev, _link, _csr_name, _offset, _data)               \
+	do {                                                                            \
+		typeof(_link)   link   = _link;                                         \
+		typeof(_offset) offset = _offset;                                       \
+		typeof(_data)   data   = _data;                                         \
+											\
+		sl_core_write64(link, SS3_PORT_PML_##_csr_name + offset, data);         \
+	} while (0)
+
+#define SL_CSR_WRITE_LINK_NUM(_ldev, _link, _csr_name, _data)                           \
+	do {                                                                            \
+		typeof(_link) link = _link;                                             \
+		typeof(_data) data = _data;                                             \
+											\
+		sl_core_write64(link, SS3_PORT_PML_##_csr_name(link->num), data);       \
+	} while (0)
+
+#define SL_CSR_WRITE_LLR(_ldev, _llr, _csr_name, _data)                         \
+	do {                                                                    \
+		typeof(_llr)  llr  = _llr;                                      \
+		typeof(_data) data = _data;                                     \
+										\
+		sl_core_llr_write64(llr, SS3_PORT_PML_##_csr_name, data);       \
+	} while (0)
+
+#define SL_CSR_WRITE_LLR_OFFSET(_ldev, _llr, _csr_name, _offset, _data)                 \
+	do {                                                                            \
+		typeof(_llr)    llr    = _llr;                                          \
+		typeof(_offset) offset = _offset;                                       \
+		typeof(_data)   data   = _data;                                         \
+											\
+		sl_core_llr_write64(llr, SS3_PORT_PML_##_csr_name + offset, data);      \
+	} while (0)
+
+#define SL_CSR_WRITE_LLR_NUM(_ldev, _llr, _csr_name, _data)                             \
+	do {                                                                            \
+		typeof(_llr)  llr  = _llr;                                              \
+		typeof(_data) data = _data;                                             \
+											\
+		sl_core_llr_write64(llr, SS3_PORT_PML_##_csr_name(llr->num), data);     \
+	} while (0)
+
+#define SL_CSR_WRITE_MAC(_ldev, _mac, _csr_name, _data)                         \
+	do {                                                                    \
+		typeof(_mac)  mac  = _mac;                                      \
+		typeof(_data) data = _data;                                     \
+										\
+		sl_core_mac_write64(mac, SS3_PORT_PML_##_csr_name, data);       \
+	} while (0)
+
+#define SL_CSR_WRITE_MAC_NUM(_ldev, _mac, _csr_name, _data)                             \
+	do {                                                                            \
+		typeof(_mac)  mac  = _mac;                                              \
+		typeof(_data) data = _data;                                             \
+											\
+		sl_core_mac_write64(mac, SS3_PORT_PML_##_csr_name(mac->num), data);     \
+	} while (0)
+
+#define SL_CSR_WRITE_LGRP(_ldev, _lgrp, _csr_name, _data)                       \
+	do {                                                                    \
+		typeof(_lgrp) lgrp = _lgrp;                                     \
+		typeof(_data) data = _data;                                     \
+										\
+		sl_core_lgrp_write64(lgrp, SS3_PORT_PML_##_csr_name, data);     \
+	} while (0)
+
+#define SL_CSR_WRITE_LGRP_LANE_NUM(_ldev, _lgrp, _lane_num, _csr_name, _data)           \
+	do {                                                                            \
+		typeof(_lgrp)     lgrp     = _lgrp;                                     \
+		typeof(_lane_num) lane_num = _lane_num;                                 \
+		typeof(_data)     data     = _data;                                     \
+											\
+		sl_core_lgrp_write64(lgrp, SS3_PORT_PML_##_csr_name(lane_num), data);   \
+	} while (0)
+
+/* FLUSH */
+
+#define SL_CSR_FLUSH_LINK(_ldev, _link, _csr_name)                      \
+	do {                                                            \
+		typeof(_link) link = _link;                             \
+									\
+		sl_core_flush64(link, SS3_PORT_PML_##_csr_name);        \
+	} while (0)
+
+#define SL_CSR_FLUSH_LINK_NUM(_ldev, _link, _csr_name)                          \
+	do {                                                                    \
+		typeof(_link) link = _link;                                     \
+										\
+		sl_core_flush64(link, SS3_PORT_PML_##_csr_name(link->num));     \
+	} while (0)
+
+#define SL_CSR_FLUSH_LLR(_ldev, _llr, _csr_name)                        \
+	do {                                                            \
+		typeof(_llr)  llr  = _llr;                              \
+									\
+		sl_core_llr_flush64(llr, SS3_PORT_PML_##_csr_name);     \
+	} while (0)
+
+#define SL_CSR_FLUSH_LLR_NUM(_ldev, _llr, _csr_name)                            \
+	do {                                                                    \
+		typeof(_llr)  llr  = _llr;                                      \
+										\
+		sl_core_llr_flush64(llr, SS3_PORT_PML_##_csr_name(llr->num));   \
+	} while (0)
+
+#define SL_CSR_FLUSH_MAC(_ldev, _mac, _csr_name)                        \
+	do {                                                            \
+		typeof(_mac)  mac  = _mac;                              \
+									\
+		sl_core_mac_flush64(mac, SS3_PORT_PML_##_csr_name);     \
+	} while (0)
+
+#define SL_CSR_FLUSH_MAC_NUM(_ldev, _mac, _csr_name)                            \
+	do {                                                                    \
+		typeof(_mac)  mac  = _mac;                                      \
+										\
+		sl_core_mac_flush64(mac, SS3_PORT_PML_##_csr_name(mac->num));   \
+	} while (0)
+
+#define SL_CSR_FLUSH_LGRP(_ldev, _lgrp, _csr_name)                      \
+	do {                                                            \
+		typeof(_lgrp) lgrp = _lgrp;                             \
+									\
+		sl_core_lgrp_flush64(lgrp, SS3_PORT_PML_##_csr_name);   \
+	} while (0)
+
+#define SL_CSR_FLUSH_LGRP_LANE_NUM(_ldev, _lgrp, _lane_num, _csr_name)          \
+	do {                                                                    \
+		typeof(_lgrp)     lgrp     = _lgrp;                             \
+		typeof(_lane_num) lane_num = _lane_num;                         \
+										\
+		sl_core_lgrp_flush64(lgrp, SS3_PORT_PML_##_csr_name(lane_num)); \
+	} while (0)
+
+#endif /* _SL_CSR_SS3_H_ */

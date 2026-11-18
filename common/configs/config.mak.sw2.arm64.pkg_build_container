@@ -1,0 +1,47 @@
+#
+# build configuration for package build for switch hardware
+#
+
+ARCH := arm64
+DISCRIMINATOR := aarch64-linux-gnu
+CROSS_COMPILE := aarch64-linux-gnu-
+
+WORKSPACE ?= /tmp
+
+SL_MOD_DIR = sshot
+
+INSTALL_DIR := $(DESTDIR)
+STAGING_DIR := $(WORKSPACE)/staging_dir
+KNL_REL     := 6.12.92-cip25-ls64-slingshot
+KDIR        := /lib/modules/$(KNL_REL)/build
+
+GIT_HASH := $(shell git rev-parse HEAD)
+KCPPFLAGS      += -DGIT_HASH=$(GIT_HASH)
+USR_BUILD_ARGS += -DGIT_HASH=$(GIT_HASH)
+
+KNL_BUILD_ARGS += V=1
+KNL_BUILD_ARGS += CROSS_COMPILE=$(CROSS_COMPILE)
+KNL_BUILD_ARGS += ARCH=$(ARCH)
+
+## build link module
+SL_NAME = sl
+PLATFORM_SWITCH = 1
+KNL_BUILD_ARGS += SL_BUILD_SWITCH=y
+KNL_BUILD_ARGS += SL_NAME=$(SL_NAME)
+KCPPFLAGS      += -DSL_SS2=1
+
+## build test module
+SL_TEST_NAME = sl-test
+SL_BUILD_TEST = 1
+KNL_BUILD_ARGS += SL_TEST=y
+KCPPFLAGS      += -DSL_TEST=1
+KNL_BUILD_ARGS += SL_TEST_NAME=$(SL_TEST_NAME)
+
+## build user bins
+SL_BUILD_USR = 1
+
+export SL_MOD_DIR
+export STAGING_DIR
+export DISCRIMINATOR
+export SL_NAME
+export SL_TEST_NAME

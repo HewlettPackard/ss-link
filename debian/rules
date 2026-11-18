@@ -8,21 +8,36 @@
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=-all
 
+# ── Derive ROS_VER from DEB_BUILD_PROFILES ──
+ifneq (,$(filter rosetta2,$(DEB_BUILD_PROFILES)))
+  ROS_VER := 2
+else ifneq (,$(filter rosetta3,$(DEB_BUILD_PROFILES)))
+  ROS_VER := 3
+else
+  $(error Set DEB_BUILD_PROFILES to rosetta2 or rosetta3)
+endif
+export ROS_VER
+
 # Avoid debhelper to introduce additional linker flags
 override_dh_auto_configure:
 	/bin/true
 
 override_dh_auto_clean:
 	@echo "XXX executing clean XXXXXXXXXXX DEB_TARGET_ARCH $(DEB_TARGET_ARCH)"
-	cp common/configs/config.mak.$(DEB_TARGET_ARCH).pkg_build_container config.mak
+	cp common/configs/config.mak.sw$(ROS_VER).$(DEB_TARGET_ARCH).pkg_build_container config.mak
 	make clean stage_uninstall
 
 override_dh_auto_build:
 	@echo "XXX executing build XXXXXXXXXXX DEB_TARGET_ARCH $(DEB_TARGET_ARCH)"
-	cp common/configs/config.mak.$(DEB_TARGET_ARCH).pkg_build_container config.mak
+	cp common/configs/config.mak.sw$(ROS_VER).$(DEB_TARGET_ARCH).pkg_build_container config.mak
 	make V=1 stage_install
 
 %:
 	@echo "XXX executing dh $@ XXXXXXXXXXX"
 	dh $@ --without autoreconf --parallel
 	@echo "XXX dh $@ done      XXXXXXXXXXX"
+
+## FIXME: need to do this for sw3   ????  Don't think we do, just did it by
+## parameterizing with ROS_VER.  Maybe this is for something else?
+##  REGARDLESS, Consider looking at the override for
+## dh_shlibdeps in unified_rosetta_drivers/debian_rules, however.

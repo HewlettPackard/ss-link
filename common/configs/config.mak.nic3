@@ -7,10 +7,8 @@ DISCRIMINATOR := $(ARCH)-linux-gnu
 
 SL_MOD_DIR = extra/sshot
 
-KDIR        ?= /lib/modules/$(KNL_REL)/build
+KDIR        ?= /lib/modules/$(shell uname -r)/build
 STAGING_DIR ?= $(PWD)/staging_dir
-KNL_MOD_DIR := $(STAGING_DIR)/lib/modules/$(KNL_REL)
-INSTALL_DIR := $(DESTDIR)
 
 GIT_HASH := $(shell git rev-parse HEAD)
 KCPPFLAGS      += -DGIT_HASH=$(GIT_HASH)
@@ -21,6 +19,7 @@ SL_NAME = cxi-sl
 PLATFORM_NIC = 1
 KNL_BUILD_ARGS += SL_BUILD_NIC=y
 KNL_BUILD_ARGS += SL_NAME=$(SL_NAME)
+KCPPFLAGS      += -DSL_SS3=1
 
 export SL_MOD_DIR
 export STAGING_DIR

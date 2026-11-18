@@ -7,6 +7,7 @@
 #include <linux/delay.h>
 #include <linux/workqueue.h>
 
+#include "sl_platform.h"
 #include "sl_csr.h"
 #include "sl_core_str.h"
 #include "sl_core_lgrp.h"
@@ -46,12 +47,8 @@ void sl_core_hw_llr_link_init(struct sl_core_link *core_link)
 	sl_core_log_dbg(core_link, LOG_NAME, "link init (port = %u)", port);
 
 	SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_LLR_SUBPORT, &data64);
-	if (SL_PLATFORM_IS_SS2(core_ldev))
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
-			      SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_DISCARD);
-	else if (SL_PLATFORM_IS_SS3(core_ldev))
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
-			      SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_DISCARD);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
+		      SL_LINK_DOWN_BEHAVIOR_DISCARD);
 	SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_LLR_SUBPORT, data64);
 
 	SL_CSR_FLUSH_LINK_NUM(core_ldev, core_link, CFG_LLR_SUBPORT);
@@ -128,38 +125,36 @@ static void sl_core_hw_llr_ordered_sets_start(struct sl_core_llr *core_llr)
 	if (SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev))
 		return;
 
-// FIXME: add calls to specific objects (link, mac) to do these settings
-	if ((core_link->pcs.settings.pcs_mode == SL_CORE_HW_PCS_MODE_DJ_800G ||
-	     core_link->pcs.settings.pcs_mode == SL_CORE_HW_PCS_MODE_DJ_400G ||
-	     core_link->pcs.settings.pcs_mode == SL_CORE_HW_PCS_MODE_DJ_200G) && SL_PLATFORM_IS_SS3(core_ldev)) {
-		sl_core_log_dbg(core_llr, LOG_NAME, "SS3 ordered sets start");
-		SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, &data64);
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 0);
-		SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, data64);
-		SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT, &data64);
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_SUBPORT_ENABLE_CTL_OS, 0);
-		SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT, data64);
+#ifdef SL_SS3
+	SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 0);
+	SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, data64);
 
-		SL_CSR_FLUSH_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT);
+	SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_SUBPORT_ENABLE_CTL_OS, 0);
+	SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT, data64);
 
-		sl_core_mac_read64(core_mac, SS3_PORT_PML_CFG_RX_MAC_SUBPORT(core_mac->num), &data64);
-		data64 = SS3_PORT_PML_CFG_RX_MAC_SUBPORT_ENABLE_CTL_OS_UPDATE(data64, 1);
-		sl_core_mac_write64(core_mac, SS3_PORT_PML_CFG_RX_MAC_SUBPORT(core_mac->num), data64);
-		sl_core_mac_read64(core_mac, SS3_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num), &data64);
-		data64 = SS3_PORT_PML_CFG_TX_MAC_SUBPORT_ENABLE_CTL_OS_UPDATE(data64, 1);
-		sl_core_mac_write64(core_mac, SS3_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num), data64);
+	SL_CSR_READ_MAC_NUM(core_ldev, core_mac, CFG_RX_MAC_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_MAC_SUBPORT_ENABLE_CTL_OS, 1);
+	SL_CSR_WRITE_MAC_NUM(core_ldev, core_mac, CFG_RX_MAC_SUBPORT, data64);
 
-		sl_core_mac_flush64(core_mac, SS3_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num));
-	} else {
-		SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, &data64);
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 1);
-		SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, data64);
-		SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT, &data64);
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_SUBPORT_ENABLE_CTL_OS, 1);
-		SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT, data64);
+	SL_CSR_READ_MAC_NUM(core_ldev, core_mac, CFG_TX_MAC_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_MAC_SUBPORT_ENABLE_CTL_OS, 1);
+	SL_CSR_WRITE_MAC_NUM(core_ldev, core_mac, CFG_TX_MAC_SUBPORT, data64);
 
-		SL_CSR_FLUSH_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT);
-	}
+	SL_CSR_FLUSH_MAC_NUM(core_ldev, core_mac, CFG_TX_MAC_SUBPORT);
+#endif /* SL_SS3 */
+
+#ifdef SL_SS2
+	SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 1);
+	SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, data64);
+	SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_SUBPORT_ENABLE_CTL_OS, 1);
+	SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT, data64);
+
+	SL_CSR_FLUSH_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT);
+#endif /* SL_SS2 */
 }
 
 static void sl_core_hw_llr_ordered_sets_stop(struct sl_core_llr *core_llr)
@@ -182,18 +177,17 @@ static void sl_core_hw_llr_ordered_sets_stop(struct sl_core_llr *core_llr)
 	if (SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev))
 		return;
 
-// FIXME: add calls to specific objects (link, mac) to do these settings
-	if (SL_PLATFORM_IS_SS3(core_ldev)) {
-		sl_core_log_dbg(core_llr, LOG_NAME, "SS3 ordered sets stop");
-		sl_core_mac_read64(core_mac, SS3_PORT_PML_CFG_RX_MAC_SUBPORT(core_mac->num), &data64);
-		data64 = SS3_PORT_PML_CFG_RX_MAC_SUBPORT_ENABLE_CTL_OS_UPDATE(data64, 0);
-		sl_core_mac_write64(core_mac, SS3_PORT_PML_CFG_RX_MAC_SUBPORT(core_mac->num), data64);
-		sl_core_mac_read64(core_mac, SS3_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num), &data64);
-		data64 = SS3_PORT_PML_CFG_TX_MAC_SUBPORT_ENABLE_CTL_OS_UPDATE(data64, 0);
-		sl_core_mac_write64(core_mac, SS3_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num), data64);
+#ifdef SL_SS3
+	sl_core_log_dbg(core_llr, LOG_NAME, "SS3 ordered sets stop");
 
-		sl_core_mac_flush64(core_mac, SS3_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num));
-	}
+	SL_CSR_READ_MAC_NUM(core_ldev, core_mac, CFG_RX_MAC_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_MAC_SUBPORT_ENABLE_CTL_OS, 0);
+	SL_CSR_WRITE_MAC_NUM(core_ldev, core_mac, CFG_RX_MAC_SUBPORT, data64);
+
+	SL_CSR_READ_MAC_NUM(core_ldev, core_mac, CFG_TX_MAC_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_MAC_SUBPORT_ENABLE_CTL_OS, 0);
+	SL_CSR_WRITE_MAC_NUM(core_ldev, core_mac, CFG_TX_MAC_SUBPORT, data64);
+#endif /*SL_SS3 */
 
 	SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, &data64);
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_SUBPORT_ENABLE_CTL_OS, 0);
@@ -290,12 +284,8 @@ static void sl_core_hw_llr_down_behavior_discard_set(struct sl_core_llr *core_ll
 	sl_core_log_dbg(core_llr, LOG_NAME, "down behavior discard set (port = %d)", port);
 
 	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, &data64);
-	if (SL_PLATFORM_IS_SS2(core_ldev))
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
-			      SS2_PORT_PML_LINK_DN_BEHAVIOR_T_LD_DISCARD);
-	else if (SL_PLATFORM_IS_SS3(core_ldev))
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
-			      SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_DISCARD);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LINK_DOWN_BEHAVIOR,
+		      SL_LINK_DOWN_BEHAVIOR_DISCARD);
 	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, data64);
 
 	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT);

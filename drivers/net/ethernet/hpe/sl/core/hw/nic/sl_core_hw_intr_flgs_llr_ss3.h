@@ -28,7 +28,7 @@ SL_CORE_HW_INTR_FLGS_LLR_INIT_COMPLETE_SS3(0);
 		sl_core_hw_intr_flgs_llr_##_which##_ss3_0.qw, \
 	}
 
-static u64 *sl_core_hw_intr_flgs_llr_ss3[SL_CORE_HW_INTR_LLR_COUNT][SL_ASIC_MAX_LINKS] = {
+static u64 *sl_core_hw_intr_flgs_llr[SL_CORE_HW_INTR_LLR_COUNT][SL_ASIC_MAX_LINKS] = {
 	SL_CORE_HW_INTR_FLGS_LLR_ITEM_SS3(SL_CORE_HW_INTR_LLR_SETUP_UNEXP_LOOP_TIME, setup_unexp_loop_time),
 	SL_CORE_HW_INTR_FLGS_LLR_ITEM_SS3(SL_CORE_HW_INTR_LLR_SETUP_LOOP_TIME,       setup_loop_time),
 	SL_CORE_HW_INTR_FLGS_LLR_ITEM_SS3(SL_CORE_HW_INTR_LLR_START_INIT_COMPLETE,   start_init_complete),

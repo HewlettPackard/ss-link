@@ -4,7 +4,11 @@
 #ifndef _SL_ASIC_H_
 #define _SL_ASIC_H_
 
-/* SS2 */
+#if defined(SL_SS2) + defined(SL_SS3) != 1
+#error "Must have SL_SS2 exclusive or SL_SS3 defined!"
+#endif
+
+#ifdef SL_SS2
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-const-variable"
 #include "rosetta2_user_defs.h"
@@ -13,7 +17,11 @@
 #include "r2_csr_memorg.h"
 #include "r2_counters_def.h"
 
-/* SS3 */
+#define SS2_PORT_PML_CFG_PORT_GROUP \
+	(SS2_PORT_PML_BASE(port) + SS2_PORT_PML_CFG_PORT_GROUP_OFFSET)
+#endif /* SL_SS2 */
+
+#ifdef SL_SS3
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-const-variable"
 #include "rosetta3_user_defs.h"
@@ -22,10 +30,9 @@
 #include "r3_csr_memorg.h"
 #include "r3_counters_def.h"
 
-#define SS2_PORT_PML_CFG_PORT_GROUP \
-	(SS2_PORT_PML_BASE(port) + SS2_PORT_PML_CFG_PORT_GROUP_OFFSET)
 #define SS3_PORT_PML_CFG_PORT_GROUP \
 	(SS3_PORT_PML_BASE(port) + SS3_PORT_PML_CFG_PORT_GROUP_OFFSET)
+#endif /* SL_SS3 */
 
 #define SL_MAX_SERDES_LANES 8
 

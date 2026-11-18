@@ -57,7 +57,7 @@ SL_CORE_HW_INTR_FLGS_LANE_DEGRADE_SS3(0);
 		sl_core_hw_intr_flgs_##_which##_ss3_0.qw, \
 	}
 
-static u64 *sl_core_hw_intr_flgs_ss3[SL_CORE_HW_INTR_COUNT][SL_ASIC_MAX_LINKS] = {
+static u64 *sl_core_hw_intr_flgs[SL_CORE_HW_INTR_COUNT][SL_ASIC_MAX_LINKS] = {
 	SL_CORE_HW_INTR_FLGS_ITEM_SS3(SL_CORE_HW_INTR_LINK_UP,                 link_up),
 	SL_CORE_HW_INTR_FLGS_ITEM_SS3(SL_CORE_HW_INTR_LINK_HIGH_SER,           link_high_ser),
 	SL_CORE_HW_INTR_FLGS_ITEM_SS3(SL_CORE_HW_INTR_LINK_LLR_MAX_STARVATION, link_llr_max_starvation),

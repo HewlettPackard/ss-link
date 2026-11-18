@@ -1,10 +1,10 @@
 #
-# build configuration for package build for switch hardware
+# build configuration for cross compiling from arm to amd64 for switch hardware
 #
 
-ARCH := arm64
-DISCRIMINATOR := aarch64-linux-gnu
-CROSS_COMPILE := aarch64-linux-gnu-
+ARCH := x86_64
+CROSS_COMPILE := $(ARCH)-linux-gnu-
+DISCRIMINATOR := $(ARCH)-linux-gnu
 
 WORKSPACE ?= /tmp
 
@@ -12,8 +12,10 @@ SL_MOD_DIR = sshot
 
 INSTALL_DIR := $(DESTDIR)
 STAGING_DIR := $(WORKSPACE)/staging_dir
-KNL_REL     := 6.12.92-cip25-ls64-slingshot
-KDIR        := /lib/modules/$(KNL_REL)/build
+KDIR        := $(WORKSPACE)/hpc-hms_ec-linux-lsdk
+KNL_REL     := 6.12.92-cip25-amd64-slingshot
+KNL_MOD_DIR := $(STAGING_DIR)/lib/modules/$(KNL_REL)
+KNL_SYM_DIR := $(KNL_MOD_DIR)
 
 GIT_HASH := $(shell git rev-parse HEAD)
 KCPPFLAGS      += -DGIT_HASH=$(GIT_HASH)
@@ -26,8 +28,9 @@ KNL_BUILD_ARGS += ARCH=$(ARCH)
 ## build link module
 SL_NAME = sl
 PLATFORM_SWITCH = 1
-KNL_BUILD_ARGS += SL_BUILD_SWITCH=y
+KNL_BUILD_ARGS += SL_BUILD_SWITCH_EMU=y
 KNL_BUILD_ARGS += SL_NAME=$(SL_NAME)
+KCPPFLAGS      += -DSL_SS2=1
 
 ## build test module
 SL_TEST_NAME = sl-test
@@ -35,9 +38,6 @@ SL_BUILD_TEST = 1
 KNL_BUILD_ARGS += SL_TEST=y
 KCPPFLAGS      += -DSL_TEST=1
 KNL_BUILD_ARGS += SL_TEST_NAME=$(SL_TEST_NAME)
-
-## build user bins
-SL_BUILD_USR = 1
 
 export SL_MOD_DIR
 export STAGING_DIR

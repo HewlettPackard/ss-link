@@ -4,20 +4,22 @@
 #ifndef _SL_ASIC_H_
 #define _SL_ASIC_H_
 
-#include "sl_asic_csrs.h"
+#if defined(SL_SS2) + defined(SL_SS3) != 1
+#error "Must have SL_SS2 exclusive or SL_SS3 defined!"
+#endif
 
-/* SS2 */
+#ifdef SL_SS2
 #include "cassini_user_defs.h"
 #include "cassini_csr_defaults.h"
 #include "cassini_cntr_defs.h"
+#endif /* SL_SS2 */
 
-/* SS3 */
+#ifdef SL_SS3
 #include "cassini3_user_defs.h"
 #include "cassini3_csr_defaults.h"
+#endif /* SL_SS3 */
 
-#define SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_DISCARD     0
-#define SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_BLOCK       1
-#define SS3_PORT_PML_LINK_DN_BEHAVIOR_T_LLR_BEST_EFFORT 2
+#include "sl_asic_csrs.h"
 
 #define PLATFORM_ASIC   C_PLATFORM_ASIC
 #define PLATFORM_NETSIM C_PLATFORM_NETSIM

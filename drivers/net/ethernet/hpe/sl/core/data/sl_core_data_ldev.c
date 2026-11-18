@@ -67,11 +67,7 @@ int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 
 		port = 0;
 		sl_core_log_dbg(core_ldev, LOG_NAME, "is no pcs (port = %u)", port);
-		if (SL_PLATFORM_IS_SS2(core_ldev))
-			core_ldev->is_no_pcs = (ops->read64(accessors->pci, SL_CSR_SS2(CFG_PCS)) == -1);
-		else if (SL_PLATFORM_IS_SS3(core_ldev))
-			core_ldev->is_no_pcs = (ops->read64(accessors->pci, SL_CSR_SS3(CFG_PCS)) == -1);
-
+		core_ldev->is_no_pcs = (ops->read64(accessors->pci, SL_CSR_PREFIX(CFG_PCS)) == -1);
 		sl_core_ldev_serdes_is_ready_set(core_ldev, true);
 	}
 

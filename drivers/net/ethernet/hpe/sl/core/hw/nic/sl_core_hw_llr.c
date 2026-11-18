@@ -30,37 +30,39 @@ void sl_core_hw_llr_config_timeouts(struct sl_core_llr *core_llr)
 
 	is_pml_rec_enabled = sl_core_link_config_is_enable_pml_recovery_set(core_link);
 
-	if (SL_PLATFORM_IS_SS2(core_ldev)) {
-		sl_core_llr_read64(core_llr, SS2_PORT_PML_CFG_LLR_TIMEOUTS(core_llr->num), &data64);
-		if (is_pml_rec_enabled) {
-			data64 = SS2_PORT_PML_CFG_LLR_TIMEOUTS_PCS_LINK_DN_TIMER_MAX_UPDATE(data64,
-				      (core_link->config.pml_rec_timeout_ms + 8) * 1000000);
-			data64 = SS2_PORT_PML_CFG_LLR_TIMEOUTS_DATA_AGE_TIMER_MAX_UPDATE(data64,
-				      (core_link->config.pml_rec_timeout_ms + 8) * 1000000);
-		} else {
-			data64 = SS2_PORT_PML_CFG_LLR_TIMEOUTS_PCS_LINK_DN_TIMER_MAX_UPDATE(data64, 0x389ACA00);
-			data64 = SS2_PORT_PML_CFG_LLR_TIMEOUTS_DATA_AGE_TIMER_MAX_UPDATE(data64, 0xEE6B2800);
-		}
-		sl_core_llr_write64(core_llr, SS2_PORT_PML_CFG_LLR_TIMEOUTS(core_llr->num), data64);
-		sl_core_llr_flush64(core_llr, SS2_PORT_PML_CFG_LLR_TIMEOUTS(core_llr->num));
-	} else if (SL_PLATFORM_IS_SS3(core_ldev)) {
-		if (is_pml_rec_enabled) {
-			sl_core_llr_read64(core_llr, SS3_PORT_PML_CFG_LLR_TIMEOUTS_0(core_llr->num), &data64);
-			data64 = SS3_PORT_PML_CFG_LLR_TIMEOUTS_0_PCS_LINK_DN_TIMER_MAX_UPDATE(data64,
-				      (core_link->config.pml_rec_timeout_ms + 8) * 1000000);
-			sl_core_llr_write64(core_llr, SS3_PORT_PML_CFG_LLR_TIMEOUTS_0(core_llr->num), data64);
-			sl_core_llr_read64(core_llr, SS3_PORT_PML_CFG_LLR_TIMEOUTS_1(core_llr->num), &data64);
-			data64 = SS3_PORT_PML_CFG_LLR_TIMEOUTS_1_DATA_AGE_TIMER_MAX_UPDATE(data64,
-				      (core_link->config.pml_rec_timeout_ms + 8) * 1000000);
-			sl_core_llr_write64(core_llr, SS3_PORT_PML_CFG_LLR_TIMEOUTS_1(core_llr->num), data64);
-		} else {
-			sl_core_llr_read64(core_llr, SS3_PORT_PML_CFG_LLR_TIMEOUTS_0(core_llr->num), &data64);
-			data64 = SS3_PORT_PML_CFG_LLR_TIMEOUTS_0_PCS_LINK_DN_TIMER_MAX_UPDATE(data64, 0x389ACA00);
-			sl_core_llr_write64(core_llr, SS3_PORT_PML_CFG_LLR_TIMEOUTS_0(core_llr->num), data64);
-			sl_core_llr_read64(core_llr, SS3_PORT_PML_CFG_LLR_TIMEOUTS_1(core_llr->num), &data64);
-			data64 = SS3_PORT_PML_CFG_LLR_TIMEOUTS_1_DATA_AGE_TIMER_MAX_UPDATE(data64, 0xEE6B2800);
-			sl_core_llr_write64(core_llr, SS3_PORT_PML_CFG_LLR_TIMEOUTS_1(core_llr->num), data64);
-		}
-		sl_core_llr_flush64(core_llr, SS3_PORT_PML_CFG_LLR_TIMEOUTS_0(core_llr->num));
+#ifdef SL_SS2
+	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS, &data64);
+	if (is_pml_rec_enabled) {
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_DATA_AGE_TIMER_MAX,
+			      (core_link->config.pml_rec_timeout_ms + 8) * 1000000);
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_PCS_LINK_DN_TIMER_MAX,
+			      (core_link->config.pml_rec_timeout_ms + 8) * 1000000);
+	} else {
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_DATA_AGE_TIMER_MAX, 0x389ACA00);
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_PCS_LINK_DN_TIMER_MAX, 0xEE6B2800);
 	}
+	SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS, data64);
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS);
+#endif /* SL_SS2 */
+
+#ifdef SL_SS3
+	if (is_pml_rec_enabled) {
+		SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_0, &data64);
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_0_PCS_LINK_DN_TIMER_MAX,
+			      (core_link->config.pml_rec_timeout_ms + 8) * 1000000);
+		SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_0, data64);
+		SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_1, &data64);
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_1_DATA_AGE_TIMER_MAX,
+			      (core_link->config.pml_rec_timeout_ms + 8) * 1000000);
+		SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_1, data64);
+	} else {
+		SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_0, &data64);
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_0_PCS_LINK_DN_TIMER_MAX, 0x389ACA00);
+		SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_0, data64);
+		SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_1, &data64);
+		SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_TIMEOUTS_1_DATA_AGE_TIMER_MAX, 0xEE6B2800);
+		SL_CSR_WRITE_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_1, data64);
+	}
+	SL_CSR_FLUSH_LLR_NUM(core_ldev, core_llr, CFG_LLR_TIMEOUTS_0);
+#endif /* SL_SS3 */
 }

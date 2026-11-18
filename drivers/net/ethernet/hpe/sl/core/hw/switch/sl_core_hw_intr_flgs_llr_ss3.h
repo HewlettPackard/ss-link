@@ -1,13 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2025-2026 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_CORE_HW_INTR_FLGS_LLR_SS3_H_
 #define _SL_CORE_HW_INTR_FLGS_LLR_SS3_H_
-
-#include <linux/types.h>
-
-#include "sl_asic.h"
-#include "sl_csr.h"
 
 #define SL_CORE_HW_INTR_FLGS_LLR_SETUP_UNEXP_LOOP_TIME_SS3(_llr_num)                                                 \
 	static u64 sl_core_hw_intr_flgs_llr_setup_unexp_loop_time_ss3_##_llr_num[SL_CORE_HW_INTR_LLR_FLGS_COUNT] = { \
@@ -53,7 +48,7 @@ SL_CORE_HW_INTR_FLGS_LLR_START_INIT_COMPLETE_SS3(3);
 		sl_core_hw_intr_flgs_llr_##_which##_ss3_3, \
 	}
 
-static u64 *sl_core_hw_intr_flgs_llr_ss3[SL_CORE_HW_INTR_LLR_COUNT][SL_ASIC_MAX_LINKS] = {
+static u64 *sl_core_hw_intr_flgs_llr[SL_CORE_HW_INTR_LLR_COUNT][SL_ASIC_MAX_LINKS] = {
 	SL_CORE_HW_INTR_FLGS_LLR_ITEM_SS3(SL_CORE_HW_INTR_LLR_SETUP_UNEXP_LOOP_TIME, setup_unexp_loop_time),
 	SL_CORE_HW_INTR_FLGS_LLR_ITEM_SS3(SL_CORE_HW_INTR_LLR_SETUP_LOOP_TIME,       setup_loop_time),
 	SL_CORE_HW_INTR_FLGS_LLR_ITEM_SS3(SL_CORE_HW_INTR_LLR_START_INIT_COMPLETE,   start_init_complete),

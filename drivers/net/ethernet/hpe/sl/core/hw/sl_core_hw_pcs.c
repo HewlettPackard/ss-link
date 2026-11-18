@@ -4,6 +4,7 @@
 #include <linux/types.h>
 #include <linux/delay.h>
 
+#include "sl_asic.h"
 #include "sl_csr.h"
 #include "sl_core_ldev.h"
 #include "sl_core_lgrp.h"
@@ -53,11 +54,11 @@ void sl_core_hw_pcs_config(struct sl_core_link *core_link)
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_SUBPORT_ENABLE_RX_SM, 1);
 	SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, data64);
 
-	if (SL_PLATFORM_IS_SS3(core_ldev)) {
-		sl_core_mac_read64(core_mac, SS3_PORT_PML_CFG_RX_MAC_SUBPORT(core_mac->num), &data64);
-		data64 = SS3_PORT_PML_CFG_RX_MAC_SUBPORT_ENABLE_CTL_OS_UPDATE(data64, 0);
-		sl_core_mac_write64(core_mac, SS3_PORT_PML_CFG_RX_MAC_SUBPORT(core_mac->num), data64);
-	}
+#ifdef SL_SS3
+	SL_CSR_READ_MAC_NUM(core_ldev, core_mac, CFG_RX_MAC_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_MAC_SUBPORT_ENABLE_CTL_OS, 0);
+	SL_CSR_WRITE_MAC_NUM(core_ldev, core_mac, CFG_RX_MAC_SUBPORT, data64);
+#endif /* SL_SS3 */
 
 	SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT, &data64);
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_SUBPORT_GEARBOX_CREDITS,
@@ -65,11 +66,11 @@ void sl_core_hw_pcs_config(struct sl_core_link *core_link)
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_SUBPORT_ENABLE_CTL_OS, 0);
 	SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_TX_PCS_SUBPORT, data64);
 
-	if (SL_PLATFORM_IS_SS3(core_ldev)) {
-		sl_core_mac_read64(core_mac, SS3_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num), &data64);
-		data64 = SS3_PORT_PML_CFG_TX_MAC_SUBPORT_ENABLE_CTL_OS_UPDATE(data64, 0);
-		sl_core_mac_write64(core_mac, SS3_PORT_PML_CFG_TX_MAC_SUBPORT(core_mac->num), data64);
-	}
+#ifdef SL_SS3
+	SL_CSR_READ_MAC_NUM(core_ldev, core_mac, CFG_TX_MAC_SUBPORT, &data64);
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_MAC_SUBPORT_ENABLE_CTL_OS, 0);
+	SL_CSR_WRITE_MAC_NUM(core_ldev, core_mac, CFG_TX_MAC_SUBPORT, data64);
+#endif /* SL_SS3 */
 
 	SL_CSR_READ_LINK(core_ldev,  core_link, CFG_TX_PCS, &data64);
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_CDC_READY_LEVEL, core_link->pcs.settings.tx_cdc_ready_level);

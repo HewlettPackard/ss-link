@@ -1,13 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2023-2026 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_CORE_HW_INTR_FLGS_SS2_H_
 #define _SL_CORE_HW_INTR_FLGS_SS2_H_
-
-#include <linux/types.h>
-
-#include "sl_asic.h"
-#include "sl_csr.h"
 
 #define SL_CORE_HW_INTR_FLGS_LINK_UP_SS2(_link_num)                                             \
 	static u64 sl_core_hw_intr_flgs_link_up_ss2_##_link_num[SL_CORE_HW_INTR_FLGS_COUNT] = { \
@@ -107,7 +102,7 @@ SL_CORE_HW_INTR_FLGS_LANE_DEGRADE_SS2(0);
 		sl_core_hw_intr_flgs_##_which##_ss2_0,  \
 	}
 
-static u64 *sl_core_hw_intr_flgs_ss2[SL_CORE_HW_INTR_COUNT][SL_ASIC_MAX_LINKS] = {
+static u64 *sl_core_hw_intr_flgs[SL_CORE_HW_INTR_COUNT][SL_ASIC_MAX_LINKS] = {
 	SL_CORE_HW_INTR_FLGS_ITEM_SS2(SL_CORE_HW_INTR_LINK_UP,                 link_up),
 	SL_CORE_HW_INTR_FLGS_ITEM_SS2(SL_CORE_HW_INTR_LINK_HIGH_SER,           link_high_ser),
 	SL_CORE_HW_INTR_FLGS_ITEM_SS2(SL_CORE_HW_INTR_LINK_LLR_MAX_STARVATION, link_llr_max_starvation),
