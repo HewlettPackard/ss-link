@@ -15,7 +15,12 @@
 void sl_core_hw_an_config_timers(struct sl_core_link *core_link)
 {
 	u32                                       port;
+#ifdef SL_SS2
 	union ss2_port_pml_cfg_pcs_autoneg_timers autoneg_timers;
+#endif /* SL_SS2 */
+#ifdef SL_SS3
+	union ss3_port_pml_cfg_pcs_autoneg_timers autoneg_timers;
+#endif /* SL_SS3 */
 
 	port = core_link->core_lgrp->num;
 	autoneg_timers.link_fail_inhibit_timer_max = 0x3FFFFFFFF;

@@ -12,18 +12,20 @@
 #include "cassini_user_defs.h"
 #include "cassini_csr_defaults.h"
 #include "cassini_cntr_defs.h"
+#define PLATFORM_ASIC   C_PLATFORM_ASIC
+#define PLATFORM_NETSIM C_PLATFORM_NETSIM
+#define PLATFORM_Z1     C_PLATFORM_Z1
 #endif /* SL_SS2 */
 
 #ifdef SL_SS3
 #include "cassini3_user_defs.h"
 #include "cassini3_csr_defaults.h"
+#define PLATFORM_ASIC   C3_PLATFORM_ASIC
+#define PLATFORM_NETSIM C3_PLATFORM_NETSIM
+#define PLATFORM_Z1     C3_PLATFORM_Z1
 #endif /* SL_SS3 */
 
 #include "sl_asic_csrs.h"
-
-#define PLATFORM_ASIC   C_PLATFORM_ASIC
-#define PLATFORM_NETSIM C_PLATFORM_NETSIM
-#define PLATFORM_Z1     C_PLATFORM_Z1
 
 #define SL_MAX_SERDES_LANES 4
 
