@@ -22,9 +22,7 @@ static ssize_t state_show(struct kobject *kobj, struct kobj_attribute *kattr, ch
 
 	core_link = container_of(kobj, struct sl_core_link, degrade_kobj);
 
-	rtn = sl_core_data_link_state_get(core_link, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_data_link_state_get(core_link, &link_state);
 
 	if (link_state != SL_CORE_LINK_STATE_UP)
 		return sysfs_emit(buf, SL_SYSFS_STR_NO_LINK "\n");
@@ -48,9 +46,7 @@ static ssize_t is_rx_degraded_show(struct kobject *kobj, struct kobj_attribute *
 
 	core_link = container_of(kobj, struct sl_core_link, degrade_kobj);
 
-	rtn = sl_core_data_link_state_get(core_link, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_data_link_state_get(core_link, &link_state);
 
 	if (link_state != SL_CORE_LINK_STATE_UP)
 		return sysfs_emit(buf, SL_SYSFS_STR_NO_LINK "\n");
@@ -75,9 +71,7 @@ static ssize_t rx_degrade_map_show(struct kobject *kobj, struct kobj_attribute *
 
 	core_link = container_of(kobj, struct sl_core_link, degrade_kobj);
 
-	rtn = sl_core_data_link_state_get(core_link, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_data_link_state_get(core_link, &link_state);
 
 	if (link_state != SL_CORE_LINK_STATE_UP)
 		return sysfs_emit(buf, "--\n");
@@ -111,9 +105,7 @@ static ssize_t rx_link_speed_gbps_show(struct kobject *kobj, struct kobj_attribu
 
 	core_link = container_of(kobj, struct sl_core_link, degrade_kobj);
 
-	rtn = sl_core_data_link_state_get(core_link, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_data_link_state_get(core_link, &link_state);
 
 	if (link_state != SL_CORE_LINK_STATE_UP)
 		return sysfs_emit(buf, "--\n");
@@ -146,9 +138,7 @@ static ssize_t is_tx_degraded_show(struct kobject *kobj, struct kobj_attribute *
 
 	core_link = container_of(kobj, struct sl_core_link, degrade_kobj);
 
-	rtn = sl_core_data_link_state_get(core_link, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_data_link_state_get(core_link, &link_state);
 
 	if (link_state != SL_CORE_LINK_STATE_UP)
 		return sysfs_emit(buf, SL_SYSFS_STR_NO_LINK "\n");
@@ -173,9 +163,7 @@ static ssize_t tx_degrade_map_show(struct kobject *kobj, struct kobj_attribute *
 
 	core_link = container_of(kobj, struct sl_core_link, degrade_kobj);
 
-	rtn = sl_core_data_link_state_get(core_link, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_data_link_state_get(core_link, &link_state);
 
 	if (link_state != SL_CORE_LINK_STATE_UP)
 		return sysfs_emit(buf, "--\n");
@@ -209,9 +197,7 @@ static ssize_t tx_link_speed_gbps_show(struct kobject *kobj, struct kobj_attribu
 
 	core_link = container_of(kobj, struct sl_core_link, degrade_kobj);
 
-	rtn = sl_core_data_link_state_get(core_link, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_data_link_state_get(core_link, &link_state);
 
 	if (link_state != SL_CORE_LINK_STATE_UP)
 		return sysfs_emit(buf, "--\n");
@@ -246,9 +232,7 @@ static ssize_t is_recoverable_show(struct kobject *kobj, struct kobj_attribute *
 
 	core_link = container_of(kobj, struct sl_core_link, degrade_kobj);
 
-	rtn = sl_core_data_link_state_get(core_link, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_data_link_state_get(core_link, &link_state);
 
 	if (link_state != SL_CORE_LINK_STATE_UP)
 		return sysfs_emit(buf, SL_SYSFS_STR_NO_LINK "\n");

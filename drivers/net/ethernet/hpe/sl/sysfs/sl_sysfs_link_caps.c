@@ -26,7 +26,6 @@ static ssize_t tech_map_show(struct kobject *kobj, struct kobj_attribute *kattr,
 	char                 output[80];
 	u32                  tech_map;
 	u32                  link_state;
-	int		     rtn;
 
 	ctrl_link = container_of(kobj, struct sl_ctrl_link, caps_kobj);
 
@@ -42,10 +41,8 @@ static ssize_t tech_map_show(struct kobject *kobj, struct kobj_attribute *kattr,
 	sl_log_dbg(core_link, LOG_BLOCK, LOG_NAME,
 		   "tech map show (link = 0x%p, map = 0x%X)", core_link, tech_map);
 
-	rtn = sl_core_link_state_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num,
-				     ctrl_link->ctrl_lgrp->num, ctrl_link->num, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_link_state_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num,
+			       ctrl_link->ctrl_lgrp->num, ctrl_link->num, &link_state);
 
 	if ((tech_map == 0) ||
 		((link_state != SL_CORE_LINK_STATE_UP) &&
@@ -93,7 +90,6 @@ static ssize_t pause_map_show(struct kobject *kobj, struct kobj_attribute *kattr
 	char                 output[20];
 	u32                  pause_map;
 	u32                  link_state;
-	int		     rtn;
 
 	ctrl_link = container_of(kobj, struct sl_ctrl_link, caps_kobj);
 
@@ -109,10 +105,8 @@ static ssize_t pause_map_show(struct kobject *kobj, struct kobj_attribute *kattr
 	sl_log_dbg(core_link, LOG_BLOCK, LOG_NAME,
 		   "pause map show (link = 0x%p, map = 0x%X)", core_link, pause_map);
 
-	rtn = sl_core_link_state_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num,
-				     ctrl_link->ctrl_lgrp->num, ctrl_link->num, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_link_state_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num,
+			       ctrl_link->ctrl_lgrp->num, ctrl_link->num, &link_state);
 
 	if ((pause_map == 0) ||
 		((link_state != SL_CORE_LINK_STATE_UP) &&
@@ -145,7 +139,6 @@ static ssize_t fec_map_show(struct kobject *kobj, struct kobj_attribute *kattr, 
 	char                 output[20];
 	u32                  fec_map;
 	u32                  link_state;
-	int		     rtn;
 
 	ctrl_link = container_of(kobj, struct sl_ctrl_link, caps_kobj);
 
@@ -161,10 +154,8 @@ static ssize_t fec_map_show(struct kobject *kobj, struct kobj_attribute *kattr, 
 	sl_log_dbg(core_link, LOG_BLOCK, LOG_NAME,
 		   "fec map show (link = 0x%p, map = 0x%X)", core_link, fec_map);
 
-	rtn = sl_core_link_state_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num,
-				     ctrl_link->ctrl_lgrp->num, ctrl_link->num, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_link_state_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num,
+			       ctrl_link->ctrl_lgrp->num, ctrl_link->num, &link_state);
 
 	if ((fec_map == 0) ||
 		((link_state != SL_CORE_LINK_STATE_UP) &&
@@ -197,7 +188,6 @@ static ssize_t hpe_map_show(struct kobject *kobj, struct kobj_attribute *kattr, 
 	char                 output[80];
 	u32                  hpe_map;
 	u32                  link_state;
-	int		     rtn;
 
 	ctrl_link = container_of(kobj, struct sl_ctrl_link, caps_kobj);
 
@@ -213,10 +203,8 @@ static ssize_t hpe_map_show(struct kobject *kobj, struct kobj_attribute *kattr, 
 	sl_log_dbg(core_link, LOG_BLOCK, LOG_NAME,
 		   "hpe map show (link = 0x%p, map = 0x%X)", core_link, hpe_map);
 
-	rtn = sl_core_link_state_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num,
-				     ctrl_link->ctrl_lgrp->num, ctrl_link->num, &link_state);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	sl_core_link_state_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num,
+			       ctrl_link->ctrl_lgrp->num, ctrl_link->num, &link_state);
 
 	if ((hpe_map == 0) ||
 		((link_state != SL_CORE_LINK_STATE_UP) &&

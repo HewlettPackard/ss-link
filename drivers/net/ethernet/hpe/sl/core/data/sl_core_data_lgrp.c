@@ -153,7 +153,6 @@ struct sl_core_lgrp *sl_core_data_lgrp_get(u8 ldev_num, u8 lgrp_num)
 
 int sl_core_data_lgrp_link_config_check(struct sl_core_lgrp *core_lgrp)
 {
-	int                  rtn;
 	int                  link_num;
 	struct sl_core_link *core_link;
 	u32                  link_state;
@@ -165,12 +164,7 @@ int sl_core_data_lgrp_link_config_check(struct sl_core_lgrp *core_lgrp)
 		if (!core_link)
 			continue;
 
-		rtn = sl_core_data_link_state_get(core_link, &link_state);
-		if (rtn) {
-			sl_core_log_err_trace(core_lgrp, LOG_NAME,
-					      "lgrp link config check - link_state_get failed [%d]", rtn);
-			return rtn;
-		}
+		sl_core_data_link_state_get(core_link, &link_state);
 
 		switch (link_state) {
 		case SL_CORE_LINK_STATE_UNCONFIGURED:

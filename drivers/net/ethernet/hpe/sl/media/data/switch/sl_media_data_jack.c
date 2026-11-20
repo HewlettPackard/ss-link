@@ -627,13 +627,7 @@ void sl_media_data_jack_led_set(struct sl_media_jack *media_jack)
 			if (!core_link)
 				continue;
 
-			rtn = sl_core_link_state_get(ldev_num, lgrp_num, link_num, &link_state);
-			if (rtn) {
-				sl_media_log_err_trace(media_jack, LOG_NAME,
-						       "led set link_state_get failed (ldev=%u, lgrp=%u, link=%u) [%d] ",
-						       ldev_num, lgrp_num, link_num, rtn);
-				return;
-			}
+			sl_core_link_state_get(ldev_num, lgrp_num, link_num, &link_state);
 
 			switch (link_state) {
 			case SL_CORE_LINK_STATE_GOING_UP:

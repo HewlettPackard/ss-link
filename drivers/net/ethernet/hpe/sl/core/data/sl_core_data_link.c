@@ -606,7 +606,7 @@ void sl_core_data_link_state_set(struct sl_core_link *core_link, u32 link_state)
 			link_state, sl_core_link_state_str(link_state));
 }
 
-int sl_core_data_link_state_get(struct sl_core_link *core_link, u32 *link_state)
+void sl_core_data_link_state_get(struct sl_core_link *core_link, u32 *link_state)
 {
 	spin_lock(&core_link->link.state_lock);
 	*link_state = core_link->link.state;
@@ -615,8 +615,15 @@ int sl_core_data_link_state_get(struct sl_core_link *core_link, u32 *link_state)
 	sl_core_log_dbg(core_link, LOG_NAME,
 			"get (link_state = %u %s)",
 			*link_state, sl_core_link_state_str(*link_state));
+}
 
-	return 0;
+bool sl_core_data_link_is_state_canceling_or_timeout(struct sl_core_link *core_link)
+{
+	u32 link_state;
+
+	sl_core_data_link_state_get(core_link, &link_state);
+
+	return (link_state == SL_CORE_LINK_STATE_CANCELING || link_state == SL_CORE_LINK_STATE_TIMEOUT);
 }
 
 int sl_core_data_link_speed_get(struct sl_core_link *core_link, u32 *link_speed)

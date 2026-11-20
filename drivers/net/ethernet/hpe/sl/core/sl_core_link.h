@@ -576,12 +576,12 @@ int sl_core_link_down(u8 ldev_num, u8 lgrp_num, u8 link_num,
 		      sl_core_link_down_callback_t callback, void *tag, u64 down_cause_map);
 int sl_core_link_reset(u8 ldev_num, u8 lgrp_num, u8 link_num);
 
-int sl_core_link_state_get(u8 ldev_num, u8 lgrp_num, u8 link_num, u32 *link_state);
-u64 sl_core_link_info_map_get(u8 ldev_num, u8 lgrp_num, u8 link_num);
-int sl_core_info_map_get(u8 ldev_num, u8 lgrp_num, u8 link_num, u64 *info_map);
-int sl_core_link_config_set(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_core_link_config *link_config);
-int sl_core_link_policy_set(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_core_link_policy *link_policy);
-int sl_core_link_caps_get(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_link_caps *link_caps);
+void sl_core_link_state_get(u8 ldev_num, u8 lgrp_num, u8 link_num, u32 *link_state);
+u64  sl_core_link_info_map_get(u8 ldev_num, u8 lgrp_num, u8 link_num);
+int  sl_core_info_map_get(u8 ldev_num, u8 lgrp_num, u8 link_num, u64 *info_map);
+int  sl_core_link_config_set(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_core_link_config *link_config);
+int  sl_core_link_policy_set(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_core_link_policy *link_policy);
+int  sl_core_link_caps_get(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_link_caps *link_caps);
 
 bool sl_core_link_config_is_enable_ald_set(struct sl_core_link *core_link);
 bool sl_core_link_is_degrade_state_active(struct sl_core_link *core_link);
@@ -590,8 +590,6 @@ bool sl_core_link_config_is_enable_pml_recovery_set(struct sl_core_link *core_li
 bool sl_core_link_is_pml_recovery_running(struct sl_core_link *core_link);
 
 int  sl_core_link_is_pml_rec_running_get(u8 ldev_num, u8 lgrp_num, u8 link_num, bool *is_pml_rec_running);
-
-int  sl_core_link_is_canceled_or_timed_out(struct sl_core_link *core_link, bool *is_canceled_or_timed_out);
 
 int  sl_core_link_speed_get(u8 ldev_num, u8 lgrp_num, u8 link_num, u32 *link_speed);
 int  sl_core_link_clocking_get(struct sl_core_link *core_link, u16 *clocking);

@@ -397,12 +397,8 @@ void sl_media_data_jack_led_set(struct sl_media_jack *media_jack)
 		return;
 
 	/* hardcoding 0 since only one link*/
-	rtn = sl_core_link_state_get(media_jack->cable_info[0].ldev_num,
-				     media_jack->cable_info[0].lgrp_num, 0, &link_state);
-	if (rtn) {
-		sl_media_log_err_trace(media_jack, LOG_NAME, "core link state get failed [%d]", rtn);
-		return;
-	}
+	sl_core_link_state_get(media_jack->cable_info[0].ldev_num,
+			       media_jack->cable_info[0].lgrp_num, 0, &link_state);
 
 	rtn = sl_media_jack_state_get(media_jack, &jack_state);
 	if (rtn)
