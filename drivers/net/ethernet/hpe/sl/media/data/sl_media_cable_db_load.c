@@ -109,7 +109,7 @@ int sl_media_data_cable_db_load(struct sl_media_ldev *media_ldev)
 		goto out_release;
 	}
 
-	magic = le32_to_cpu(get_unaligned_le32(fw->data + SL_MEDIA_CABLE_DB_MAGIC_OFFSET));
+	magic = get_unaligned_le32(fw->data + SL_MEDIA_CABLE_DB_MAGIC_OFFSET);
 
 	if (magic != SL_MEDIA_CABLE_DB_MAGIC) {
 		sl_media_log_err(media_ldev, LOG_NAME,
@@ -119,7 +119,7 @@ int sl_media_data_cable_db_load(struct sl_media_ldev *media_ldev)
 		goto out_release;
 	}
 
-	hdr_version = le32_to_cpu(get_unaligned_le32(fw->data + SL_MEDIA_CABLE_DB_HDR_VER_OFFSET));
+	hdr_version = get_unaligned_le32(fw->data + SL_MEDIA_CABLE_DB_HDR_VER_OFFSET);
 
 	sl_media_log_dbg(media_ldev, LOG_NAME, "db load (hdr_version = %u)", hdr_version);
 
