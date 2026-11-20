@@ -8,9 +8,9 @@ def scimageProject_arm64 = new SCImageProject(
         build_steps:       'build_r2_sl_driver',
         slack_channel_failure: '#slingshot-team-platform',
         ct_build_steps:    'build_unified_rosetta2_drivers,build_rosetta2_sdk',
-        ct_target_arch:    'ss400',
+        ct_target_arch:    'r23',
         tools_branch:      'release/slingshot-3.9',
-        sequence_dir:      'tools_r2_arm64.d'
+        sequence_dir:      'tools.d'
     )
 
 script {
