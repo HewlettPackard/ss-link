@@ -1,4 +1,4 @@
-@Library(["dst-shared@master", "scimage-jenkins-library@release/slingshot-3.9"]) _
+@Library(["dst-shared-2@master", "scimage-jenkins-library@release/slingshot-3.9"]) _
 
 import com.cray.scimage.SCImageProject
 
