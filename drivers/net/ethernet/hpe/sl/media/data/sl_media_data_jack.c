@@ -23,6 +23,10 @@
 #include "sl_ctrl_link_priv.h"
 #include "sl_ctrl_media_counters.h"
 
+#if defined(SL_TEST)
+#include "test/sl_test_data.h"
+#endif
+
 static struct sl_media_jack *media_jacks[SL_ASIC_MAX_LDEVS][SL_MEDIA_MAX_JACK_NUM];
 static DEFINE_SPINLOCK(media_jacks_lock);
 
@@ -99,6 +103,10 @@ int sl_media_data_jack_new(struct sl_media_ldev *media_ldev, u8 jack_num)
 	init_completion(&media_jack->lane_data.read_complete);
 
 	sl_media_log_dbg(media_jack, LOG_NAME, "new (jack = 0x%p)", media_jack);
+
+#if defined(SL_TEST)
+	sl_test_data_media_reset(media_ldev->num, jack_num);
+#endif
 
 	spin_lock(&media_jacks_lock);
 	media_jacks[media_ldev->num][jack_num] = media_jack;

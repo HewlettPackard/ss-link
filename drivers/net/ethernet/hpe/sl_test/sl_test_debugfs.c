@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-/* Copyright 2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2023-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/debugfs.h>
 #include <linux/err.h>
@@ -11,6 +11,7 @@
 #include "sl_test_debugfs_link.h"
 #include "sl_test_debugfs_llr.h"
 #include "sl_test_debugfs_mac.h"
+#include "sl_test_debugfs_media.h"
 #include "sl_test_debugfs_serdes.h"
 #include "sl_test_common.h"
 
@@ -41,6 +42,10 @@ int sl_test_debugfs_create(void)
 		goto out;
 
 	rtn = sl_test_debugfs_link_create(sl_test_top_dir);
+	if (rtn)
+		goto out;
+
+	rtn = sl_test_debugfs_media_create(sl_test_top_dir);
 	if (rtn)
 		goto out;
 

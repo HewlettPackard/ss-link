@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-/* Copyright 2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2024-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/module.h>
 #include <linux/debugfs.h>
@@ -245,10 +245,13 @@ static ssize_t sl_test_option_read(struct file *f, char __user *buf, size_t size
 
 	entry = f->private_data;
 
-	mutex_lock(&sl_test_debugfs_state_mutex);
+	if (entry->field == 0) {
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "invalid entry (field = 0)");
+		return -EINVAL;
+	}
+
 	len = snprintf(val_buf, sizeof(val_buf), "%s\n",
-		(*entry->options & entry->field) ? "enabled" : "disabled");
-	mutex_unlock(&sl_test_debugfs_state_mutex);
+		       test_bit(__ffs(entry->field), entry->options) ? "enabled" : "disabled");
 	if (len < 0) {
 		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "snprintf failed [%d]", len);
 		return len;
@@ -278,7 +281,7 @@ static ssize_t sl_test_option_write(struct file *f, const char __user *buf, size
 		return 0;
 	}
 
-	if (count > sizeof(val_buf)) {
+	if (count >= sizeof(val_buf)) {
 		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "write too big (count = %ld)", count);
 		return -ENOSPC;
 	}
@@ -300,12 +303,10 @@ static ssize_t sl_test_option_write(struct file *f, const char __user *buf, size
 
 	entry = f->private_data;
 
-	mutex_lock(&sl_test_debugfs_state_mutex);
 	if (enable)
-		*entry->options |= entry->field;
+		set_bit(__ffs(entry->field), entry->options);
 	else
-		*entry->options &= ~entry->field;
-	mutex_unlock(&sl_test_debugfs_state_mutex);
+		clear_bit(__ffs(entry->field), entry->options);
 
 	return count;
 }
@@ -402,7 +403,7 @@ int sl_test_debugfs_create_s32(const char *name, umode_t mode, struct dentry *pa
 	dentry = debugfs_create_file(name, mode, parent, value, &sl_test_fops_s32);
 	rtn = sl_test_debugfs_entry_check(dentry);
 	if (rtn) {
-		sl_log_err_trace(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_s32 failed [%d]", rtn);
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_s32 failed [%d]", rtn);
 		return rtn;
 	}
 
@@ -467,7 +468,7 @@ int sl_test_debugfs_create_s16(const char *name, umode_t mode, struct dentry *pa
 	dentry = debugfs_create_file(name, mode, parent, value, &sl_test_fops_s16);
 	rtn = sl_test_debugfs_entry_check(dentry);
 	if (rtn) {
-		sl_log_err_trace(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_s16 failed [%d]", rtn);
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_s16 failed [%d]", rtn);
 		return rtn;
 	}
 
@@ -785,7 +786,7 @@ int sl_test_debugfs_create_str_conv_u16(const char *name, umode_t mode, struct d
 	dentry = debugfs_create_file(name, mode, parent, option, &sl_test_fops_str_conv_u16);
 	rtn = sl_test_debugfs_entry_check(dentry);
 	if (rtn) {
-		sl_log_err_trace(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_str_conv_u16 failed [%d]", rtn);
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_str_conv_u16 failed [%d]", rtn);
 		return rtn;
 	}
 
@@ -793,7 +794,7 @@ int sl_test_debugfs_create_str_conv_u16(const char *name, umode_t mode, struct d
 	dentry = debugfs_create_file(name_buf, mode, parent, option, &sl_test_fops_conv_opts);
 	rtn = sl_test_debugfs_entry_check(dentry);
 	if (rtn) {
-		sl_log_err_trace(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_str_conv_u16 opts failed [%d]", rtn);
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_str_conv_u16 opts failed [%d]", rtn);
 		return rtn;
 	}
 
@@ -869,7 +870,7 @@ int sl_test_debugfs_create_str_conv_u32(const char *name, umode_t mode, struct d
 	dentry = debugfs_create_file(name, mode, parent, option, &sl_test_fops_str_conv_u32);
 	rtn = sl_test_debugfs_entry_check(dentry);
 	if (rtn) {
-		sl_log_err_trace(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_str_conv_u32 failed [%d]", rtn);
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_str_conv_u32 failed [%d]", rtn);
 		return rtn;
 	}
 
@@ -877,7 +878,7 @@ int sl_test_debugfs_create_str_conv_u32(const char *name, umode_t mode, struct d
 	dentry = debugfs_create_file(name_buf, mode, parent, option, &sl_test_fops_conv_opts);
 	rtn = sl_test_debugfs_entry_check(dentry);
 	if (rtn) {
-		sl_log_err_trace(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_str_conv_u32 opts failed [%d]", rtn);
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "debugfs_create_str_conv_u32 opts failed [%d]", rtn);
 		return rtn;
 	}
 

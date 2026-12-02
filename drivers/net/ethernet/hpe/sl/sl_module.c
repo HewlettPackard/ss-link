@@ -18,6 +18,10 @@
 #include "sl_llr.h"
 #include "sl_mac.h"
 
+#if defined(SL_TEST)
+#include "test/sl_test_data.h"
+#endif
+
 static unsigned long serdes_core_io_trace_lgrp_map;
 module_param(serdes_core_io_trace_lgrp_map, ulong, 0644);
 MODULE_PARM_DESC(serdes_core_io_trace_lgrp_map, "serdes core io trace enable link group map");
@@ -67,6 +71,10 @@ static int __init sl_init(void)
 
 	pr_info("%s: init v" SL_VERSION_STR "\n", module_name(THIS_MODULE));
 	pr_info("%s: hash " SL_GIT_HASH_STR "\n", module_name(THIS_MODULE));
+
+#if defined(SL_TEST)
+	sl_test_data_init();
+#endif
 
 	rtn = alloc_chrdev_region(&sl_dev, 0, 1, SL_DEVICE_NAME);
 	if (rtn) {
@@ -123,6 +131,10 @@ static void __exit sl_exit(void)
 	unregister_chrdev_region(sl_dev, 1);
 
 	sl_ldev_exit();
+
+#if defined(SL_TEST)
+	sl_test_data_exit();
+#endif
 }
 module_exit(sl_exit);
 

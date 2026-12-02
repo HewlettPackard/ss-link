@@ -7,14 +7,16 @@
 #include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_fec.h"
 #include "data/sl_core_data_link.h"
+#include "sl_test_funcs.h"
 
 #define LOG_NAME SL_CORE_LINK_FEC_LOG_NAME
 
 static int sl_core_link_fec_cw_cntrs_get(struct sl_core_link *core_link,
 					 struct sl_core_link_fec_cw_cntrs *cw_cntrs)
 {
-	int rtn;
-	u32 link_state;
+	int                         rtn;
+	u32                         link_state;
+	sl_core_fec_cw_cntrs_get_fn cw_cntrs_get;
 
 	sl_core_log_dbg(core_link, LOG_NAME, "fec_cw_cntrs_get");
 
@@ -23,7 +25,11 @@ static int sl_core_link_fec_cw_cntrs_get(struct sl_core_link *core_link,
 	spin_unlock(&core_link->link.state_lock);
 	switch (link_state) {
 	case SL_CORE_LINK_STATE_UP:
-		rtn = sl_core_hw_fec_cw_cntrs_get(core_link, cw_cntrs);
+		cw_cntrs_get = SL_LINK_FUNC_SELECT(core_link->core_lgrp->core_ldev->num, core_link->core_lgrp->num,
+						   core_link->num, SL_TEST_LINK_FEC_CNTR,
+						   sl_core_hw_fec_cw_cntrs_get, sl_test_data_fec_cw_cntrs_get);
+
+		rtn = cw_cntrs_get(core_link, cw_cntrs);
 		if (rtn) {
 			sl_core_log_err_trace(core_link, LOG_NAME,
 					      "fec_cw_cntrs_get failed (link_state = %u %s) [%d]",
@@ -233,4 +239,3 @@ int sl_core_link_fec_data_get(struct sl_core_link *core_link,
 		return -ENOLINK;
 	}
 }
-

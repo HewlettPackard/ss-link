@@ -10,6 +10,7 @@
 #include "sl_asic.h"
 #include "sl_platform.h"
 #include "sl_common.h"
+#include "sl_test_funcs.h"
 #include "sl_core_link.h"
 #include "sl_core_lgrp.h"
 #include "sl_media_jack.h"
@@ -1265,7 +1266,8 @@ int sl_media_jack_cable_power_low_set(u8 ldev_num, u8 lgrp_num)
 
 int sl_media_jack_cable_state_get(u8 ldev_num, u8 lgrp_num, u8 *cable_state)
 {
-	struct sl_media_jack *media_jack;
+	struct sl_media_jack       *media_jack;
+	sl_media_cable_state_get_fn cable_state_get;
 
 	media_jack = sl_media_lgrp_get(ldev_num, lgrp_num)->media_jack;
 
@@ -1283,5 +1285,8 @@ int sl_media_jack_cable_state_get(u8 ldev_num, u8 lgrp_num, u8 *cable_state)
 		return 0;
 	}
 
-	return sl_media_hw_cable_state_get(media_jack, cable_state);
+	cable_state_get = SL_MEDIA_FUNC_SELECT(ldev_num, media_jack->num, SL_TEST_MEDIA_CABLE_STATE,
+					       sl_media_hw_cable_state_get, sl_test_data_media_cable_state_get);
+
+	return cable_state_get(media_jack, cable_state);
 }

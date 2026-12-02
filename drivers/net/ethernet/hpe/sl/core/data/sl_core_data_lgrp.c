@@ -19,6 +19,10 @@
 #include "hw/sl_core_hw_serdes.h"
 #include "hw/sl_core_hw_serdes_lane.h"
 
+#if defined(SL_TEST)
+#include "test/sl_test_data.h"
+#endif
+
 static struct sl_core_lgrp *core_lgrps[SL_ASIC_MAX_LDEVS][SL_ASIC_MAX_LGRPS];
 static DEFINE_SPINLOCK(core_lgrps_lock);
 
@@ -84,6 +88,10 @@ int sl_core_data_lgrp_new(u8 ldev_num, u8 lgrp_num)
 		core_lgrp->serdes.dt.dev_id, core_lgrp->serdes.dt.dev_addr);
 
 	sl_core_log_dbg(core_lgrp, LOG_NAME, "new (lgrp = 0x%p)", core_lgrp);
+
+#if defined(SL_TEST)
+	sl_test_data_lgrp_reset(ldev_num, lgrp_num);
+#endif
 
 	spin_lock(&core_lgrps_lock);
 	core_lgrps[ldev_num][lgrp_num] = core_lgrp;

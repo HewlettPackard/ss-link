@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-/* Copyright 2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2024-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/types.h>
 
@@ -11,7 +11,7 @@
 #include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_io.h"
 #include "hw/sl_core_hw_fec.h"
-#include "test/sl_core_test_fec.h"
+#include "sl_test_funcs.h"
 
 #define LOG_NAME SL_CORE_HW_FEC_LOG_NAME
 
@@ -37,19 +37,15 @@
 
 int sl_core_hw_fec_cw_cntrs_get(struct sl_core_link *core_link, struct sl_core_link_fec_cw_cntrs *cw_cntrs)
 {
-// FIXME: investigate doing this differently
-#if defined(SL_TEST)
-	if (core_link->fec.use_test_cntrs) {
-		sl_core_log_warn(core_link, LOG_NAME, "cntrs_get using test fec cntrs");
-		return sl_core_test_fec_cw_cntrs_get(core_link->core_lgrp->core_ldev->num,
-						     core_link->core_lgrp->num, core_link->num, cw_cntrs);
-	}
-#endif
+	sl_core_log_dbg(core_link, LOG_NAME, "cw_cntrs_get");
 
 	sl_core_read64(core_link, SL_CORE_UCW_ADDR(core_link->core_lgrp->num, core_link->num), &cw_cntrs->ucw);
 	sl_core_read64(core_link, SL_CORE_CCW_ADDR(core_link->core_lgrp->num, core_link->num), &cw_cntrs->ccw);
 	sl_core_read64(core_link, SL_CORE_GCW_ADDR(core_link->core_lgrp->num, core_link->num), &cw_cntrs->gcw);
 
+	sl_core_log_dbg(core_link, LOG_NAME,
+			"cw_cntrs_get (ucw = %llu, ccw = %llu, gcw = %llu)",
+			cw_cntrs->ucw, cw_cntrs->ccw, cw_cntrs->gcw);
 	return 0;
 }
 
@@ -87,11 +83,16 @@ int sl_core_hw_fec_data_get(struct sl_core_link *core_link,
 			    struct sl_core_link_fec_lane_cntrs *lane_cntrs,
 			    struct sl_core_link_fec_tail_cntrs *tail_cntrs)
 {
-	int rtn;
+	int                         rtn;
+	sl_core_fec_cw_cntrs_get_fn cw_cntrs_get;
 
 	sl_core_log_dbg(core_link, LOG_NAME, "fec_data_get");
 
-	rtn = sl_core_hw_fec_cw_cntrs_get(core_link, cw_cntrs);
+	cw_cntrs_get = SL_LINK_FUNC_SELECT(core_link->core_lgrp->core_ldev->num, core_link->core_lgrp->num,
+					   core_link->num, SL_TEST_LINK_FEC_CNTR,
+					   sl_core_hw_fec_cw_cntrs_get, sl_test_data_fec_cw_cntrs_get);
+
+	rtn = cw_cntrs_get(core_link, cw_cntrs);
 	if (rtn) {
 		sl_core_log_err_trace(core_link, LOG_NAME, "fec_cw_cntrs_get failed [%d]", rtn);
 		return rtn;
@@ -105,7 +106,7 @@ int sl_core_hw_fec_data_get(struct sl_core_link *core_link,
 
 	rtn = sl_core_hw_fec_tail_cntrs_get(core_link, tail_cntrs);
 	if (rtn) {
-		sl_core_log_err_trace(core_link, LOG_NAME, "fec_lane_cntrs_get failed [%d]", rtn);
+		sl_core_log_err_trace(core_link, LOG_NAME, "fec_tail_cntrs_get failed [%d]", rtn);
 		return rtn;
 	}
 

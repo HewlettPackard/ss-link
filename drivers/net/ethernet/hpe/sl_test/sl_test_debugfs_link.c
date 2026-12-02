@@ -2,6 +2,8 @@
 /* Copyright 2024-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/err.h>
+#include <linux/bitmap.h>
+#include <linux/bits.h>
 #include <linux/slab.h>
 #include <linux/types.h>
 #include <linux/debugfs.h>
@@ -123,25 +125,34 @@ static const struct file_operations sl_test_link_cmds_fops = {
 	.release = single_release,
 };
 
-#define SL_TEST_OPT_USE_FEC_CNTR BIT(0)
+static DECLARE_BITMAP(test_link_options,   SL_TEST_LINK_FEATURE_COUNT);
+static DECLARE_BITMAP(link_config_options, BITS_PER_TYPE(u32));
+static DECLARE_BITMAP(link_policy_options, BITS_PER_TYPE(u32));
+static DECLARE_BITMAP(link_hpe_map,        BITS_PER_TYPE(u32));
+static DECLARE_BITMAP(link_pause_map,      BITS_PER_TYPE(u32));
 
 #define STATIC_CONFIG_OPT_ENTRY(_name, _bit_field) static struct options_field_entry config_option_##_name = { \
-	.options = &link_config.options,                                                                       \
+	.options = link_config_options,                                                                        \
 	.field   = SL_LINK_CONFIG_OPT_##_bit_field,                                                            \
 }
 
 #define STATIC_POLICY_OPT_ENTRY(_name, _bit_field) static struct options_field_entry policy_option_##_name = { \
-	.options = &link_policy.options,                                                                       \
+	.options = link_policy_options,                                                                        \
 	.field   = SL_LINK_POLICY_OPT_##_bit_field,                                                            \
 }
 
+#define STATIC_TEST_OPT_ENTRY(_name, _bit_field) static struct options_field_entry test_option_##_name = { \
+	.options = test_link_options,                                                                       \
+	.field   = SL_TEST_LINK_OPT_##_bit_field,                                                            \
+}
+
 #define STATIC_HPE_MAP_ENTRY(_name, _bit_field) static struct options_field_entry hpe_map_##_name##_set = { \
-	.options = &link_config.hpe_map,                                                                    \
+	.options = link_hpe_map,                                                                           \
 	.field   = SL_LINK_CONFIG_HPE_##_bit_field,                                                         \
 }
 
 #define STATIC_PAUSE_MAP_ENTRY(_name, _bit_field) static struct options_field_entry pause_map_##_name##_set = { \
-	.options = &link_config.pause_map,                                                                      \
+	.options = link_pause_map,                                                                             \
 	.field   = SL_LINK_CONFIG_PAUSE_##_bit_field,                                                           \
 }
 
@@ -153,6 +164,8 @@ STATIC_POLICY_OPT_ENTRY(keep_serdes_up,            KEEP_SERDES_UP);
 STATIC_POLICY_OPT_ENTRY(use_unsupported_cable,     USE_UNSUPPORTED_CABLE);
 STATIC_POLICY_OPT_ENTRY(use_supported_ss200_cable, USE_SUPPORTED_SS200_CABLE);
 STATIC_POLICY_OPT_ENTRY(ignore_media_error,        IGNORE_MEDIA_ERROR);
+
+STATIC_TEST_OPT_ENTRY(fec_cntr, FEC_CNTR_BIT);
 
 STATIC_HPE_MAP_ENTRY(linktrain, LINKTRAIN);
 STATIC_HPE_MAP_ENTRY(precode, PRECODING);
@@ -171,15 +184,6 @@ STATIC_PAUSE_MAP_ENTRY(sym, SYM);
 static u64 fec_ucw;
 static u64 fec_ccw;
 static u64 fec_gcw;
-static u32 test_link_options;
-static struct options_field_entry test_option_use_fec_cntr;
-
-static void sl_test_options_init(void)
-{
-	test_option_use_fec_cntr.options = &test_link_options;
-	test_option_use_fec_cntr.field = SL_TEST_OPT_USE_FEC_CNTR;
-}
-
 static void sl_test_link_init(struct sl_link *link, u8 ldev_num, u8 lgrp_num, u8 link_num)
 {
 	link->magic    = SL_LINK_MAGIC;
@@ -205,6 +209,10 @@ static void sl_test_link_config_init(void)
 	link_config.fec_up_ucw_limit      = 0;
 	link_config.pause_map             = 0;
 	link_config.hpe_map               = 0;
+
+	bitmap_from_arr32(link_config_options, &link_config.options, BITS_PER_TYPE(u32));
+	bitmap_from_arr32(link_hpe_map, &link_config.hpe_map, BITS_PER_TYPE(u32));
+	bitmap_from_arr32(link_pause_map, &link_config.pause_map, BITS_PER_TYPE(u32));
 }
 
 static void sl_test_link_policy_init(void)
@@ -220,6 +228,8 @@ static void sl_test_link_policy_init(void)
 	link_policy.fec_mon_ccw_down_limit = 0;
 	link_policy.fec_mon_ucw_warn_limit = 0;
 	link_policy.fec_mon_ccw_warn_limit = 0;
+
+	bitmap_from_arr32(link_policy_options, &link_policy.options, BITS_PER_TYPE(u32));
 }
 
 static struct sl_link *sl_test_link_get(void)
@@ -236,6 +246,7 @@ int sl_test_debugfs_link_create(struct dentry *top_dir)
 	struct dentry *config_dir;
 	struct dentry *policy_dir;
 	struct dentry *test_dir;
+	struct dentry *options_dir;
 	struct dentry *dentry;
 
 	link_dir = debugfs_create_dir("link", top_dir);
@@ -302,8 +313,6 @@ int sl_test_debugfs_link_create(struct dentry *top_dir)
 	SL_TEST_DEBUGFS_CREATE(opt, "ignore_media_error",        policy_dir, &policy_option_ignore_media_error);
 	SL_TEST_DEBUGFS_CREATE(opt, "use_supported_ss200_cable", policy_dir, &policy_option_use_supported_ss200_cable);
 
-	sl_test_options_init();
-
 	test_dir = debugfs_create_dir("test", link_dir);
 	rtn = sl_test_debugfs_entry_check(test_dir);
 	if (rtn) {
@@ -312,10 +321,19 @@ int sl_test_debugfs_link_create(struct dentry *top_dir)
 		return rtn;
 	}
 
-	SL_TEST_DEBUGFS_CREATE(opt, "use_fec_cntr", test_dir, &test_option_use_fec_cntr);
 	SL_TEST_DEBUGFS_CREATE(u64, "fec_ucw",      test_dir, &fec_ucw);
 	SL_TEST_DEBUGFS_CREATE(u64, "fec_ccw",      test_dir, &fec_ccw);
 	SL_TEST_DEBUGFS_CREATE(u64, "fec_gcw",      test_dir, &fec_gcw);
+
+	options_dir = debugfs_create_dir("options", test_dir);
+	rtn = sl_test_debugfs_entry_check(options_dir);
+	if (rtn) {
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME,
+			   "link test options debugfs_create_dir failed [%d]", rtn);
+		return rtn;
+	}
+
+	SL_TEST_DEBUGFS_CREATE(opt, "fec_cntr", options_dir, &test_option_fec_cntr);
 
 	dentry = debugfs_create_file("cmds", 0644, link_dir, NULL, &sl_test_link_cmds_fops);
 	rtn = sl_test_debugfs_entry_check(dentry);
@@ -433,17 +451,53 @@ int sl_test_link_down(void)
 
 int sl_test_link_config_set(void)
 {
-	return sl_link_config_set(sl_test_link_get(), &link_config);
+	int rtn;
+
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "link config set");
+
+	bitmap_to_arr32(&link_config.options, link_config_options, BITS_PER_TYPE(u32));
+	bitmap_to_arr32(&link_config.hpe_map, link_hpe_map, BITS_PER_TYPE(u32));
+	bitmap_to_arr32(&link_config.pause_map, link_pause_map, BITS_PER_TYPE(u32));
+
+	rtn = sl_link_config_set(sl_test_link_get(), &link_config);
+	if (rtn) {
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "link config set failed [%d]", rtn);
+		return rtn;
+	}
+
+	return 0;
 }
 
 int sl_test_link_policy_set(void)
 {
-	return sl_link_policy_set(sl_test_link_get(), &link_policy);
+	int rtn;
+
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "link policy set");
+
+	bitmap_to_arr32(&link_policy.options, link_policy_options, BITS_PER_TYPE(u32));
+
+	rtn = sl_link_policy_set(sl_test_link_get(), &link_policy);
+	if (rtn) {
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "link policy set failed [%d]", rtn);
+		return rtn;
+	}
+
+	return 0;
 }
 
 int sl_test_link_fec_cntr_set(void)
 {
-	return sl_test_fec_cntrs_set(sl_test_link_get(), fec_ucw, fec_ccw, fec_gcw);
+	int rtn;
+
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "link fec cntr set");
+
+	rtn = sl_test_link_fec_cntrs_set(sl_test_link_get(), fec_ucw, fec_ccw, fec_gcw);
+	if (rtn) {
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "link fec cntr set failed [%d]", rtn);
+		return rtn;
+	}
+
+	return 0;
 }
 
 int sl_test_link_an_lp_caps_get(void)
@@ -455,5 +509,15 @@ int sl_test_link_an_lp_caps_get(void)
 
 int sl_test_link_options_set(void)
 {
-	return sl_test_fec_cntrs_use_set(sl_test_link_get(), (test_link_options & SL_TEST_OPT_USE_FEC_CNTR));
+	int rtn;
+
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "link options set");
+
+	rtn = sl_test_link_feature_set(sl_test_link_get(), test_link_options);
+	if (rtn) {
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "link options set failed [%d]", rtn);
+		return rtn;
+	}
+
+	return 0;
 }

@@ -2,6 +2,8 @@
 /* Copyright 2024-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/types.h>
+#include <linux/bitmap.h>
+#include <linux/bits.h>
 #include <linux/debugfs.h>
 #include <linux/err.h>
 #include <linux/kobject.h>
@@ -446,28 +448,33 @@ static struct str_conv_u32 lgrp_furcation = {
 	.value  = &lgrp_config.furcation,
 };
 
+static DECLARE_BITMAP(lgrp_config_options, BITS_PER_TYPE(u32));
+static DECLARE_BITMAP(lgrp_policy_options, BITS_PER_TYPE(u32));
+static DECLARE_BITMAP(lgrp_fec_map,        BITS_PER_TYPE(u32));
+static DECLARE_BITMAP(lgrp_tech_map,       BITS_PER_TYPE(u32));
+
 #define STATIC_OPT_ENTRY(_name, _bit_field) static struct options_field_entry option_##_name = { \
-	.options = &lgrp_config.options,                                                         \
+	.options = lgrp_config_options,                                                          \
 	.field   = SL_LGRP_OPT_##_bit_field,                                                     \
 }
 
 #define STATIC_CONFIG_OPT_ENTRY(_name, _bit_field) static struct options_field_entry config_option_##_name = { \
-	.options = &lgrp_config.options,                                                                       \
+	.options = lgrp_config_options,                                                                        \
 	.field   = SL_LGRP_CONFIG_OPT_##_bit_field,                                                            \
 }
 
 #define STATIC_POLICY_OPT_ENTRY(_name, _bit_field) static struct options_field_entry policy_option_##_name = { \
-	.options = &lgrp_policy.options,                                                                       \
+	.options = lgrp_policy_options,                                                                        \
 	.field   = SL_LGRP_POLICY_OPT_##_bit_field,                                                            \
 }
 
 #define STATIC_FEC_MAP_ENTRY(_name, _bit_field) static struct options_field_entry fec_map_##_name##_set = { \
-	.options = &lgrp_config.fec_map,                                                                    \
+	.options = lgrp_fec_map,                                                                           \
 	.field   = SL_LGRP_CONFIG_FEC_##_bit_field,                                                         \
 }
 
 #define STATIC_TECH_MAP_ENTRY(_name, _bit_field) static struct options_field_entry tech_map_##_name##_set = { \
-	.options = &lgrp_config.tech_map,                                                                     \
+	.options = lgrp_tech_map,                                                                            \
 	.field   = SL_LGRP_CONFIG_TECH_##_bit_field,                                                          \
 }
 
@@ -501,6 +508,10 @@ static void sl_test_lgrp_config_init(void)
 	lgrp_config.fec_mode  = 0;
 	lgrp_config.tech_map  = 0;
 	lgrp_config.furcation = 0;
+
+	bitmap_from_arr32(lgrp_config_options, &lgrp_config.options, BITS_PER_TYPE(u32));
+	bitmap_from_arr32(lgrp_fec_map, &lgrp_config.fec_map, BITS_PER_TYPE(u32));
+	bitmap_from_arr32(lgrp_tech_map, &lgrp_config.tech_map, BITS_PER_TYPE(u32));
 }
 
 static void sl_test_lgrp_policy_init(void)
@@ -509,6 +520,8 @@ static void sl_test_lgrp_policy_init(void)
 	lgrp_policy.ver       = SL_LGRP_POLICY_VER;
 	lgrp_policy.size      = sizeof(lgrp_policy);
 	lgrp_policy.options  |= SL_LGRP_OPT_ADMIN;
+
+	bitmap_from_arr32(lgrp_policy_options, &lgrp_policy.options, BITS_PER_TYPE(u32));
 }
 
 struct sl_lgrp *sl_test_lgrp_get(void)
@@ -736,6 +749,10 @@ int sl_test_lgrp_config_set(void)
 
 	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "lgrp_config_set");
 
+	bitmap_to_arr32(&lgrp_config.options, lgrp_config_options, BITS_PER_TYPE(u32));
+	bitmap_to_arr32(&lgrp_config.fec_map, lgrp_fec_map, BITS_PER_TYPE(u32));
+	bitmap_to_arr32(&lgrp_config.tech_map, lgrp_tech_map, BITS_PER_TYPE(u32));
+
 	rtn = sl_lgrp_config_set(sl_test_lgrp_get(), &lgrp_config);
 	if (rtn) {
 		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "lgrp_config_set failed [%d]", rtn);
@@ -760,6 +777,8 @@ int sl_test_lgrp_config_set(void)
 
 int sl_test_lgrp_policy_set(void)
 {
+	bitmap_to_arr32(&lgrp_policy.options, lgrp_policy_options, BITS_PER_TYPE(u32));
+
 	return sl_lgrp_policy_set(sl_test_lgrp_get(), &lgrp_policy);
 }
 

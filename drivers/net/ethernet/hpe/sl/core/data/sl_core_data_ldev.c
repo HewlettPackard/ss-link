@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-/* Copyright 2022,2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2022-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/types.h>
 #include <linux/spinlock.h>
@@ -16,6 +16,10 @@
 #include "data/sl_core_data_ldev.h"
 #include "data/sl_core_data_lgrp.h"
 #include "hw/sl_core_hw_serdes_osprey.h"
+
+#if defined(SL_TEST)
+#include "test/sl_test_data.h"
+#endif
 // FIXME: include this when we have a condor
 //#include "hw/sl_core_hw_serdes_condor.h"
 
@@ -63,6 +67,10 @@ int sl_core_data_ldev_new(u8 ldev_num, struct sl_accessors *accessors,
 
 	sl_core_log_dbg(core_ldev, LOG_NAME, "new (ldev = 0x%p, platform = %u, revision = %u)",
 		core_ldev, core_ldev->platform, core_ldev->revision);
+
+#if defined(SL_TEST)
+	sl_test_data_ldev_reset(ldev_num);
+#endif
 
 	spin_lock(&core_ldevs_lock);
 	core_ldevs[ldev_num] = core_ldev;

@@ -14,6 +14,7 @@ $(SL_TEST_NAME)-y := \
 	sl_test_debugfs_ldev.o                      \
 	sl_test_debugfs_lgrp.o                      \
 	sl_test_debugfs_link.o                      \
+	sl_test_debugfs_media.o                     \
 	sl_test_debugfs_llr.o                       \
 	sl_test_debugfs_mac.o                       \
 	sl_test_debugfs_serdes.o                    \

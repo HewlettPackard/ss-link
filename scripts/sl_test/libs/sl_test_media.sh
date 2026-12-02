@@ -1,7 +1,102 @@
 # SPDX-License-Identifier: GPL-2.0
 #
-# Copyright 2025 Hewlett Packard Enterprise Development LP. All rights reserved.
+# Copyright 2025,2026 Hewlett Packard Enterprise Development LP. All rights reserved.
 #
+
+function sl_test_media_cable_state_set {
+	local rtn
+	local ldev_num=$1
+	local jack_nums=$2
+	local cable_state=$3
+	local jack_num
+	local -a jack_num_list
+	local usage="Usage: ${FUNCNAME} ldev_num jack_nums cable_state"
+	local description=$(cat <<-EOF
+	Set the test cable state and enable the cable-state override for media jacks.
+
+	Mandatory:
+	ldev_num    Link device number.
+	jack_nums   Media jack numbers to update.
+	cable_state Cable state [not-ready-low-power | powering-up | ready-high-power | powering-down | fault | invalid].
+	EOF
+	)
+
+	if [[ "$#" != 3 ]]; then
+		sl_test_error_log "${FUNCNAME}" "Incorrect number of arguments"
+		echo "${usage}"
+		echo "${description}"
+		return 1
+	fi
+
+	__sl_test_ldev_check "${ldev_num}"
+	rtn=$?
+	if [[ "${rtn}" != 0 ]]; then
+		sl_test_error_log "${FUNCNAME}" "ldev_check failed [${rtn}]"
+		return ${rtn}
+	fi
+
+	case "${cable_state}" in
+		not-ready-low-power|powering-up|ready-high-power|powering-down|fault|invalid)
+			;;
+		*)
+			sl_test_error_log "${FUNCNAME}" "unsupported cable state (${cable_state})"
+			echo "${usage}"
+			echo "${description}"
+			return 1
+			;;
+	esac
+
+	read -ra jack_num_list <<< "${jack_nums}"
+	if [[ "${#jack_num_list[@]}" == 0 ]]; then
+		sl_test_error_log "${FUNCNAME}" "no media jack numbers provided"
+		echo "${usage}"
+		return 1
+	fi
+
+	for jack_num in "${jack_num_list[@]}"; do
+		if ! [[ "${jack_num}" =~ ^[0-9]+$ ]]; then
+			sl_test_error_log "${FUNCNAME}" "invalid jack number (${jack_num})"
+			return 1
+		fi
+
+		echo "${ldev_num}" > "${SL_TEST_LDEV_DEBUGFS_NUM}"
+		rtn=$?
+		if [[ "${rtn}" != 0 ]]; then
+			sl_test_error_log "${FUNCNAME}" "ldev_set failed [${rtn}]"
+			return ${rtn}
+		fi
+
+		echo "${jack_num}" > "${SL_TEST_MEDIA_DEBUGFS_NUM}"
+		rtn=$?
+		if [[ "${rtn}" != 0 ]]; then
+			sl_test_error_log "${FUNCNAME}" "jack_set failed (jack_num = ${jack_num}) [${rtn}]"
+			return ${rtn}
+		fi
+
+		__sl_test_write_cmd "${cable_state}" "${SL_TEST_MEDIA_DEBUGFS_DIR}/test/cable_state"
+		rtn=$?
+		if [[ "${rtn}" != 0 ]]; then
+			sl_test_error_log "${FUNCNAME}" "cable_state write failed (jack_num = ${jack_num}) [${rtn}]"
+			return ${rtn}
+		fi
+
+		__sl_test_write_cmd "media_cable_state_set" "${SL_TEST_MEDIA_DEBUGFS_CMD}"
+		rtn=$?
+		if [[ "${rtn}" != 0 ]]; then
+			sl_test_error_log "${FUNCNAME}" "media_cable_state_set command failed (jack_num = ${jack_num}) [${rtn}]"
+			return ${rtn}
+		fi
+
+		sl_test_feature_set media "${ldev_num}" "${jack_num}" cable_state on
+		rtn=$?
+		if [[ "${rtn}" != 0 ]]; then
+			sl_test_error_log "${FUNCNAME}" "cable_state feature enable failed (jack_num = ${jack_num}) [${rtn}]"
+			return ${rtn}
+		fi
+	done
+
+	return 0
+}
 
 function __sl_test_media_db_file_create {
 	local ldev_num

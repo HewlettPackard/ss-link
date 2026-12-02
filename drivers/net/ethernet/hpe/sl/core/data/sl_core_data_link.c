@@ -30,6 +30,11 @@
 #include "hw/sl_core_hw_llr.h"
 #include "hw/sl_core_hw_io.h"
 
+#if defined(SL_TEST)
+#include "test/sl_test_data.h"
+#include "test/sl_test_data_fec.h"
+#endif
+
 /* 0x01002510 (hni_pcs_corrected_cw)
  * 0x01002618 (hni_pcs_corrected_cw_bin_14)
  * (0x01002618 + 0x8) - 0x01002510 = 0x110 = Size
@@ -175,8 +180,6 @@ static int sl_core_data_link_init(struct sl_core_lgrp *core_lgrp, u8 link_num, s
 	INIT_WORK(&(core_link->work[SL_CORE_WORK_LINK_UP_FEC_CHECK]),
 		sl_core_hw_link_up_fec_check_work);
 
-	spin_lock_init(&core_link->fec.test_lock);
-
 	atomic_set(&core_link->an.retry_count, 0);
 
 	/* ----- ald ----- */
@@ -262,6 +265,11 @@ int sl_core_data_link_new(u8 ldev_num, u8 lgrp_num, u8 link_num)
 	}
 
 	sl_core_log_dbg(core_link, LOG_NAME, "new (link = 0x%p)", core_link);
+
+#if defined(SL_TEST)
+	sl_test_data_link_reset(ldev_num, lgrp_num, link_num);
+	sl_test_data_fec_link_reset(ldev_num, lgrp_num, link_num);
+#endif
 
 	spin_lock(&core_links_lock);
 	core_links[ldev_num][lgrp_num][link_num] = core_link;

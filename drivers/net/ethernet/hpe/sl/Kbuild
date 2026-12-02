@@ -8,13 +8,14 @@ $(SL_NAME)-y := sl_module.o
 
 $(SL_NAME)-$(SL_TEST) += \
 	sl_test.o                       \
-	ctrl/test/sl_ctrl_test_fec.o    \
 	ctrl/test/sl_ctrl_test_ldev.o   \
 	ctrl/test/sl_ctrl_test_lgrp.o   \
 	core/test/sl_core_test_an.o     \
-	core/test/sl_core_test_fec.o    \
 	core/test/sl_core_test_serdes.o \
 	media/test/sl_media_test_str.o  \
+	test/sl_test_data.o             \
+	test/sl_test_data_fec.o         \
+	test/sl_test_data_media.o       \
 	sl_test_common.o
 
 $(SL_NAME)-$(SL_BUILD_SWITCH) += \

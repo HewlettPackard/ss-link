@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2024-2026 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_TEST_COMMON_H_
 #define _SL_TEST_COMMON_H_
@@ -30,8 +30,8 @@ struct cmd_entries {
 };
 
 struct options_field_entry {
-	u32 *options;
-	u32  field;
+	unsigned long *options;
+	unsigned long  field; /* Nonzero single-bit mask, not a bit index. */
 };
 
 struct str_conv_u16 {

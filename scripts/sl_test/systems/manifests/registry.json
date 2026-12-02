@@ -1465,5 +1465,28 @@
       }
     },
     "brief": "Verify the FEC monitor turns on and off with the link policy while the link is up for bs200"
+  },
+  {
+    "id": 64,
+    "file": "sl_run_link_up_media_cable_fault.sh",
+    "tags": [
+      "link-up",
+      "notif",
+      "media"
+    ],
+    "requires": [
+      "loopback"
+    ],
+    "scale": {
+      "quick": {
+        "lgrp_nums": "",
+        "arguments": ""
+      },
+      "full": {
+        "lgrp_nums": "",
+        "arguments": ""
+      }
+    },
+    "brief": "Verify a faulted active cable causes link-up-fail with media-cable-fault."
   }
 ]

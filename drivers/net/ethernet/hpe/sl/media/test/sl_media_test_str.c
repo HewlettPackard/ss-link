@@ -1,19 +1,100 @@
 // SPDX-License-Identifier: GPL-2.0
-/* Copyright 2021-2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2021-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/types.h>
+#include <linux/module.h>
+#include <linux/string.h>
 
 #include <linux/hpe/sl/sl_media.h>
 #include <linux/hpe/sl/sl_lgrp.h>
 
+#include "sl_log.h"
 #include "sl_media_test_str.h"
+#include "sl_media_jack.h"
 
-#define SL_MEDIA_TEST_NAME "sl-test-media: "
+#define LOG_BLOCK SL_LOG_BLOCK
+#define LOG_NAME  SL_LOG_TEST_LOG_NAME
+
+const char *sl_media_test_cable_state_str(u32 state)
+{
+	const char *str;
+
+	str = sl_media_jack_cable_state_str(state);
+
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "cable state str (state = %u, str = %s)", state, str);
+
+	return str;
+}
+EXPORT_SYMBOL_GPL(sl_media_test_cable_state_str);
+
+int sl_media_test_cable_state_from_str(const char *str, u32 *state)
+{
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "cable state from str");
+
+	if (!str || !state) {
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "cable state from str invalid argument");
+		return -EINVAL;
+	}
+
+	if (!strncmp(str, "not-ready-low-power", 19)) {
+		*state = SL_MEDIA_CABLE_STATE_LOW_PWR;
+		return 0;
+	}
+
+	if (!strncmp(str, "powering-up", 11)) {
+		*state = SL_MEDIA_CABLE_STATE_PWR_UP;
+		return 0;
+	}
+
+	if (!strncmp(str, "ready-high-power", 16)) {
+		*state = SL_MEDIA_CABLE_STATE_READY;
+		return 0;
+	}
+
+	if (!strncmp(str, "powering-down", 13)) {
+		*state = SL_MEDIA_CABLE_STATE_PWR_DN;
+		return 0;
+	}
+
+	if (!strncmp(str, "fault", 5)) {
+		*state = SL_MEDIA_CABLE_STATE_FAULT;
+		return 0;
+	}
+
+	if (!strncmp(str, "invalid", 7)) {
+		*state = SL_MEDIA_CABLE_STATE_INVALID;
+		return 0;
+	}
+
+	sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "cable state from str no match");
+
+	return -ENOENT;
+}
+EXPORT_SYMBOL_GPL(sl_media_test_cable_state_from_str);
+
+void sl_media_test_cable_state_opts(char *buf, size_t size)
+{
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "cable state opts");
+
+	snprintf(buf, size, "%s %s %s %s %s %s\n",
+		 sl_media_jack_cable_state_str(SL_MEDIA_CABLE_STATE_LOW_PWR),
+		 sl_media_jack_cable_state_str(SL_MEDIA_CABLE_STATE_PWR_UP),
+		 sl_media_jack_cable_state_str(SL_MEDIA_CABLE_STATE_READY),
+		 sl_media_jack_cable_state_str(SL_MEDIA_CABLE_STATE_PWR_DN),
+		 sl_media_jack_cable_state_str(SL_MEDIA_CABLE_STATE_FAULT),
+		 sl_media_jack_cable_state_str(SL_MEDIA_CABLE_STATE_INVALID));
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "cable state opts (opts = %s)", buf);
+}
+EXPORT_SYMBOL_GPL(sl_media_test_cable_state_opts);
 
 int sl_media_test_type_from_str(const char *str, u32 *type)
 {
-	if (!str || !type)
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "type from str");
+
+	if (!str || !type) {
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "type from str invalid argument");
 		return -EINVAL;
+	}
 
 	if (!strncmp(str, "headshell", 9)) {
 		*type = SL_MEDIA_TYPE_HEADSHELL;
@@ -75,7 +156,6 @@ int sl_media_test_type_from_str(const char *str, u32 *type)
 		return 0;
 	}
 
-	pr_err(SL_MEDIA_TEST_NAME "no match for %s\n", str);
-
+	sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "type from str no match");
 	return -ENOENT;
 }

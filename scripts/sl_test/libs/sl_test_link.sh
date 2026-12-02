@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0
 #
-# Copyright 2025 Hewlett Packard Enterprise Development LP. All rights reserved.
+# Copyright 2025,2026 Hewlett Packard Enterprise Development LP. All rights reserved.
 #
 
 function __sl_test_link_check {
@@ -579,105 +579,6 @@ function sl_test_link_an_caps_get {
 		sl_test_error_log "${FUNCNAME}" "cmd failed [${rtn}]"
 		return ${rtn}
 	fi
-	return 0
-}
-
-function sl_test_link_opt_use_fec_cntr_set {
-	local rtn
-	local options
-	local OPTIND
-	local ldev_num
-	local lgrp_nums
-	local link_nums
-	local usage="Usage: ${FUNCNAME} [-h | --help] ldev_num lgrp_nums link_nums use_fec_cntr"
-	local description=$(cat <<-EOF
-	Set the link option to use the software FEC counters instead of reading the hardware counters.
-
-	Mandatory:
-	ldev_num     Link Device Number the lgrp_nums belongs to.
-	lgrp_nums    Link Group Numbers the link_nums belongs to.
-	link_nums    Link Numbers to modify fec cntr usage.
-	use_fec_cntr Set software FEC counters [on | off].
-
-	Options:
-	-h, --help   This message.
-
-	Use FEC Cntr:
-	on	     Use the software FEC counters and stop reading hardware.
-	off	     Start using hardware counters, stop using software FEC counters.
-	EOF
-	)
-
-	options=$(getopt -o "h" --long "help" -- "$@")
-
-	if [ "$?" != 0 ]; then
-		echo "${usage}"
-		echo "${description}"
-	fi
-
-	eval set -- "${options}"
-
-	while true; do
-		case "$1" in
-			-h | --help)
-				echo "${usage}"
-				echo "${description}"
-				return 0
-				;;
-			-- )
-				shift
-				break
-				;;
-			* )
-				break
-				;;
-		esac
-	done
-
-	if [[ "$#" != 4 ]]; then
-		sl_test_error_log "${FUNCNAME}" "Incorrect number of arguments"
-		echo "${usage}"
-		echo "${description}"
-		return 0
-	fi
-
-	ldev_num=$1
-	lgrp_nums=($2)
-	link_nums=($3)
-	__sl_test_link_check ${ldev_num} lgrp_nums link_nums
-	rtn=$?
-	if [[ "${rtn}" != 0 ]]; then
-		sl_test_error_log "${FUNCNAME}" "link_check failed [${rtn}]"
-		echo "${usage}"
-		return ${rtn}
-	fi
-
-	if [[ "$4" == "on" ]]; then
-		use_fec_cntr=1
-	elif [[ "$4" == "off" ]]; then
-		use_fec_cntr=0
-	else
-		echo "${usage}"
-		return 1
-	fi
-
-	sl_test_debug_log "${FUNCNAME}" \
-		"(ldev_num = ${ldev_num}, lgrp_nums = (${lgrp_nums[*]}), link_nums = (${link_nums[*]}), use_fec_cntr = ${use_fec_cntr})"
-
-	echo ${use_fec_cntr} > ${SL_TEST_LINK_DEBUGFS_DIR}/test/use_fec_cntr
-	rtn=$?
-	if [[ "${rtn}" != 0 ]]; then
-		sl_test_error_log "${FUNCNAME}" "use_fec_cntr_set failed [${rtn}]"
-		return ${rtn}
-	fi
-
-	__sl_test_link_cmd ${ldev_num} lgrp_nums link_nums "link_opt_set"
-	rtn=$?
-	if [[ "${rtn}" != 0 ]]; then
-		sl_test_error_log "${FUNCNAME}" "link_opt_set failed [${rtn}]"
-		return ${rtn}
-	fi
-
 	return 0
 }
 

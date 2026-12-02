@@ -2,6 +2,8 @@
 /* Copyright 2024-2026 Hewlett Packard Enterprise Development LP */
 
 #include <linux/err.h>
+#include <linux/bitmap.h>
+#include <linux/bits.h>
 #include <linux/debugfs.h>
 #include <linux/kobject.h>
 
@@ -116,13 +118,16 @@ static const struct file_operations sl_test_llr_cmds_fops = {
 	.release = single_release,
 };
 
+static DECLARE_BITMAP(llr_config_options, BITS_PER_TYPE(u32));
+static DECLARE_BITMAP(llr_policy_options, BITS_PER_TYPE(u32));
+
 #define STATIC_CONFIG_OPT_ENTRY(_name, _bit_field) static struct options_field_entry config_option_##_name = { \
-	.options = &llr_config.options,                                                                        \
+	.options = llr_config_options,                                                                         \
 	.field   = SL_LLR_CONFIG_OPT_##_bit_field,                                                             \
 }
 
 #define STATIC_POLICY_OPT_ENTRY(_name, _bit_field) static struct options_field_entry policy_option_##_name = { \
-	.options = &llr_policy.options,                                                                        \
+	.options = llr_policy_options,                                                                         \
 	.field   = SL_LLR_POLICY_OPT_##_bit_field,                                                             \
 }
 
@@ -148,6 +153,8 @@ static void sl_test_llr_config_init(void)
 	llr_config.link_dn_behavior  = 0;
 	llr_config.setup_timeout_ms  = 0;
 	llr_config.start_timeout_ms  = 0;
+
+	bitmap_from_arr32(llr_config_options, &llr_config.options, BITS_PER_TYPE(u32));
 }
 
 static void sl_test_llr_policy_init(void)
@@ -156,6 +163,8 @@ static void sl_test_llr_policy_init(void)
 	llr_policy.ver      = SL_LLR_POLICY_VER;
 	llr_policy.size     = sizeof(llr_policy);
 	llr_policy.options |= SL_LLR_POLICY_OPT_ADMIN;
+
+	bitmap_from_arr32(llr_policy_options, &llr_policy.options, BITS_PER_TYPE(u32));
 }
 
 static struct sl_llr *sl_test_llr_get(void)
@@ -334,10 +343,34 @@ int sl_test_llr_stop(void)
 
 int sl_test_llr_config_set(void)
 {
-	return sl_llr_config_set(sl_test_llr_get(), &llr_config);
+	int rtn;
+
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "llr config set");
+
+	bitmap_to_arr32(&llr_config.options, llr_config_options, BITS_PER_TYPE(u32));
+
+	rtn = sl_llr_config_set(sl_test_llr_get(), &llr_config);
+	if (rtn) {
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "llr config set failed [%d]", rtn);
+		return rtn;
+	}
+
+	return 0;
 }
 
 int sl_test_llr_policy_set(void)
 {
-	return sl_llr_policy_set(sl_test_llr_get(), &llr_policy);
+	int rtn;
+
+	sl_log_dbg(NULL, LOG_BLOCK, LOG_NAME, "llr policy set");
+
+	bitmap_to_arr32(&llr_policy.options, llr_policy_options, BITS_PER_TYPE(u32));
+
+	rtn = sl_llr_policy_set(sl_test_llr_get(), &llr_policy);
+	if (rtn) {
+		sl_log_err(NULL, LOG_BLOCK, LOG_NAME, "llr policy set failed [%d]", rtn);
+		return rtn;
+	}
+
+	return 0;
 }

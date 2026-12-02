@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0
 #
-# Copyright 2025 Hewlett Packard Enterprise Development LP. All rights reserved.
+# Copyright 2025,2026 Hewlett Packard Enterprise Development LP. All rights reserved.
 #
 
 function __sl_test_lgrp_check {
@@ -475,10 +475,10 @@ function sl_test_lgrp_cleanup {
 		return ${rtn}
 	fi
 
-	sl_test_link_opt_use_fec_cntr_set ${ldev_num} "${lgrp_nums[*]}" "${link_nums[*]}" off
+	sl_test_feature_set link ${ldev_num} "${lgrp_nums[*]}" "${link_nums[*]}" all off
 	rtn=$?
 	if [[ "${rtn}" != 0 ]]; then
-		sl_test_error_log "${FUNCNAME}" "fec_cntr_set failed [${rtn}]"
+		sl_test_error_log "${FUNCNAME}" "feature_set failed [${rtn}]"
 		return ${rtn}
 	fi
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0
 #
-# Copyright 2025 Hewlett Packard Enterprise Development LP. All rights reserved.
+# Copyright 2025,2026 Hewlett Packard Enterprise Development LP. All rights reserved.
 #
 
 brief="Test the FEC UCW limit during link up check exceeds and sends a link-up-fail notification with reason."
@@ -123,12 +123,12 @@ function main {
 	fi
 
 	sl_test_info_log "${FUNCNAME}" \
-		"link_opt_use_fec_cntr_set on (ldev_num = ${ldev_num}, lgrp_nums = (${lgrp_nums[*]}), link_nums = (${link_nums[*]}))"
+		"sl_test_feature_set link fec_cntr on (ldev_num = ${ldev_num}, lgrp_nums = (${lgrp_nums[*]}), link_nums = (${link_nums[*]}))"
 
-	sl_test_link_opt_use_fec_cntr_set ${ldev_num} "${lgrp_nums[*]}" "${link_nums[*]}" on
+	sl_test_feature_set link ${ldev_num} "${lgrp_nums[*]}" "${link_nums[*]}" fec_cntr on
 	rtn=$?
 	if [[ "${rtn}" != 0 ]]; then
-		sl_test_error_log "${FUNCNAME}" "link_opt_use_fec_cntr_set failed [${rtn}]"
+		sl_test_error_log "${FUNCNAME}" "feature_set failed [${rtn}]"
 		return ${rtn}
 	fi
 

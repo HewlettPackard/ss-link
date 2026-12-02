@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0
 #
-# Copyright 2025 Hewlett Packard Enterprise Development LP. All rights reserved.
+# Copyright 2025,2026 Hewlett Packard Enterprise Development LP. All rights reserved.
 #
 
 function __sl_test_sysfs_conversion_check {
@@ -351,6 +351,281 @@ function sl_test_cmd_check {
 	if [ "${found}" = false ]; then
 		return 1
 	fi
+
+	return 0
+}
+
+function __sl_test_feature_path_get {
+	local type=$1
+	local feature=$2
+	local path
+
+	case "${type}" in
+		ldev)
+			path="${SL_TEST_LDEV_DEBUGFS_DIR}/test/options/${feature}"
+			;;
+		lgrp)
+			path="${SL_TEST_LGRP_DEBUGFS_DIR}/test/options/${feature}"
+			;;
+		link)
+			path="${SL_TEST_LINK_DEBUGFS_DIR}/test/options/${feature}"
+			;;
+		media)
+			path="${SL_TEST_MEDIA_DEBUGFS_DIR}/test/options/${feature}"
+			;;
+		*)
+			sl_test_error_log "${FUNCNAME}" "unsupported feature type (${type})"
+			return 1
+			;;
+	esac
+
+	if [[ ! -e "${path}" ]]; then
+		sl_test_error_log "${FUNCNAME}" "feature file not found (${path})"
+		return 1
+	fi
+
+	echo "${path}"
+	return 0
+}
+
+function __sl_test_feature_state_get {
+	local state=$1
+
+	case "${state,,}" in
+		on|enabled|1)
+		echo "1"
+		return 0
+		;;
+		off|disabled|0)
+		echo "0"
+		return 0
+		;;
+		*)
+			sl_test_error_log "${FUNCNAME}" "unsupported feature state (${state})"
+			return 1
+			;;
+	esac
+}
+
+function sl_test_feature_set {
+	local rtn
+	local type
+	local ldev_num
+	local lgrp_nums
+	local link_nums
+	local media_jack_nums
+	local feature
+	local state
+	local feature_path
+	local feature_value
+	local usage
+	local description
+	local lgrp_num
+	local link_num
+	local jack_num
+	local -a lgrp_num_list
+	local -a link_num_list
+	local -a media_jack_num_list
+	local -a feature_paths
+
+	usage="Usage: ${FUNCNAME} <ldev|lgrp|link|media> ldev_num [lgrp_nums] [link_nums] feature state"
+	description=$(cat <<-EOF
+	Set a debugfs test feature and apply the options to each selected object.
+
+	Mandatory:
+	type           Object type [ldev | lgrp | link | media].
+	ldev_num       Link device number to target.
+	[lgrp_nums]    Link group numbers for lgrp/link targets.
+	[link_nums]    Link numbers for link targets.
+	feature        Feature name under the target object's test/options directory, or all to disable every feature.
+	state          Feature state [on | off].
+
+	Examples:
+	sl_test_feature_set ldev 0 fec_cntr on
+	sl_test_feature_set lgrp 0 "0 1" fec_cntr on
+	sl_test_feature_set link 0 "0 1" "0 1" fec_cntr on
+	sl_test_feature_set media 0 "0 1" cable_state on
+	sl_test_feature_set link 0 "0 1" "0 1" all off
+	sl_test_feature_set media 0 "0 1" all off
+	EOF
+	)
+
+	if [[ "$#" -lt 4 ]]; then
+		echo "${usage}"
+		echo "${description}"
+		return 1
+	fi
+
+	type=$1
+	shift
+
+	case "${type}" in
+		ldev)
+			if [[ "$#" -ne 3 ]]; then
+				echo "${usage}"
+				echo "${description}"
+				return 1
+			fi
+			ldev_num=$1
+			feature=$2
+			state=$3
+			;;
+		lgrp)
+			if [[ "$#" -ne 4 ]]; then
+				echo "${usage}"
+				echo "${description}"
+				return 1
+			fi
+			ldev_num=$1
+			lgrp_nums=$2
+			feature=$3
+			state=$4
+			;;
+		link)
+			if [[ "$#" -ne 5 ]]; then
+				echo "${usage}"
+				echo "${description}"
+				return 1
+			fi
+			ldev_num=$1
+			lgrp_nums=$2
+			link_nums=$3
+			feature=$4
+			state=$5
+			;;
+		media)
+			if [[ "$#" -ne 4 ]]; then
+				echo "${usage}"
+				echo "${description}"
+				return 1
+			fi
+			ldev_num=$1
+			media_jack_nums=$2
+			feature=$3
+			state=$4
+			;;
+		*)
+			echo "${usage}"
+			echo "${description}"
+			return 1
+			;;
+	esac
+
+	__sl_test_ldev_check "${ldev_num}"
+	rtn=$?
+	if [[ "${rtn}" != 0 ]]; then
+		sl_test_error_log "${FUNCNAME}" "ldev_check failed [${rtn}]"
+		return ${rtn}
+	fi
+
+	feature_value=$(__sl_test_feature_state_get "${state}")
+	rtn=$?
+	if [[ "${rtn}" != 0 ]]; then
+		return ${rtn}
+	fi
+
+	if [[ "${feature}" == all ]]; then
+		if [[ "${feature_value}" != 0 ]]; then
+			sl_test_error_log "${FUNCNAME}" "all features can only be disabled"
+			return 1
+		fi
+
+		feature_path=$(__sl_test_feature_path_get "${type}" ".")
+		rtn=$?
+		if [[ "${rtn}" != 0 ]]; then
+			return ${rtn}
+		fi
+
+		for feature_path in "${feature_path}"/*; do
+			[[ -f "${feature_path}" ]] && feature_paths+=("${feature_path}")
+		done
+		if [[ "${#feature_paths[@]}" == 0 ]]; then
+			sl_test_error_log "${FUNCNAME}" "no test features available for ${type}"
+			return 1
+		fi
+	else
+		feature_path=$(__sl_test_feature_path_get "${type}" "${feature}")
+		rtn=$?
+		if [[ "${rtn}" != 0 ]]; then
+			return ${rtn}
+		fi
+		feature_paths=("${feature_path}")
+	fi
+
+	(sl_test_cmd_check "${type}" "${type}_opt_set")
+	rtn=$?
+	if [[ "${rtn}" != 0 ]]; then
+		sl_test_error_log "${FUNCNAME}" "feature apply command unavailable (${type}_opt_set) [${rtn}]"
+		return ${rtn}
+	fi
+
+	for feature_path in "${feature_paths[@]}"; do
+		echo "${feature_value}" > "${feature_path}"
+		rtn=$?
+		if [[ "${rtn}" != 0 ]]; then
+			sl_test_error_log "${FUNCNAME}" "feature write failed (${feature_path}) [${rtn}]"
+			return ${rtn}
+		fi
+	done
+
+	case "${type}" in
+		ldev)
+			echo "${ldev_num}" > "${SL_TEST_LDEV_DEBUGFS_NUM}"
+			__sl_test_write_cmd "${type}_opt_set" "${SL_TEST_LDEV_DEBUGFS_CMD}"
+			rtn=$?
+			if [[ "${rtn}" != 0 ]]; then
+				sl_test_error_log "${FUNCNAME}" "ldev feature apply failed (ldev_num = ${ldev_num}) [${rtn}]"
+				return ${rtn}
+			fi
+			;;
+		lgrp)
+			read -ra lgrp_num_list <<< "${lgrp_nums}"
+			for lgrp_num in "${lgrp_num_list[@]}"; do
+				echo "${ldev_num}" > "${SL_TEST_LDEV_DEBUGFS_NUM}"
+				echo "${lgrp_num}" > "${SL_TEST_LGRP_DEBUGFS_NUM}"
+				__sl_test_write_cmd "${type}_opt_set" "${SL_TEST_LGRP_DEBUGFS_CMD}"
+				rtn=$?
+				if [[ "${rtn}" != 0 ]]; then
+					sl_test_error_log "${FUNCNAME}" "lgrp feature apply failed (ldev_num = ${ldev_num}, lgrp_num = ${lgrp_num}) [${rtn}]"
+					return ${rtn}
+				fi
+			done
+			;;
+		link)
+			read -ra lgrp_num_list <<< "${lgrp_nums}"
+			read -ra link_num_list <<< "${link_nums}"
+			for lgrp_num in "${lgrp_num_list[@]}"; do
+				for link_num in "${link_num_list[@]}"; do
+					echo "${ldev_num}" > "${SL_TEST_LDEV_DEBUGFS_NUM}"
+					echo "${lgrp_num}" > "${SL_TEST_LGRP_DEBUGFS_NUM}"
+					echo "${link_num}" > "${SL_TEST_LINK_DEBUGFS_NUM}"
+					__sl_test_write_cmd "${type}_opt_set" "${SL_TEST_LINK_DEBUGFS_CMD}"
+					rtn=$?
+					if [[ "${rtn}" != 0 ]]; then
+						sl_test_error_log "${FUNCNAME}" "link feature apply failed (ldev_num = ${ldev_num}, lgrp_num = ${lgrp_num}, link_num = ${link_num}) [${rtn}]"
+						return ${rtn}
+					fi
+				done
+			done
+			;;
+		media)
+			read -ra media_jack_num_list <<< "${media_jack_nums}"
+			for jack_num in "${media_jack_num_list[@]}"; do
+				echo "${ldev_num}" > "${SL_TEST_LDEV_DEBUGFS_NUM}"
+				echo "${jack_num}" > "${SL_TEST_MEDIA_DEBUGFS_NUM}"
+				__sl_test_write_cmd "${type}_opt_set" "${SL_TEST_MEDIA_DEBUGFS_CMD}"
+				rtn=$?
+				if [[ "${rtn}" != 0 ]]; then
+					sl_test_error_log "${FUNCNAME}" "media feature apply failed (ldev_num = ${ldev_num}, jack_num = ${jack_num}) [${rtn}]"
+					return ${rtn}
+				fi
+			done
+			;;
+		*)
+			echo "${usage}"
+			return 1
+			;;
+	esac
 
 	return 0
 }
