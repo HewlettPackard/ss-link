@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 
 MAJOR=1
-MINOR=31
+MINOR=32
 
 SW_SYSFS=/sys/class/rossw
 NIC_SYSFS=/sys/class/cxi
@@ -16,6 +16,7 @@ function usage {
         echo "    link_num = link number"
         echo "  option: (omitted option will print all available info for target)"
         echo "    state        = print state info for the target"
+        echo "    config       = print config for the target"
         echo "    link         = print link info for the target"
         echo "    mac          = print mac info for the target"
         echo "    llr          = print llr info for the target"
@@ -44,6 +45,9 @@ elif [ "$#" -eq 2 ] ; then
         case $2 in
                 state )
                         option=state
+                        ;;
+                config )
+                        option=config
                         ;;
                 link )
                         option=link
@@ -723,6 +727,55 @@ function print_ald_state {
         printf "           | is_tx_degraded: ${is_tx_degraded} (lane_map = ${tx_degrade_lane_map}, speed = ${tx_degrade_link_speed}${tx_units})\n"
 }
 
+function print_link_policies {
+        if [ ! -e ${LINK_PATH} ] ; then
+                return
+        fi
+
+        local keep_serdes_up=$(cat ${LINK_PATH}/policies/keep_serdes_up)
+        local use_unsupported_cable=$(cat ${LINK_PATH}/policies/use_unsupported_cable)
+        local use_supported_ss200_cable=$(cat ${LINK_PATH}/policies/use_supported_ss200_cable)
+        local ignore_media_error=$(cat ${LINK_PATH}/policies/ignore_media_error)
+        local fec_mon_ccw_down_limit=$(cat ${LINK_PATH}/policies/fec_mon_ccw_down_limit)
+        local fec_mon_ccw_warn_limit=$(cat ${LINK_PATH}/policies/fec_mon_ccw_warn_limit)
+        local fec_mon_ucw_down_limit=$(cat ${LINK_PATH}/policies/fec_mon_ucw_down_limit)
+        local fec_mon_ucw_warn_limit=$(cat ${LINK_PATH}/policies/fec_mon_ucw_warn_limit)
+        local fec_mon_period_ms=$(cat ${LINK_PATH}/policies/fec_mon_period_ms)
+
+        printf "  policies | keep_serdes_up            = %s\n" "${keep_serdes_up}"
+        printf "           | use_unsupported_cable     = %s\n" "${use_unsupported_cable}"
+        printf "           | use_supported_ss200_cable = %s\n" "${use_supported_ss200_cable}"
+        printf "           | ignore_media_error        = %s\n" "${ignore_media_error}"
+        printf "           | fec_monitor: period = %s ms\n" "${fec_mon_period_ms}"
+        printf "           |              ccw_warn_limit = %s, ucw_warn_limit = %s\n" "${fec_mon_ccw_warn_limit}" "${fec_mon_ucw_warn_limit}"
+        printf "           |              ccw_down_limit = %s, ucw_down_limit = %s\n" "${fec_mon_ccw_down_limit}" "${fec_mon_ucw_down_limit}"
+}
+
+function print_link_config {
+        if [ ! -e ${LINK_PATH} ] ; then
+                return
+        fi
+
+        local hpe_map=$(cat ${LINK_PATH}/config/hpe_map)
+        local pause_map=$(cat ${LINK_PATH}/config/pause_map)
+        local autoneg=$(cat ${LINK_PATH}/config/autoneg)
+        local pml_rec_config=$(cat ${LINK_PATH}/config/pml_recovery)
+        local degrade_config=$(cat ${LINK_PATH}/config/auto_lane_degrade)
+
+        printf "    config | hpe                = %s\n" "${hpe_map}"
+        printf "           | autoneg            = %s\n" "${autoneg}"
+        printf "           | pause              = %s\n" "${pause_map}"
+        printf "           | pml_recovery       = %s\n" "${pml_rec_config}"
+        printf "           | auto_lane_degrade  = %s\n" "${degrade_config}"
+        if [ "${option}" = "config" ] ; then
+                local link_up_timeout=$(cat ${LINK_PATH}/config/link_up_timeout_ms)
+                local link_up_tries_max=$(cat ${LINK_PATH}/config/link_up_tries_max)
+
+                printf "           | link_up_timeout_ms = %s\n" "${link_up_timeout}"
+                printf "           | link_up_tries_max  = %s\n" "${link_up_tries_max}"
+        fi
+}
+
 function print_link {
         if [ ! -e ${LINK_PATH} ] ; then
                 return
@@ -730,18 +783,10 @@ function print_link {
 
         local an_fail_cause=$(cat ${LINK_PATH}/last_autoneg_fail_cause)
         local an_fail_time=$(cat ${LINK_PATH}/last_autoneg_fail_time)
-        local keep_serdes_up=$(cat ${LINK_PATH}/policies/keep_serdes_up)
-        local use_unsupported_cable=$(cat ${LINK_PATH}/policies/use_unsupported_cable)
-        local use_supported_ss200_cable=$(cat ${LINK_PATH}/policies/use_supported_ss200_cable)
-        local ignore_media_error=$(cat ${LINK_PATH}/policies/ignore_media_error)
-        local hpe_map=$(cat ${LINK_PATH}/config/hpe_map)
-        local pause_map=$(cat ${LINK_PATH}/config/pause_map)
-        local autoneg=$(cat ${LINK_PATH}/config/autoneg)
         local caps_pause=$(cat ${LINK_PATH}/caps/pause_map)
         local caps_tech=$(cat ${LINK_PATH}/caps/tech_map)
         local caps_fec=$(cat ${LINK_PATH}/caps/fec_map)
         local caps_hpe=$(cat ${LINK_PATH}/caps/hpe_map)
-        local pml_rec_config=$(cat ${LINK_PATH}/config/pml_recovery)
         local pml_rec_attempts=$(cat ${LINK_PATH}/pml_recovery/pml_rec_attempts)
         local pml_rec_successes=$(cat ${LINK_PATH}/pml_recovery/pml_rec_successes)
         local pml_rec_local_fault_cause=$(cat ${LINK_PATH}/pml_recovery/pml_rec_link_fault_cause)
@@ -753,13 +798,7 @@ function print_link {
         local pml_rec_rate_limit_exceeded=$(cat ${LINK_PATH}/pml_recovery/pml_rec_rate_limit_exceeded)
         local pml_rec_last_down_cause_map=$(cat ${LINK_PATH}/pml_recovery/pml_rec_last_down_cause_map)
         local pml_rec_last_down_time=$(cat ${LINK_PATH}/pml_recovery/pml_rec_last_down_time)
-        local degrade_config=$(cat ${LINK_PATH}/config/auto_lane_degrade)
         local is_recoverable=$(cat ${LINK_PATH}/auto_lane_degrade/is_recoverable)
-        local fec_mon_ccw_down_limit=$(cat ${LINK_PATH}/policies/fec_mon_ccw_down_limit)
-        local fec_mon_ccw_warn_limit=$(cat ${LINK_PATH}/policies/fec_mon_ccw_warn_limit)
-        local fec_mon_ucw_down_limit=$(cat ${LINK_PATH}/policies/fec_mon_ucw_down_limit)
-        local fec_mon_ucw_warn_limit=$(cat ${LINK_PATH}/policies/fec_mon_ucw_warn_limit)
-        local fec_mon_period_ms=$(cat ${LINK_PATH}/policies/fec_mon_period_ms)
 
         print_link_state
 
@@ -806,18 +845,8 @@ function print_link {
                 printf "           | last_up_fail:  no-history\n"
         fi
 
-        printf "  policies | keep_serdes_up            = ${keep_serdes_up}\n"
-        printf "           | use_unsupported_cable     = ${use_unsupported_cable}\n"
-        printf "           | use_supported_ss200_cable = ${use_supported_ss200_cable}\n"
-        printf "           | ignore_media_error        = ${ignore_media_error}\n"
-        printf "           | fec_monitor: period = ${fec_mon_period_ms} ms\n"
-        printf "           |              ccw_warn_limit = ${fec_mon_ccw_warn_limit}, ucw_warn_limit = ${fec_mon_ucw_warn_limit}\n"
-        printf "           |              ccw_down_limit = ${fec_mon_ccw_down_limit}, ucw_down_limit = ${fec_mon_ucw_down_limit}\n"
-        printf "    config | hpe               = ${hpe_map}\n"
-        printf "           | autoneg           = ${autoneg}\n"
-        printf "           | pause             = ${pause_map}\n"
-        printf "           | pml_recovery      = ${pml_rec_config}\n"
-        printf "           | auto_lane_degrade = ${degrade_config}\n"
+        print_link_policies
+        print_link_config
         printf "   autoneg | setting: tech  = ${caps_tech}\n"
         printf "           |          hpe   = ${caps_hpe}\n"
         printf "           |          fec   = ${caps_fec}\n"
@@ -1275,6 +1304,19 @@ case $option in
                         print_lane_state
                 fi
                 exit
+                ;;
+        config )
+                if [ ${num_args} -ge 1 ] ; then
+                        print_header
+                fi
+                if [ ${num_args} -ge 2 ] ; then
+                        print_lgrp
+                fi
+                if [ ${num_args} -ge 3 ] ; then
+                        printf "link%d      | \n" "${LINK}"
+                        print_link_policies
+                        print_link_config
+                fi
                 ;;
         link )
                 if [ ${num_args} -ge 3 ] ; then

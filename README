@@ -98,6 +98,7 @@ Tools:
          link_num = link number
        option: (omitted option will print all available info for target)
          state        = print state for the target
+         config       = print config for the target
          link         = print link info for the target
          mac          = print mac info for the target
          llr          = print llr info for the target
