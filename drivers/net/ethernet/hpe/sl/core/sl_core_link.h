@@ -109,10 +109,6 @@ struct work_struct;
 		SL_LINK_DOWN_CAUSE_AUTONEG_CONFIG             | \
 		SL_LINK_DOWN_ORIGIN_LINK_UP                   | \
 		SL_LINK_DOWN_RETRYABLE)
-#define SL_LINK_DOWN_CAUSE_AUTONEG_CONFIG_MAP (                 \
-		SL_LINK_DOWN_CAUSE_AUTONEG_CONFIG             | \
-		SL_LINK_DOWN_ORIGIN_LINK_UP                   | \
-		SL_LINK_DOWN_RETRYABLE)
 #define SL_LINK_DOWN_CAUSE_PCS_FAULT_MAP (                      \
 		SL_LINK_DOWN_CAUSE_PCS_FAULT                  | \
 		SL_LINK_DOWN_ORIGIN_LINK_UP                   | \
@@ -151,6 +147,10 @@ struct work_struct;
 		SL_LINK_DOWN_ORIGIN_ASYNC)
 #define SL_LINK_DOWN_CAUSE_DOWN_MAP (                           \
 		SL_LINK_DOWN_CAUSE_DOWN                       | \
+		SL_LINK_DOWN_RETRYABLE                        | \
+		SL_LINK_DOWN_ORIGIN_ASYNC)
+#define SL_LINK_DOWN_CAUSE_ALREADY_DOWN_MAP (                   \
+		SL_LINK_DOWN_CAUSE_ALREADY_DOWN               | \
 		SL_LINK_DOWN_RETRYABLE                        | \
 		SL_LINK_DOWN_ORIGIN_ASYNC)
 #define SL_LINK_DOWN_CAUSE_LLR_REPLAY_MAX_MAP (                 \
@@ -220,6 +220,10 @@ struct work_struct;
 		SL_LINK_DOWN_RETRYABLE)
 #define SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE_MAP (      \
 		SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE  | \
+		SL_LINK_DOWN_ORIGIN_LINK_UP                   | \
+		SL_LINK_DOWN_RETRYABLE)
+#define SL_LINK_DOWN_CAUSE_INVALID_STATE_MAP (                  \
+		SL_LINK_DOWN_CAUSE_INVALID_STATE              | \
 		SL_LINK_DOWN_ORIGIN_LINK_UP                   | \
 		SL_LINK_DOWN_RETRYABLE)
 

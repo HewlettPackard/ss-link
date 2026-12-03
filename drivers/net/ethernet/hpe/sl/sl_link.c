@@ -416,6 +416,7 @@ static const char * const sl_link_down_cause_strings[] = {
 	[SL_LINK_DOWN_CAUSE_LF_BIT]                         = "lcl-fault",
 	[SL_LINK_DOWN_CAUSE_RF_BIT]                         = "rmt-fault",
 	[SL_LINK_DOWN_CAUSE_DOWN_BIT]                       = "link-down",
+	[SL_LINK_DOWN_CAUSE_ALREADY_DOWN_BIT]               = "link-already-down",
 	[SL_LINK_DOWN_CAUSE_UP_TRIES_BIT]                   = "up-tries",
 	[SL_LINK_DOWN_CAUSE_AUTONEG_NOMATCH_BIT]            = "autoneg-nomatch",
 	[SL_LINK_DOWN_CAUSE_AUTONEG_BIT]                    = "autoneg-fail",
@@ -464,6 +465,7 @@ static const char * const sl_link_down_cause_strings[] = {
 	[SL_LINK_DOWN_CAUSE_MEDIA_CABLE_TRANSITION_BIT]     = "media-cable-transition",
 	[SL_LINK_DOWN_CAUSE_MEDIA_CABLE_IO_BIT]             = "media-cable-io",
 	[SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE_BIT]  = "media-cable-invalid-state",
+	[SL_LINK_DOWN_CAUSE_INVALID_STATE_BIT]              = "invalid-state",
 
 	[SL_LINK_DOWN_RETRYABLE_BIT]                        = "retryable",
 	[SL_LINK_DOWN_ORIGIN_ASYNC_BIT]                     = "origin-async",

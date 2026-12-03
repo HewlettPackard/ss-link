@@ -478,6 +478,12 @@ void sl_core_hw_link_up_start_work(struct work_struct *work)
 		rtn = sl_core_hw_link_up_start_active_cable(core_link);
 		if (rtn) {
 			sl_core_log_err_trace(core_link, LOG_NAME, "up start work active cable failed [%d]", rtn);
+			sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP);
+			/* start active cable will set the cause map */
+			rtn = sl_core_link_up_fail(core_link);
+			if (rtn)
+				sl_core_log_err_trace(core_link, LOG_NAME,
+						      "up start work link_up_fail failed [%d]", rtn);
 			return;
 		}
 	}
@@ -660,6 +666,7 @@ static int sl_core_hw_link_loopback_config(struct sl_core_link *core_link)
 	rtn = sl_core_hw_link_loopback_config_check(core_link, lgrp_flags);
 	if (rtn) {
 		sl_core_log_err_trace(core_link, LOG_NAME, "loopback_config_check failed [%d]", rtn);
+		/* loopback config check will set the cause */
 		return rtn;
 	}
 
@@ -815,6 +822,7 @@ void sl_core_hw_link_up_work(struct work_struct *work)
 	case -ENOLINK:
 		sl_core_log_warn_trace(core_link, LOG_NAME, "up work loopback config failed in loopback media");
 		sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP);
+		/* loopback config will set the cause */
 		rtn = sl_core_link_up_fail(core_link);
 		if (rtn)
 			sl_core_log_warn_trace(core_link, LOG_NAME, "up work link_up_fail failed [%d]", rtn);
@@ -822,6 +830,7 @@ void sl_core_hw_link_up_work(struct work_struct *work)
 	default:
 		sl_core_log_err_trace(core_link, LOG_NAME, "up work loopback config failed [%d]", rtn);
 		sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP);
+		/* loopback config will set the cause */
 		rtn = sl_core_link_up_fail(core_link);
 		if (rtn)
 			sl_core_log_warn_trace(core_link, LOG_NAME, "up work link_up_fail failed [%d]", rtn);
@@ -1027,7 +1036,7 @@ static void sl_core_hw_link_up_success(struct sl_core_link *core_link)
 	rtn = sl_core_hw_intr_flgs_enable(core_link, SL_CORE_HW_INTR_LINK_FAULT);
 	if (rtn == -EALREADY) {
 		sl_core_log_err_trace(core_link, LOG_NAME, "up success link fault");
-		sl_core_data_link_last_up_fail_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_DOWN_MAP);
+		sl_core_data_link_last_up_fail_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_ALREADY_DOWN_MAP);
 		rtn = sl_core_link_up_fail(core_link);
 		if (rtn)
 			sl_core_log_err_trace(core_link, LOG_NAME, "link_up_fail failed [%d]", rtn);
@@ -1066,6 +1075,10 @@ static void sl_core_hw_link_up_success(struct sl_core_link *core_link)
 		sl_core_log_err(core_link, LOG_NAME, "up success invalid state (link_state = %u %s)",
 				link_state, sl_core_link_state_str(link_state));
 		spin_unlock(&core_link->link.state_lock);
+		sl_core_data_link_last_up_fail_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_INVALID_STATE_MAP);
+		rtn = sl_core_link_up_fail(core_link);
+		if (rtn)
+			sl_core_log_err_trace(core_link, LOG_NAME, "up success link_up_fail failed [%d]", rtn);
 		return;
 	};
 }
@@ -1421,7 +1434,9 @@ void sl_core_hw_link_up_timeout_work(struct work_struct *work)
 	default:
 		sl_core_log_err(core_link, LOG_NAME, "up timeout work invalid state (link_state = %u %s)",
 				link_state, sl_core_link_state_str(link_state));
+		core_link->link.state = SL_CORE_LINK_STATE_TIMEOUT;
 		spin_unlock(&core_link->link.state_lock);
+		sl_core_data_link_last_up_fail_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_INVALID_STATE_MAP);
 		return;
 	}
 

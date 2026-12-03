@@ -35,6 +35,7 @@ enum sl_ctrl_link_cause_counters {
 	LINK_CAUSE_LF,                         /* link local fault                           */
 	LINK_CAUSE_RF,                         /* link remote fault                          */
 	LINK_CAUSE_DOWN,                       /* link down fault                            */
+	LINK_CAUSE_ALREADY_DOWN,               /* link already down fault                    */
 	LINK_CAUSE_UP_TRIES,                   /* link up tries exhaused                     */
 	LINK_CAUSE_AUTONEG_NOMATCH,            /* lp_caps autoneg no match                   */
 	LINK_CAUSE_AUTONEG,                    /* autoneg failure                            */
@@ -83,6 +84,7 @@ enum sl_ctrl_link_cause_counters {
 	LINK_CAUSE_MEDIA_CABLE_TRANSITION,     /* Media cable in power transition            */
 	LINK_CAUSE_MEDIA_CABLE_IO,             /* Media cable IO error                       */
 	LINK_CAUSE_MEDIA_CABLE_INVALID_STATE,  /* Media cable invalid state                  */
+	LINK_CAUSE_INVALID_STATE,              /* invalid state                              */
 	SL_CTRL_LINK_CAUSE_COUNTERS_COUNT
 };
 

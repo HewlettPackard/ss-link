@@ -172,6 +172,7 @@ enum sl_link_down_cause_bit {
 	SL_LINK_DOWN_CAUSE_LF_BIT,
 	SL_LINK_DOWN_CAUSE_RF_BIT,
 	SL_LINK_DOWN_CAUSE_DOWN_BIT,
+	SL_LINK_DOWN_CAUSE_ALREADY_DOWN_BIT,
 	SL_LINK_DOWN_CAUSE_UP_TRIES_BIT,
 	SL_LINK_DOWN_CAUSE_AUTONEG_NOMATCH_BIT,
 	SL_LINK_DOWN_CAUSE_AUTONEG_BIT,
@@ -220,6 +221,7 @@ enum sl_link_down_cause_bit {
 	SL_LINK_DOWN_CAUSE_MEDIA_CABLE_TRANSITION_BIT,
 	SL_LINK_DOWN_CAUSE_MEDIA_CABLE_IO_BIT,
 	SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE_BIT,
+	SL_LINK_DOWN_CAUSE_INVALID_STATE_BIT,
 
 	SL_LINK_DOWN_RETRYABLE_BIT                         = 61,
 	SL_LINK_DOWN_ORIGIN_ASYNC_BIT,
@@ -232,6 +234,7 @@ enum sl_link_down_cause_bit {
 #define SL_LINK_DOWN_CAUSE_LF                         BIT(SL_LINK_DOWN_CAUSE_LF_BIT)                         /* link local fault                           */
 #define SL_LINK_DOWN_CAUSE_RF                         BIT(SL_LINK_DOWN_CAUSE_RF_BIT)                         /* link remote fault                          */
 #define SL_LINK_DOWN_CAUSE_DOWN                       BIT(SL_LINK_DOWN_CAUSE_DOWN_BIT)                       /* link down fault                            */
+#define SL_LINK_DOWN_CAUSE_ALREADY_DOWN               BIT(SL_LINK_DOWN_CAUSE_ALREADY_DOWN_BIT)               /* link already down fault                    */
 #define SL_LINK_DOWN_CAUSE_UP_TRIES                   BIT(SL_LINK_DOWN_CAUSE_UP_TRIES_BIT)                   /* link up tries exhausted                    */
 #define SL_LINK_DOWN_CAUSE_AUTONEG_NOMATCH            BIT(SL_LINK_DOWN_CAUSE_AUTONEG_NOMATCH_BIT)            /* lp_caps autoneg no match                   */
 #define SL_LINK_DOWN_CAUSE_AUTONEG                    BIT(SL_LINK_DOWN_CAUSE_AUTONEG_BIT)                    /* autoneg failure                            */
@@ -280,6 +283,7 @@ enum sl_link_down_cause_bit {
 #define SL_LINK_DOWN_CAUSE_MEDIA_CABLE_TRANSITION     BIT(SL_LINK_DOWN_CAUSE_MEDIA_CABLE_TRANSITION_BIT)     /* Media cable in power transition            */
 #define SL_LINK_DOWN_CAUSE_MEDIA_CABLE_IO             BIT(SL_LINK_DOWN_CAUSE_MEDIA_CABLE_IO_BIT)             /* Media cable IO error                       */
 #define SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE  BIT(SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE_BIT)  /* Media cable invalid state                  */
+#define SL_LINK_DOWN_CAUSE_INVALID_STATE              BIT(SL_LINK_DOWN_CAUSE_INVALID_STATE_BIT)              /* invalid state                              */
 
 
 

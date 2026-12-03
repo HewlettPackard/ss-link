@@ -86,6 +86,7 @@ int sl_ctrl_link_cause_counters_init(struct sl_ctrl_link *ctrl_link)
 	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_LF);
 	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_RF);
 	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_DOWN);
+	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_ALREADY_DOWN);
 	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_UP_TRIES);
 	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_AUTONEG_NOMATCH);
 	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_AUTONEG);
@@ -134,6 +135,7 @@ int sl_ctrl_link_cause_counters_init(struct sl_ctrl_link *ctrl_link)
 	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_MEDIA_CABLE_TRANSITION);
 	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_MEDIA_CABLE_IO);
 	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_MEDIA_CABLE_INVALID_STATE);
+	SL_CTRL_LINK_CAUSE_COUNTER_INIT(ctrl_link, LINK_CAUSE_INVALID_STATE);
 
 	return 0;
 }
@@ -220,6 +222,9 @@ void sl_ctrl_link_cause_counter_inc(struct sl_ctrl_link *ctrl_link, u64 cause_ma
 			break;
 		case SL_LINK_DOWN_CAUSE_DOWN:
 			SL_CTRL_LINK_CAUSE_COUNTER_INC(ctrl_link, LINK_CAUSE_DOWN);
+			break;
+		case SL_LINK_DOWN_CAUSE_ALREADY_DOWN:
+			SL_CTRL_LINK_CAUSE_COUNTER_INC(ctrl_link, LINK_CAUSE_ALREADY_DOWN);
 			break;
 		case SL_LINK_DOWN_CAUSE_UP_TRIES:
 			SL_CTRL_LINK_CAUSE_COUNTER_INC(ctrl_link, LINK_CAUSE_UP_TRIES);
@@ -364,6 +369,9 @@ void sl_ctrl_link_cause_counter_inc(struct sl_ctrl_link *ctrl_link, u64 cause_ma
 			break;
 		case SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE:
 			SL_CTRL_LINK_CAUSE_COUNTER_INC(ctrl_link, LINK_CAUSE_MEDIA_CABLE_INVALID_STATE);
+			break;
+		case SL_LINK_DOWN_CAUSE_INVALID_STATE:
+			SL_CTRL_LINK_CAUSE_COUNTER_INC(ctrl_link, LINK_CAUSE_INVALID_STATE);
 			break;
 		case SL_LINK_DOWN_RETRYABLE:
 		case SL_LINK_DOWN_ORIGIN_ASYNC:
