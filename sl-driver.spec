@@ -82,6 +82,12 @@ Conflicts:  %{name}-kmp
 %description dkms
 DKMS support for Slingshot Link driver
 
+%if %(test "${SHS_C3_BUILD:-0}" = "1" && echo 1 || echo 0)
+%global makefile_name config.mak.nic3
+%else
+%global makefile_name config.mak.nic2
+%endif
+
 %prep
 %setup
 
@@ -90,14 +96,12 @@ mkdir source
 mv "$@" source/
 mkdir obj
 
-%global sl_makefile_name %(echo ${SL_MAKEFILE_NAME})
-
 %build
 for flavor in %flavors_to_build; do
     rm -rf obj/$flavor
     mkdir -p obj/$flavor
     cp -r source/* obj/$flavor/
-    cp obj/$flavor/common/configs/%{sl_makefile_name} obj/$flavor/config.mak
+    cp obj/$flavor/common/configs/%{makefile_name} obj/$flavor/config.mak
     pushd obj/$flavor
     make all-cass STAGING_DIR=$PWD/staging-dir KDIR=%{kernel_source $flavor} %platform_arg %{?_smp_mflags}
     popd
@@ -178,7 +182,7 @@ rm -rf %{buildroot}/${dkms_source_dir}/sl-driver.spec
 rm -rf %{buildroot}/${dkms_source_dir}/usr/Makefile
 
 # QUIRK: copy make configuration into place
-cp source/common/configs/%{sl_makefile_name} %{buildroot}/${dkms_source_dir}/config.mak
+cp source/common/configs/%{makefile_name} %{buildroot}/${dkms_source_dir}/config.mak
 
 sed \
     -e '/^$/d' \
