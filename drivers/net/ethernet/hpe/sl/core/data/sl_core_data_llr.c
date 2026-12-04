@@ -36,7 +36,7 @@ static DEFINE_SPINLOCK(core_llrs_lock);
 		llr->timers[timer_num].data.core_llr   = llr;       \
 		llr->timers[timer_num].data.timer_num  = timer_num; \
 		llr->timers[timer_num].data.work_num   = _work_num; \
-		strncpy(llr->timers[timer_num].data.log,            \
+		strscpy(llr->timers[timer_num].data.log,            \
 			_log, SL_CORE_TIMER_LLR_LOG_SIZE);          \
 	} while (0)
 #define SL_CORE_INTR_LLR_INIT(_llr, _intr_num, _work_num, _log)                             \
@@ -48,7 +48,7 @@ static DEFINE_SPINLOCK(core_llrs_lock);
 		llr->intrs[intr_num].data.core_llr = llr;                                   \
 		llr->intrs[intr_num].data.intr_num = intr_num;                              \
 		llr->intrs[intr_num].data.work_num = _work_num;                             \
-		strncpy(llr->intrs[intr_num].data.log, _log, SL_CORE_HW_INTR_LLR_LOG_SIZE); \
+		strscpy(llr->intrs[intr_num].data.log, _log, SL_CORE_HW_INTR_LLR_LOG_SIZE); \
 	} while (0)
 
 int sl_core_data_llr_new(u8 ldev_num, u8 lgrp_num, u8 llr_num)

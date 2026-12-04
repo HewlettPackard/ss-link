@@ -60,7 +60,7 @@ static DEFINE_SPINLOCK(core_links_lock);
 		link->timers[timer_num].data.link      = link;      \
 		link->timers[timer_num].data.timer_num = timer_num; \
 		link->timers[timer_num].data.work_num  = _work_num; \
-		strncpy(link->timers[timer_num].data.log,           \
+		strscpy(link->timers[timer_num].data.log,           \
 			_log, SL_CORE_TIMER_LINK_LOG_SIZE);         \
 	} while (0)
 
@@ -73,7 +73,7 @@ static DEFINE_SPINLOCK(core_links_lock);
 		link->intrs[intr_num].data.link     = link;                              \
 		link->intrs[intr_num].data.intr_num = intr_num;                          \
 		link->intrs[intr_num].data.work_num = _work_num;                         \
-		strncpy(link->intrs[intr_num].data.log, _log, SL_CORE_HW_INTR_LOG_SIZE); \
+		strscpy(link->intrs[intr_num].data.log, _log, SL_CORE_HW_INTR_LOG_SIZE); \
 	} while (0)
 
 static int sl_core_data_link_init(struct sl_core_lgrp *core_lgrp, u8 link_num, struct sl_core_link *core_link)
