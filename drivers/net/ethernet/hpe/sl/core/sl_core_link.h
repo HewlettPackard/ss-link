@@ -152,7 +152,7 @@ struct work_struct;
 #define SL_LINK_DOWN_CAUSE_ALREADY_DOWN_MAP (                   \
 		SL_LINK_DOWN_CAUSE_ALREADY_DOWN               | \
 		SL_LINK_DOWN_RETRYABLE                        | \
-		SL_LINK_DOWN_ORIGIN_ASYNC)
+		SL_LINK_DOWN_ORIGIN_LINK_UP)
 #define SL_LINK_DOWN_CAUSE_LLR_REPLAY_MAX_MAP (                 \
 		SL_LINK_DOWN_CAUSE_LLR_REPLAY_MAX             | \
 		SL_LINK_DOWN_RETRYABLE                        | \
