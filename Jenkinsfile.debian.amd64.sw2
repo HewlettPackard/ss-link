@@ -7,7 +7,7 @@ def scimageProject_amd64 = new SCImageProject(
         project_name:      'sl-driver',
         build_steps:       'build_r2_sl_driver',
         slack_channel_failure: '#slingshot-team-platform',
-        ct_build_steps:    'build_unified_rosetta2_drivers',
+        ct_build_steps:    'build_r3_sl_driver,build_unified_rosetta2_drivers,build_unified_rosetta3_drivers',
         ct_target_arch:    'ss400',
         tools_branch:      'release/slingshot-3.9',
         sequence_dir:      'tools_r2_amd64.d'
