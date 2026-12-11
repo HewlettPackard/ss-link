@@ -5,6 +5,11 @@
 
 include config.mak
 
+SS_VER := $(sort $(patsubst -DSL_SS%=1,%,$(filter -DSL_SS2=1 -DSL_SS3=1,$(KCPPFLAGS))))
+ifneq (1,$(words $(SS_VER)))
+$(error "Must have SL_SS2 exclusive or SL_SS3 defined!")
+endif
+
 SRCTOP ?= $(shell pwd)
 export SRCTOP
 
@@ -16,6 +21,9 @@ default: all
 
 $(filter-out $(DIRECT_TARGETS),$(MAKECMDGOALS)) :
 	@echo "Running: $@"
+ifdef PLATFORM_SWITCH
+	$(MAKE) -C pkgconfig $(MAKECMDGOALS)
+endif
 	$(MAKE) -C drivers/net/ethernet/hpe/sl $(MAKECMDGOALS)
 ifdef SL_BUILD_TEST
 	$(MAKE) -C drivers/net/ethernet/hpe/sl_test $(MAKECMDGOALS)
@@ -40,11 +48,11 @@ install: $(INSTALL_DIR)
 package:
 	if [ -f config.mak ] ; then mv config.mak .config.mak.prev ; fi
 	cp debian/changelog.template debian/changelog
-	dpkg-buildpackage -uc -us -ui
+	DEB_BUILD_PROFILES=sw$(SS_VER) dpkg-buildpackage -uc -us -ui
 	$(RM) debian/changelog
 	if [ -f .config.mak.prev ] ; then mv .config.mak.prev config.mak ; fi
 	install -d $(STAGING_DIR)/packages
-	mv ../sl-driver*.deb $(STAGING_DIR)/packages
+	mv ../sl-driver-sw$(SS_VER)*.deb $(STAGING_DIR)/packages
 	mv ../sl-driver*.tar.gz $(STAGING_DIR)/packages
 
 ##########################################

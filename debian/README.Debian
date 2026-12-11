@@ -4,3 +4,10 @@ Slingshot Link driver
 This package contains
 
 Slingshot Link driver
+
+Packages are built per switch generation (SS2 or SS3) so that the sw2 and sw3
+packages can coexist on the same image; the platform selects the active set
+at boot.
+
+  Build with: DEB_BUILD_PROFILES=sw2 dpkg-buildpackage ...  (sl-driver-sw2*)
+          or: DEB_BUILD_PROFILES=sw3 dpkg-buildpackage ...  (sl-driver-sw3*)

@@ -1,0 +1,2 @@
+#!/usr/bin/dh-exec
+lib/firmware/sl_cable_db.bin                            opt/hpe/r2/lib/firmware/updates

@@ -8,30 +8,84 @@ Homepage: https://github.hpe.com/hpe/hpc-sshot-sl-driver
 Vcs-Git: https://github.hpe.com/hpe/hpc-sshot-sl-driver.git
 Vcs-Browser: https://github.hpe.com/hpe/hpc-sshot-sl-driver.git
 
-Package: sl-driver
+#
+# ── SW2 (SS2) packages ──────────────────────────────────────────────
+#
+
+Package: sl-driver-sw2
+Build-Profiles: <sw2>
 Architecture: any
 Multi-Arch: same
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Description: Slingshot Link drivers
- Provides kernel modules for controlling a slingshot link
+Provides: sl-driver
+Description: Slingshot Link drivers for SS2
+ Provides kernel modules for controlling a slingshot link on an SS2 switch
 
-Package: sl-driver-dev
+Package: sl-driver-sw2-dev
+Build-Profiles: <sw2>
 Architecture: any
 Multi-Arch: same
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Description: Slingshot Link drivers development support
- Provides header files for developing code that accesses a slingshot link
+Description: Slingshot Link drivers development support for SS2
+ Provides header files and kernel module symbols for developing code that
+ accesses a slingshot link on an SS2 switch
 
-Package: sl-driver-test
-Architecture: any 
+Package: sl-driver-sw2-test
+Build-Profiles: <sw2>
+Architecture: any
 Multi-Arch: same
-Depends: ${shlibs:Depends}, ${misc:Depends}
-Description: Slingshot Link driver tests
- Provides tests for slingshot link driver
+Depends: ${shlibs:Depends}, ${misc:Depends}, sl-driver-sw2
+Description: Slingshot Link driver tests for SS2
+ Provides tests for the slingshot link driver on an SS2 switch
 
-Package: sl-driver-cable-db
+Package: sl-driver-sw2-cable-db
+Build-Profiles: <sw2>
 Architecture: all
 Multi-Arch: foreign
 Depends: ${misc:Depends}
-Description: Slingshot Link driver cable database binary
- Provides the cable compatibility database firmware binary for the Slingshot Link driver.
+Description: Slingshot Link driver cable database binary for SS2
+ Provides an updated cable compatibility database firmware binary for the
+ Slingshot Link driver on an SS2 switch. It installs to lib/firmware/updates,
+ which the kernel firmware loader searches before the copy shipped in
+ sl-driver-sw2.
+
+#
+# ── SW3 (SS3) packages ──────────────────────────────────────────────
+#
+
+Package: sl-driver-sw3
+Build-Profiles: <sw3>
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Provides: sl-driver
+Description: Slingshot Link drivers for SS3
+ Provides kernel modules for controlling a slingshot link on an SS3 switch
+
+Package: sl-driver-sw3-dev
+Build-Profiles: <sw3>
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Slingshot Link drivers development support for SS3
+ Provides header files and kernel module symbols for developing code that
+ accesses a slingshot link on an SS3 switch
+
+Package: sl-driver-sw3-test
+Build-Profiles: <sw3>
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}, sl-driver-sw3
+Description: Slingshot Link driver tests for SS3
+ Provides tests for the slingshot link driver on an SS3 switch
+
+Package: sl-driver-sw3-cable-db
+Build-Profiles: <sw3>
+Architecture: all
+Multi-Arch: foreign
+Depends: ${misc:Depends}
+Description: Slingshot Link driver cable database binary for SS3
+ Provides an updated cable compatibility database firmware binary for the
+ Slingshot Link driver on an SS3 switch. It installs to lib/firmware/updates,
+ which the kernel firmware loader searches before the copy shipped in
+ sl-driver-sw3.

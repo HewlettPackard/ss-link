@@ -1,0 +1,7 @@
+#!/usr/bin/dh-exec
+[arm64] lib/modules/6.12.92-cip25-ls64-slingshot/sshot/sl-test.ko   opt/hpe/r2/lib/modules/6.12.92-cip25-ls64-slingshot/sshot
+[amd64] lib/modules/6.12.92-cip25-amd64-slingshot/sshot/sl-test.ko  opt/hpe/r2/lib/modules/6.12.92-cip25-amd64-slingshot/sshot
+usr/${DEB_HOST_MULTIARCH}/bin/sl_test_lgrp_notifs_read  opt/hpe/r2/bin
+usr/${DEB_HOST_MULTIARCH}/bin/sl_test_file_write        opt/hpe/r2/bin
+scripts/sl_test/sl_test_shell.sh                        opt/hpe/r2/bin
+scripts/sl_test/*                                       opt/hpe/r2/bin/sl_test_scripts

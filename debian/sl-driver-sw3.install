@@ -1,0 +1,6 @@
+#!/usr/bin/dh-exec
+[arm64] lib/modules/6.12.92-cip25-ls64-slingshot/sshot/sl.ko   opt/hpe/r3/lib/modules/6.12.92-cip25-ls64-slingshot/sshot
+[amd64] lib/modules/6.12.92-cip25-amd64-slingshot/sshot/sl.ko  opt/hpe/r3/lib/modules/6.12.92-cip25-amd64-slingshot/sshot
+lib/firmware/sl_fw_ss3_1.00.bin                         opt/hpe/r3/lib/firmware
+lib/firmware/sl_cable_db.bin                            opt/hpe/r3/lib/firmware
+usr/bin/slstat                                          opt/hpe/r3/bin

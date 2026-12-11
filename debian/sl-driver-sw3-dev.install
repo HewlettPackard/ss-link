@@ -1,0 +1,5 @@
+#!/usr/bin/dh-exec
+[amd64] lib/modules/6.12.92-cip25-amd64-slingshot/module.symvers.sl    opt/hpe/r3/lib/modules/6.12.92-cip25-amd64-slingshot
+[arm64] lib/modules/6.12.92-cip25-ls64-slingshot/module.symvers.sl     opt/hpe/r3/lib/modules/6.12.92-cip25-ls64-slingshot
+usr/include/linux/hpe/sl/*.h                                    opt/hpe/r3/include/linux/hpe/sl
+usr/lib/${DEB_HOST_MULTIARCH}/pkgconfig/sl-driver-sw3-dev.pc

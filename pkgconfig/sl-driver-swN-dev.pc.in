@@ -1,0 +1,9 @@
+prefix=/opt/hpe/r@SS_VER@
+includedir=${prefix}/include
+symversdir=${prefix}/lib/modules/@KNL_REL@
+
+Name: sl-driver-sw@SS_VER@-dev
+Description: Slingshot Link drivers development support for SS@SS_VER@ switches.
+Version: 1.0.0
+
+Cflags: -I${includedir}

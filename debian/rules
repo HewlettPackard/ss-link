@@ -4,40 +4,40 @@
 #  so have explicit targets for clean and build
 #  use dh for everything else
 #
+#  Build with: DEB_BUILD_PROFILES=sw2 dpkg-buildpackage ...  (sl-driver-sw2*)
+#          or: DEB_BUILD_PROFILES=sw3 dpkg-buildpackage ...  (sl-driver-sw3*)
+#
 .PHONEY: clean build
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=-all
 
-# ── Derive ROS_VER from DEB_BUILD_PROFILES ──
-ifneq (,$(filter rosetta2,$(DEB_BUILD_PROFILES)))
-  ROS_VER := 2
-else ifneq (,$(filter rosetta3,$(DEB_BUILD_PROFILES)))
-  ROS_VER := 3
-else
-  $(error Set DEB_BUILD_PROFILES to rosetta2 or rosetta3)
+# ── Derive SW_VER from DEB_BUILD_PROFILES ──
+ifneq (,$(filter sw2,$(DEB_BUILD_PROFILES)))
+  SW_VER := 2
 endif
-export ROS_VER
+ifneq (,$(filter sw3,$(DEB_BUILD_PROFILES)))
+  SW_VER := 3
+endif
+ifndef SW_VER
+  $(error Set DEB_BUILD_PROFILES to sw2 or sw3)
+endif
+export SW_VER
 
 # Avoid debhelper to introduce additional linker flags
 override_dh_auto_configure:
 	/bin/true
 
 override_dh_auto_clean:
-	@echo "XXX executing clean XXXXXXXXXXX DEB_TARGET_ARCH $(DEB_TARGET_ARCH)"
-	cp common/configs/config.mak.sw$(ROS_VER).$(DEB_TARGET_ARCH).pkg_build_container config.mak
-	make clean stage_uninstall
+	@echo "XXX executing clean (sw$(SW_VER)) XXXXXXXXXXX DEB_TARGET_ARCH $(DEB_TARGET_ARCH)"
+	cp common/configs/config.mak.sw$(SW_VER).$(DEB_TARGET_ARCH).pkg_build_container config.mak
+	$(MAKE) clean stage_uninstall
 
 override_dh_auto_build:
-	@echo "XXX executing build XXXXXXXXXXX DEB_TARGET_ARCH $(DEB_TARGET_ARCH)"
-	cp common/configs/config.mak.sw$(ROS_VER).$(DEB_TARGET_ARCH).pkg_build_container config.mak
-	make V=1 stage_install
+	@echo "XXX executing build (sw$(SW_VER)) XXXXXXXXXXX DEB_TARGET_ARCH $(DEB_TARGET_ARCH)"
+	cp common/configs/config.mak.sw$(SW_VER).$(DEB_TARGET_ARCH).pkg_build_container config.mak
+	$(MAKE) V=1 stage_install
 
 %:
 	@echo "XXX executing dh $@ XXXXXXXXXXX"
 	dh $@ --without autoreconf --parallel
 	@echo "XXX dh $@ done      XXXXXXXXXXX"
-
-## FIXME: need to do this for sw3   ????  Don't think we do, just did it by
-## parameterizing with ROS_VER.  Maybe this is for something else?
-##  REGARDLESS, Consider looking at the override for
-## dh_shlibdeps in unified_rosetta_drivers/debian_rules, however.
