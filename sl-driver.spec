@@ -137,14 +137,7 @@ rm -rf %{buildroot}/${dkms_source_dir}/contrib/const_structs.checkpatch
 rm -rf %{buildroot}/${dkms_source_dir}/contrib/install_git_hooks.sh
 rm -rf %{buildroot}/${dkms_source_dir}/contrib/spelling.txt
 rm -rf %{buildroot}/${dkms_source_dir}/contrib/style.sh
-rm -rf %{buildroot}/${dkms_source_dir}/debian/changelog.template
-rm -rf %{buildroot}/${dkms_source_dir}/debian/compat
-rm -rf %{buildroot}/${dkms_source_dir}/debian/control
-rm -rf %{buildroot}/${dkms_source_dir}/debian/copyright
-rm -rf %{buildroot}/${dkms_source_dir}/debian/README.Debian
-rm -rf %{buildroot}/${dkms_source_dir}/debian/rules
-rm -rf %{buildroot}/${dkms_source_dir}/debian/sl-driver-dev.install
-rm -rf %{buildroot}/${dkms_source_dir}/debian/sl-driver.install
+rm -rf %{buildroot}/${dkms_source_dir}/debian
 rm -rf %{buildroot}/${dkms_source_dir}/Jenkinsfile.debian
 rm -rf %{buildroot}/${dkms_source_dir}/Jenkinsfile.rpmbuild
 rm -rf %{buildroot}/${dkms_source_dir}/Jenkinsfile.rpmbuild.rhel
