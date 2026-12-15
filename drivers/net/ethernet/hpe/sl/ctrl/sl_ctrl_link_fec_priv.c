@@ -457,15 +457,6 @@ void sl_ctrl_link_fec_mon_work(struct work_struct *work)
 		return;
 	}
 
-	if (sl_core_link_is_pml_recovery_running(sl_core_link_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num,
-								  ctrl_link->ctrl_lgrp->num, ctrl_link->num))) {
-		sl_ctrl_log_warn_trace(ctrl_link, LOG_NAME, "monitor work skipped recovery running");
-		spin_lock(&ctrl_link->fec_data.lock);
-		ctrl_link->fec_mon_refresh_data = true;
-		spin_unlock(&ctrl_link->fec_data.lock);
-		goto start_mon;
-	}
-
 	rtn = sl_ctrl_link_fec_data_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num,
 					ctrl_link->ctrl_lgrp->num, ctrl_link->num, &cw_cntrs, &lane_cntrs,
 					&tail_cntrs);

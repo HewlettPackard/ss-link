@@ -1456,7 +1456,6 @@ void sl_core_hw_link_up_timeout_work(struct work_struct *work)
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]));
-	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_PML_REC_POLL]));
 
 	/* Check media */
 	if (sl_core_hw_link_is_media_present(core_link)) {
@@ -1541,7 +1540,6 @@ void sl_core_hw_link_up_cancel_work(struct work_struct *work)
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]));
-	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_PML_REC_POLL]));
 
 	/* Check media */
 	if (sl_core_hw_link_is_media_present(core_link)) {
@@ -1629,7 +1627,6 @@ void sl_core_hw_link_up_fail_work(struct work_struct *work)
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]));
-	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_PML_REC_POLL]));
 
 	/* Check media */
 	if (sl_core_hw_link_is_media_present(core_link)) {
@@ -1717,7 +1714,6 @@ void sl_core_hw_link_down_work(struct work_struct *work)
 	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]);
 	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]);
 	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]);
-	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_PML_REC_POLL]));
 
 	rtn = sl_core_hw_fec_data_get(core_link, &cw_cntrs, &lane_cntrs, &tail_cntrs);
 	if (rtn)
@@ -1956,243 +1952,6 @@ static void sl_core_hw_link_fault_link_down(struct sl_core_link *core_link)
 	sl_core_data_link_info_map_clr(core_link, SL_CORE_INFO_MAP_NUM_BITS);
 }
 
-static bool sl_core_hw_link_is_pml_rec_window_valid(struct sl_core_link *core_link, ktime_t current_time)
-{
-	sl_core_log_dbg(core_link, LOG_NAME, "is pml rec window valid");
-
-	if (ktime_ms_delta(current_time, core_link->pml_rec.pml_rec_window_start_time) >
-	    core_link->config.pml_rec_rate_limit_window_size_ms)
-		return false;
-
-	return true;
-}
-
-static void sl_core_hw_link_pml_rec_success(struct sl_core_link *core_link)
-{
-	struct sl_ctrl_lgrp      *ctrl_lgrp;
-	union sl_lgrp_notif_info  info;
-	int                       rtn;
-	u64                       data64;
-	u32                       port;
-	struct sl_core_ldev      *core_ldev;
-
-	ctrl_lgrp = sl_ctrl_lgrp_get(core_link->core_lgrp->core_ldev->num, core_link->core_lgrp->num);
-	port = core_link->core_lgrp->num;
-	core_ldev = core_link->core_lgrp->core_ldev;
-
-	sl_core_log_dbg(core_link, LOG_NAME, "pml recovery success (port = %u)", port);
-
-	info.pml_rec_info = core_link->pml_rec.pml_rec_info;
-	rtn = sl_ctrl_lgrp_notif_enqueue(ctrl_lgrp, core_link->num, SL_LGRP_NOTIF_PML_RECOVERY, &info, 0);
-	if (rtn)
-		sl_core_log_warn_trace(core_link, LOG_NAME,
-				       "pml recovery success ctrl_lgrp_notif_enqueue failed [%d]", rtn);
-
-	msleep(200);
-
-	/* restore restart lock on bad cws and ams settings */
-	SL_CSR_READ_LINK(core_ldev, core_link, CFG_RX_PCS, &data64);
-	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS,
-		      core_link->pml_rec.restart_lock_on_bad_cws_save);
-	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS,
-		      core_link->pml_rec.restart_lock_on_bad_ams_save);
-	SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_RX_PCS, data64);
-
-	sl_core_hw_intr_flgs_clr(core_link, SL_CORE_HW_INTR_LINK_FAULT);
-	rtn = sl_core_hw_intr_flgs_enable(core_link, SL_CORE_HW_INTR_LINK_FAULT);
-	if (rtn)
-		sl_core_log_warn_trace(core_link, LOG_NAME,
-				       "pml recovery success intr flgs enable failed [%d]", rtn);
-}
-
-static void sl_core_hw_link_pml_rec_fail(struct sl_core_link *core_link)
-{
-	struct sl_ctrl_lgrp     *ctrl_lgrp;
-	union sl_lgrp_notif_info info;
-	int                      rtn;
-	u64                      pml_rec_last_down_cause_map;
-
-	ctrl_lgrp = sl_ctrl_lgrp_get(core_link->core_lgrp->core_ldev->num, core_link->core_lgrp->num);
-
-	sl_core_log_dbg(core_link, LOG_NAME, "pml recovery fail work");
-
-	info.pml_rec_info = core_link->pml_rec.pml_rec_info;
-	rtn = sl_ctrl_lgrp_notif_enqueue(ctrl_lgrp, core_link->num, SL_LGRP_NOTIF_PML_RECOVERY, &info, 0);
-	if (rtn)
-		sl_media_log_warn_trace(core_link, LOG_NAME,
-					"pml recovery fail work ctrl_lgrp_notif_enqueue failed [%d]", rtn);
-
-	sl_core_hw_link_fault_callback_start(core_link);
-
-	sl_media_jack_led_set(core_link->core_lgrp->core_ldev->num, core_link->core_lgrp->num);
-
-	sl_core_data_link_info_map_clr(core_link, SL_CORE_INFO_MAP_NUM_BITS);
-
-	sl_core_data_link_pml_rec_last_down_cause_map_get(core_link, &pml_rec_last_down_cause_map);
-
-	if (pml_rec_last_down_cause_map & PML_REC_DOWN_CAUSE_LOCAL_FAULT) {
-		sl_core_log_err_trace(core_link, LOG_NAME, "local fault occurred");
-		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_PCS_LOCAL_FAULT);
-		sl_core_data_link_last_down_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_LF_MAP);
-	}
-
-	if (pml_rec_last_down_cause_map & PML_REC_DOWN_CAUSE_LINK_DOWN) {
-		sl_core_log_err_trace(core_link, LOG_NAME, "link down occurred");
-		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_PCS_LINK_DOWN);
-		sl_core_data_link_last_down_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_DOWN_MAP);
-	}
-
-	if (pml_rec_last_down_cause_map & PML_REC_DOWN_CAUSE_REMOTE_FAULT) {
-		sl_core_log_err_trace(core_link, LOG_NAME, "remote fault occurred");
-		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_PCS_REMOTE_FAULT);
-		sl_core_data_link_last_down_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_RF_MAP);
-	}
-
-	sl_core_hw_link_fault_link_down(core_link);
-}
-
-void sl_core_hw_link_pml_rec_poll_work(struct work_struct *work)
-{
-	struct sl_core_link *core_link;
-	ktime_t              current_time;
-	s64                  elapsed_time;
-	char                 cause_str[SL_STR_MAP_STR_SIZE_DEFAULT];
-
-	core_link = container_of(work, struct sl_core_link, work[SL_CORE_WORK_LINK_PML_REC_POLL]);
-
-	sl_core_log_dbg(core_link, LOG_NAME, "pml rec poll work");
-
-	while (1) {
-		if (atomic_read(&core_link->pml_rec.pml_rec_running) == 0)
-			return;
-
-		current_time = ktime_get();
-
-		if (!sl_core_hw_link_is_pml_rec_window_valid(core_link, current_time)) {
-			sl_core_log_dbg(core_link, LOG_NAME, "pml rec poll work window elapsed");
-			core_link->pml_rec.pml_rec_window_start_time   = current_time;
-			core_link->pml_rec.pml_rec_poll_start_time     = current_time;
-			core_link->pml_rec.pml_rec_attempts_total_time = 0;
-		}
-
-		core_link->pml_rec.pml_rec_attempts_total_time = ktime_add(core_link->pml_rec.pml_rec_attempts_total_time,
-									   ktime_sub(current_time, core_link->pml_rec.pml_rec_poll_start_time));
-
-		sl_core_log_dbg(core_link, LOG_NAME, "pml rec poll work (attempt_total_time = %lldms)",
-				ktime_to_ms(core_link->pml_rec.pml_rec_attempts_total_time));
-
-		if (sl_core_hw_pcs_is_pml_rec_success(core_link)) {
-
-			elapsed_time = ktime_ms_delta(current_time, core_link->pml_rec.pml_rec_attempt_start_time);
-
-			sl_core_data_link_pml_rec_down_cause_map_str(core_link->pml_rec.pml_rec_last_down_cause_map,
-								     cause_str, sizeof(cause_str));
-			sl_core_log_warn_trace(core_link, LOG_NAME,
-					       "pml rec poll work successful (elapsed_time = %lldms, down_cause = %s)",
-					       elapsed_time,
-					       cause_str);
-
-			atomic_inc(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_SUCCESSES]);
-			atomic_set(&core_link->pml_rec.pml_rec_running, 0);
-
-			sl_core_hw_link_pml_rec_success(core_link);
-
-			return;
-		}
-
-		if (ktime_ms_delta(current_time, core_link->pml_rec.pml_rec_attempt_start_time) >
-		    core_link->config.pml_rec_timeout_ms) {
-
-			elapsed_time = ktime_ms_delta(current_time, core_link->pml_rec.pml_rec_attempt_start_time);
-
-			sl_core_data_link_pml_rec_down_cause_map_str(core_link->pml_rec.pml_rec_last_down_cause_map,
-								     cause_str, sizeof(cause_str));
-			sl_core_log_err_trace(core_link, LOG_NAME,
-					      "pml rec poll work timedout (elapsed_time = %lldms, down_cause = %s)",
-					      elapsed_time,
-					      cause_str);
-
-			sl_core_data_link_pml_rec_last_down_cause_cntr_inc(core_link);
-
-			atomic_set(&core_link->pml_rec.pml_rec_running, 0);
-
-			sl_core_hw_link_pml_rec_fail(core_link);
-
-			return;
-		}
-
-		if (ktime_to_ms(core_link->pml_rec.pml_rec_attempts_total_time) >
-		    core_link->config.pml_rec_rate_limit_max_time_ms) {
-			sl_core_log_err_trace(core_link, LOG_NAME, "pml rec poll work rate limit exceeded");
-
-			sl_core_data_link_pml_rec_last_down_cause_cntr_inc(core_link);
-
-			atomic_inc(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_RATE_LIMIT_EXCEEDED]);
-			atomic_set(&core_link->pml_rec.pml_rec_running, 0);
-			atomic_set(&core_link->pml_rec.pml_rec_rate_limit_exceeded, 1);
-
-			sl_core_hw_link_pml_rec_fail(core_link);
-
-			return;
-		}
-
-		core_link->pml_rec.pml_rec_poll_start_time = current_time;
-
-		usleep_range(3500, 4000);
-	}
-}
-
-//TODO: Remove for LFR
-// static void sl_core_hw_link_pml_recovery(struct sl_core_link *core_link)
-// {
-// 	ktime_t                   current_time;
-// 	u64                       data64;
-// 	u32                       port;
-// 	struct sl_core_ldev      *core_ldev;
-
-// 	port = core_link->core_lgrp->num;
-// 	core_ldev = core_link->core_lgrp->core_ldev;
-
-// 	sl_core_log_dbg(core_link, LOG_NAME, "pml recovery (port = %u)", port);
-
-// 	// FIXME: this is all constant stuff, move to an init place not runtime
-// 	core_link->pml_rec.pml_rec_info.magic = SL_LINK_PML_REC_MAGIC;
-// 	core_link->pml_rec.pml_rec_info.ver   = SL_LINK_PML_REC_VER;
-// 	core_link->pml_rec.pml_rec_info.size  = sizeof(struct sl_link_pml_rec_info);
-
-// 	atomic_set(&core_link->pml_rec.pml_rec_rate_limit_exceeded, 0);
-// 	atomic_set(&core_link->pml_rec.pml_rec_running, 1);
-
-// 	/* save away old settings and set restart lock on bad cws and ams for recovery */
-// 	SL_CSR_READ_LINK(core_ldev, core_link, CFG_RX_PCS, &data64);
-// 	SL_CSR_GET(core_ldev, &core_link->pml_rec.restart_lock_on_bad_cws_save,
-// 		   CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, data64);
-// 	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 1);
-// 	SL_CSR_GET(core_ldev, &core_link->pml_rec.restart_lock_on_bad_ams_save,
-// 		   CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, data64);
-// 	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
-// 	SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_RX_PCS, data64);
-
-// 	current_time = ktime_get();
-
-// 	if ((core_link->pml_rec.pml_rec_window_start_time == 0) ||
-// 	    (!sl_core_hw_link_is_pml_rec_window_valid(core_link, current_time))) {
-
-// 		core_link->pml_rec.pml_rec_window_start_time   = current_time;
-// 		core_link->pml_rec.pml_rec_attempts_total_time = 0;
-// 	}
-
-// 	core_link->pml_rec.pml_rec_attempt_start_time = current_time;
-// 	core_link->pml_rec.pml_rec_poll_start_time    = current_time;
-
-// 	sl_core_hw_pcs_toggle_lock(core_link);
-
-// 	atomic_inc(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_ATTEMPTS]);
-
-// 	// FIXME: call directly instead of using another work function
-// 	queue_work(core_link->core_lgrp->core_ldev->workqueue, &core_link->work[SL_CORE_WORK_LINK_PML_REC_POLL]);
-// }
-
 static inline void sl_core_hw_link_fault_handling_start(struct sl_core_link *core_link)
 {
 	sl_core_hw_link_fault_callback_start(core_link);
@@ -2215,7 +1974,6 @@ void sl_core_hw_link_fault_intr_work(struct work_struct *work)
 	u64                  replay_ct_max;
 	u32                  port;
 	int                  rtn;
-	// ktime_t              current_time; //TODO: Remove for LFR
 	struct sl_core_ldev *core_ldev;
 
 	core_link = container_of(work, struct sl_core_link, work[SL_CORE_WORK_LINK_FAULT_INTR]);
@@ -2326,49 +2084,6 @@ again:
 		goto link_down;
 	}
 
-	//TODO: LFR will replace this in the future.
-	// if (!sl_core_link_config_is_enable_pml_recovery_set(core_link)) {
-	// 	sl_core_log_dbg(core_link, LOG_NAME, "fault intr work PML recovery not set");
-	// 	goto link_down;
-	// }
-
-	// if (sl_core_link_is_pml_recovery_running(core_link)) {
-	// 	sl_core_log_dbg(core_link, LOG_NAME, "fault intr work PML recovery running already");
-	// 	goto link_down;
-	// }
-
-	// // FIXME: maybe this deserves a pml_rec function
-	// current_time = ktime_get();
-	// if (sl_core_hw_link_is_pml_rec_window_valid(core_link, current_time)) {
-	// 	if (ktime_to_ms(core_link->pml_rec.pml_rec_attempts_total_time) >
-	// 	    core_link->config.pml_rec_rate_limit_max_time_ms) {
-	// 		if (atomic_read(&core_link->pml_rec.pml_rec_rate_limit_exceeded) == 0) {
-	// 			atomic_set(&core_link->pml_rec.pml_rec_rate_limit_exceeded, 1);
-	// 			atomic_inc(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_RATE_LIMIT_EXCEEDED]);
-	// 		}
-	// 		sl_core_log_err_trace(core_link, LOG_NAME,
-	// 				      "fault intr work rate limit exceeded for this window");
-	// 		goto link_down;
-	// 	}
-	// }
-
-	// if (local_fault) {
-	// 	atomic_inc(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_LINK_LOCAL_FAULT_CAUSE]);
-	// 	sl_core_data_link_pml_rec_last_down_cause_map_set(core_link, PML_REC_DOWN_CAUSE_LOCAL_FAULT);
-	// }
-
-	// if (link_down) {
-	// 	atomic_inc(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_LINK_DOWN_CAUSE]);
-	// 	sl_core_data_link_pml_rec_last_down_cause_map_set(core_link, PML_REC_DOWN_CAUSE_LINK_DOWN);
-	// }
-
-	// if (remote_fault) {
-	// 	atomic_inc(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_LINK_REMOTE_FAULT_CAUSE]);
-	// 	sl_core_data_link_pml_rec_last_down_cause_map_set(core_link, PML_REC_DOWN_CAUSE_REMOTE_FAULT);
-	// }
-
-	// sl_core_hw_link_pml_recovery(core_link);
-
 	return;
 
 link_down:
@@ -2439,17 +2154,4 @@ link_down:
 
 out:
 	sl_core_hw_link_fault_link_down(core_link);
-}
-
-int sl_core_hw_link_is_pml_rec_running(struct sl_core_link *core_link, bool *is_pml_rec_running)
-{
-	if (atomic_read(&core_link->pml_rec.pml_rec_running))
-		*is_pml_rec_running = true;
-	else
-		*is_pml_rec_running = false;
-
-	sl_core_log_dbg(core_link, LOG_NAME,
-			"is pml rec running (is_pml_rec_running = %s)", *is_pml_rec_running ? "true" : "false");
-
-	return 0;
 }

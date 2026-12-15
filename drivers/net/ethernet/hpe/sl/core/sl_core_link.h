@@ -364,10 +364,6 @@ struct sl_core_link_config {
 	s32                                 fec_up_ucw_limit;
 	s32                                 fec_up_ccw_limit;
 
-	u32                                 pml_rec_timeout_ms;
-	u32                                 pml_rec_rate_limit_max_time_ms;     /* Max Recovery time per window */
-	u32                                 pml_rec_rate_limit_window_size_ms;  /* Rate Limiter window */
-
 	u32                                 pause_map;
 	u32                                 hpe_map;
 
@@ -393,14 +389,6 @@ struct sl_core_link_fecl_kobj {
 	u8                   lane_num;
 	struct kobject       kobj;
 };
-
-#define PML_REC_DOWN_CAUSE_INVALID       0
-#define PML_REC_DOWN_CAUSE_LINK_DOWN     BIT(1)
-#define PML_REC_DOWN_CAUSE_LOCAL_FAULT   BIT(2)
-#define PML_REC_DOWN_CAUSE_REMOTE_FAULT  BIT(3)
-
-#define PML_REC_DOWN_CAUSE_STR_SIZE     128
-#define PML_REC_DOWN_CAUSE_STR_SIZE_MIN 4
 
 #define SL_CORE_LINK_ALD_HISTORY_NUM_RECORDS 10
 
@@ -461,22 +449,6 @@ struct sl_core_link {
 		time64_t                              llr_max_starvation_time;
 		time64_t                              llr_starved_time;
 	} link;
-
-	struct kobject			     pml_rec_kobj;
-	// FIXME: because of the struct, these elements don't need the prefix
-	struct {
-		struct sl_link_pml_rec_info  pml_rec_info;
-		atomic_t                     pml_rec_running;
-		atomic_t                     pml_rec_rate_limit_exceeded;
-		ktime_t                      pml_rec_window_start_time;
-		ktime_t                      pml_rec_attempt_start_time;
-		ktime_t                      pml_rec_attempts_total_time;
-		ktime_t                      pml_rec_poll_start_time;
-		u64                          pml_rec_last_down_cause_map;
-		time64_t                     pml_rec_last_down_time;
-		u64                          restart_lock_on_bad_cws_save;
-		u64                          restart_lock_on_bad_ams_save;
-	} pml_rec;
 
 	struct {
 		spinlock_t                            data_lock;
@@ -628,11 +600,6 @@ int  sl_core_link_policy_set(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_co
 int  sl_core_link_caps_get(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_link_caps *link_caps);
 
 bool sl_core_link_config_is_ald_enabled(struct sl_core_link *core_link);
-
-bool sl_core_link_config_is_enable_pml_recovery_set(struct sl_core_link *core_link);
-bool sl_core_link_is_pml_recovery_running(struct sl_core_link *core_link);
-
-int  sl_core_link_is_pml_rec_running_get(u8 ldev_num, u8 lgrp_num, u8 link_num, bool *is_pml_rec_running);
 
 int  sl_core_link_speed_get(u8 ldev_num, u8 lgrp_num, u8 link_num, u32 *link_speed);
 int  sl_core_link_clocking_get(struct sl_core_link *core_link, u16 *clocking);

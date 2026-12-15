@@ -172,7 +172,6 @@ $(SL_NAME)-y += \
 	sysfs/sl_sysfs_link_fec_up_check.o    \
 	sysfs/sl_sysfs_link_config.o          \
 	sysfs/sl_sysfs_link_ald.o             \
-	sysfs/sl_sysfs_link_pml_rec.o         \
 	sysfs/sl_sysfs_link_caps.o            \
 	sysfs/sl_sysfs_link_fec.o             \
 	sysfs/sl_sysfs_link_fec_current.o     \

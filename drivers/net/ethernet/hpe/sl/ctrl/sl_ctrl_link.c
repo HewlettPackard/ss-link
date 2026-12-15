@@ -425,12 +425,6 @@ static int sl_ctrl_link_config_set_cmd(struct sl_ctrl_link *ctrl_link, struct sl
 			link_config->fec_up_ucw_limit);
 	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "  fec_up_ccw_limit               = %d",
 			link_config->fec_up_ccw_limit);
-	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "  pml_rec_timeout                = %ums",
-			link_config->pml_rec_timeout_ms);
-	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "  pml_rec_rate_limit_max_time    = %ums",
-			link_config->pml_rec_rate_limit_max_time_ms);
-	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "  pml_rec_rate_limit_window_size = %ums",
-			link_config->pml_rec_rate_limit_window_size_ms);
 	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "  pause_map                      = 0x%X",
 			link_config->pause_map);
 	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "  hpe_map                        = 0x%X",
@@ -465,11 +459,6 @@ static int sl_ctrl_link_config_set_cmd(struct sl_ctrl_link *ctrl_link, struct sl
 	core_link_config.fec_up_check_wait_ms  = link_config->fec_up_check_wait_ms;
 	core_link_config.fec_up_ucw_limit      = link_config->fec_up_ucw_limit;
 	core_link_config.fec_up_ccw_limit      = link_config->fec_up_ccw_limit;
-
-	/* pml recovery config */
-	core_link_config.pml_rec_timeout_ms                = link_config->pml_rec_timeout_ms;
-	core_link_config.pml_rec_rate_limit_max_time_ms    = link_config->pml_rec_rate_limit_max_time_ms;
-	core_link_config.pml_rec_rate_limit_window_size_ms = link_config->pml_rec_rate_limit_window_size_ms;
 
 	/* maps */
 	core_link_config.hpe_map   = link_config->hpe_map;
@@ -1134,28 +1123,6 @@ int sl_ctrl_link_info_map_get(u8 ldev_num, u8 lgrp_num, u8 link_num, u64 *info_m
 	sl_ctrl_link_put_ref(ctrl_link);
 
 	return 0;
-}
-
-int sl_ctrl_link_is_pml_rec_running(u8 ldev_num, u8 lgrp_num, u8 link_num, bool *is_pml_rec_running)
-{
-	int                  rtn;
-	struct sl_ctrl_link *ctrl_link;
-
-	ctrl_link = sl_ctrl_link_get_ref(ldev_num, lgrp_num, link_num);
-	if (!ctrl_link) {
-		sl_ctrl_log_err(NULL, LOG_NAME,
-				"pml rec running get NULL link (ldev_num = %u, lgrp_num = %u, link_num = %u)",
-				ldev_num, lgrp_num, link_num);
-		return -EBADRQC;
-	}
-
-	rtn = sl_core_link_is_pml_rec_running_get(ldev_num, lgrp_num, link_num, is_pml_rec_running);
-	if (rtn)
-		sl_ctrl_log_warn_trace(ctrl_link, LOG_NAME, "pml rec running get failed (rtn = %d)", rtn);
-
-	sl_ctrl_link_put_ref(ctrl_link);
-
-	return rtn;
 }
 
 int sl_ctrl_link_async_down(u8 ldev_num, u8 lgrp_num, u8 link_num, u64 down_cause_map, bool force_down)

@@ -320,32 +320,6 @@ bool sl_core_link_config_is_ald_enabled(struct sl_core_link *core_link)
 	return is_config_set;
 }
 
-bool sl_core_link_config_is_enable_pml_recovery_set(struct sl_core_link *core_link)
-{
-	bool is_config_set;
-
-	spin_lock(&core_link->serdes.data_lock);
-	is_config_set = is_flag_set(core_link->config.flags, SL_LINK_CONFIG_OPT_PML_REC_ENABLE);
-	spin_unlock(&core_link->serdes.data_lock);
-
-	return is_config_set;
-}
-
-bool sl_core_link_is_pml_recovery_running(struct sl_core_link *core_link)
-{
-	if (atomic_read(&core_link->pml_rec.pml_rec_running) == 1) {
-		sl_core_log_err_trace(core_link, LOG_NAME, "pml recovery already running");
-		return true;
-	}
-
-	return false;
-}
-
-int sl_core_link_is_pml_rec_running_get(u8 ldev_num, u8 lgrp_num, u8 link_num, bool *is_pml_rec_running)
-{
-	return sl_core_hw_link_is_pml_rec_running(sl_core_link_get(ldev_num, lgrp_num, link_num), is_pml_rec_running);
-}
-
 int sl_core_link_policy_set(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_core_link_policy *link_policy)
 {
 	struct sl_core_link *core_link;

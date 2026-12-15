@@ -32,7 +32,6 @@ enum {
 	SL_CORE_WORK_LINK_DOWN,
 
 
-	SL_CORE_WORK_LINK_PML_REC_POLL,
 
 	SL_CORE_WORK_LINK_COUNT                         /* must be last */
 };

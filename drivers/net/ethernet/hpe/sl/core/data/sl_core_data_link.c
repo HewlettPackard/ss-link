@@ -144,11 +144,6 @@ static int sl_core_data_link_init(struct sl_core_lgrp *core_lgrp, u8 link_num, s
 	INIT_WORK(&(core_link->work[SL_CORE_WORK_LINK_DOWN]),
 		sl_core_hw_link_down_work);
 
-	/* ----- pml recovery ----- */
-
-	INIT_WORK(&(core_link->work[SL_CORE_WORK_LINK_PML_REC_POLL]),
-		  sl_core_hw_link_pml_rec_poll_work);
-
 	/* ----- an ----- */
 
 	spin_lock_init(&(core_link->an.data_lock));
@@ -310,7 +305,6 @@ static void sl_core_data_link_free(struct sl_core_link *core_link)
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]));
-	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_PML_REC_POLL]));
 
 	sl_core_hw_intr_hdlr_unregister(core_link);
 }
@@ -1224,69 +1218,6 @@ int sl_core_data_link_ald_rx_link_speed_get(struct sl_core_link *core_link, u16 
 	return 0;
 }
 
-int sl_core_data_link_pml_rec_attempts_get(struct sl_core_link *core_link, int *attempts)
-{
-	*attempts = atomic_read(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_ATTEMPTS]);
-
-	return 0;
-}
-
-int sl_core_data_link_pml_rec_successes_get(struct sl_core_link *core_link, int *successes)
-{
-	*successes = atomic_read(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_SUCCESSES]);
-
-	return 0;
-}
-
-int sl_core_data_link_pml_rec_link_fault_cause_get(struct sl_core_link *core_link, int *fault_cause)
-{
-	*fault_cause = atomic_read(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_LINK_LOCAL_FAULT_CAUSE]);
-
-	return 0;
-}
-
-int sl_core_data_link_pml_rec_link_down_cause_get(struct sl_core_link *core_link, int *down_cause)
-{
-	*down_cause = atomic_read(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_LINK_DOWN_CAUSE]);
-
-	return 0;
-}
-
-int sl_core_data_link_pml_rec_link_remote_fault_cause_get(struct sl_core_link *core_link, int *remote_fault_cause)
-{
-	*remote_fault_cause = atomic_read(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_LINK_REMOTE_FAULT_CAUSE]);
-
-	return 0;
-}
-
-int sl_core_data_link_pml_rec_link_fault_failed_cause_get(struct sl_core_link *core_link, int *fault_failed_cause)
-{
-	*fault_failed_cause = atomic_read(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_LINK_LOCAL_FAULT_FAILED_CAUSE]);
-
-	return 0;
-}
-
-int sl_core_data_link_pml_rec_link_down_failed_cause_get(struct sl_core_link *core_link, int *down_failed_cause)
-{
-	*down_failed_cause = atomic_read(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_LINK_DOWN_FAILED_CAUSE]);
-
-	return 0;
-}
-
-int sl_core_data_link_pml_rec_link_remote_fault_failed_cause_get(struct sl_core_link *core_link, int *remote_fault_failed_cause)
-{
-	*remote_fault_failed_cause = atomic_read(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_LINK_REMOTE_FAULT_FAILED_CAUSE]);
-
-	return 0;
-}
-
-int sl_core_data_link_pml_rec_rate_limit_exceeded_get(struct sl_core_link *core_link, int *rate_limit_exceeded)
-{
-	*rate_limit_exceeded = atomic_read(&core_link->pml_rec.pml_rec_info.pml_rec_counters[SL_LINK_PML_REC_RATE_LIMIT_EXCEEDED]);
-
-	return 0;
-}
-
 int sl_core_data_link_fec_up_settle_wait_ms_get(struct sl_core_link *core_link, u32 *fec_settle_wait_ms)
 {
 	spin_lock(&core_link->link.data_lock);
@@ -1329,90 +1260,6 @@ int sl_core_data_link_fec_up_ccw_limit_get(struct sl_core_link *core_link, s32 *
 	sl_core_log_dbg(core_link, LOG_NAME, "get (fec_up_ccw_limit = %d)", *fec_up_ccw_limit);
 
 	return 0;
-}
-
-void sl_core_data_link_pml_rec_last_down_cause_map_set(struct sl_core_link *core_link, u64 cause)
-{
-	unsigned long irq_flags;
-	u64           cause_map;
-
-	spin_lock_irqsave(&core_link->irq_data_lock, irq_flags);
-	core_link->pml_rec.pml_rec_last_down_cause_map |= cause;
-	cause_map = core_link->pml_rec.pml_rec_last_down_cause_map;
-	core_link->pml_rec.pml_rec_last_down_time = ktime_get_real_seconds();
-	spin_unlock_irqrestore(&core_link->irq_data_lock, irq_flags);
-
-	sl_core_log_dbg(core_link, LOG_NAME, "pml rec last down cause map set (cause_map = 0x%016llX)", cause_map);
-}
-
-int sl_core_data_link_pml_rec_last_down_cause_map_get(struct sl_core_link *core_link, u64 *pml_rec_last_down_cause_map)
-{
-	unsigned long irq_flags;
-
-	spin_lock_irqsave(&core_link->irq_data_lock, irq_flags);
-	*pml_rec_last_down_cause_map = core_link->pml_rec.pml_rec_last_down_cause_map;
-	spin_unlock_irqrestore(&core_link->irq_data_lock, irq_flags);
-
-	sl_core_log_dbg(core_link, LOG_NAME,
-			"pml rec last down cause map get (cause_map = 0x%016llX)", *pml_rec_last_down_cause_map);
-
-	return 0;
-}
-
-int sl_core_data_link_pml_rec_last_down_cause_map_info_get(struct sl_core_link *core_link,
-							   u64 *pml_rec_last_down_cause_map,
-							   time64_t *pml_rec_last_down_time)
-{
-	unsigned long irq_flags;
-
-	spin_lock_irqsave(&core_link->irq_data_lock, irq_flags);
-	*pml_rec_last_down_cause_map = core_link->pml_rec.pml_rec_last_down_cause_map;
-	*pml_rec_last_down_time = core_link->pml_rec.pml_rec_last_down_time;
-	spin_unlock_irqrestore(&core_link->irq_data_lock, irq_flags);
-
-	sl_core_log_dbg(core_link, LOG_NAME,
-			"pml rec last down cause map get (cause_map = 0x%016llX)", *pml_rec_last_down_cause_map);
-
-	return 0;
-}
-
-void sl_core_data_link_pml_rec_last_down_cause_cntr_inc(struct sl_core_link *core_link)
-{
-	u64 pml_rec_last_down_cause_map;
-
-	sl_core_log_dbg(core_link, LOG_NAME, "pml rec last down cause cntr inc");
-
-	sl_core_data_link_pml_rec_last_down_cause_map_get(core_link, &pml_rec_last_down_cause_map);
-
-	if (pml_rec_last_down_cause_map & PML_REC_DOWN_CAUSE_LOCAL_FAULT)
-		atomic_inc(&core_link->pml_rec.pml_rec_info.pml_rec_counters
-			   [SL_LINK_PML_REC_LINK_LOCAL_FAULT_FAILED_CAUSE]);
-
-	if (pml_rec_last_down_cause_map & PML_REC_DOWN_CAUSE_LINK_DOWN)
-		atomic_inc(&core_link->pml_rec.pml_rec_info.pml_rec_counters
-			   [SL_LINK_PML_REC_LINK_DOWN_FAILED_CAUSE]);
-
-	if (pml_rec_last_down_cause_map & PML_REC_DOWN_CAUSE_REMOTE_FAULT)
-		atomic_inc(&core_link->pml_rec.pml_rec_info.pml_rec_counters
-			   [SL_LINK_PML_REC_LINK_REMOTE_FAULT_FAILED_CAUSE]);
-}
-
-static const char * const sl_core_data_link_pml_rec_down_cause_strings[] = {
-	[PML_REC_DOWN_CAUSE_LINK_DOWN]    = "link-down",
-	[PML_REC_DOWN_CAUSE_LOCAL_FAULT]  = "lcl-fault",
-	[PML_REC_DOWN_CAUSE_REMOTE_FAULT] = "rmt-fault",
-};
-
-static const struct sl_str_map sl_core_data_link_pml_rec_down_cause_str_map = {
-	.strings     = sl_core_data_link_pml_rec_down_cause_strings,
-	.num_strings = ARRAY_SIZE(sl_core_data_link_pml_rec_down_cause_strings),
-};
-
-int sl_core_data_link_pml_rec_down_cause_map_str(unsigned long cause_map, char *cause_str, unsigned int cause_str_size)
-{
-	return sl_str_map_create(cause_map,
-				 &sl_core_data_link_pml_rec_down_cause_str_map,
-				 cause_str, cause_str_size);
 }
 
 void sl_core_data_link_high_ser_time_set(struct sl_core_link *core_link)

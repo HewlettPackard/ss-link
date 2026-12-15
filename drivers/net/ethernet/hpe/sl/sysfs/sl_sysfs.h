@@ -110,9 +110,6 @@ void sl_sysfs_link_policy_delete(struct sl_ctrl_link *ctrl_link);
 int  sl_sysfs_link_ald_create(struct sl_core_link *core_link, struct kobject *parent_kobj);
 void sl_sysfs_link_ald_delete(struct sl_core_link *core_link);
 
-int  sl_sysfs_link_pml_rec_create(struct sl_core_link *core_link, struct kobject *parent_kobj);
-void sl_sysfs_link_pml_rec_delete(struct sl_core_link *core_link);
-
 int  sl_sysfs_link_fec_create(struct sl_ctrl_link *ctrl_link);
 void sl_sysfs_link_fec_delete(struct sl_ctrl_link *ctrl_link);
 

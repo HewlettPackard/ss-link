@@ -241,58 +241,6 @@ void sl_core_hw_pcs_stop(struct sl_core_link *core_link)
 	SL_CSR_FLUSH_LINK_NUM(core_ldev, core_link, CFG_PCS_SUBPORT);
 }
 
-void sl_core_hw_pcs_toggle_lock(struct sl_core_link *core_link)
-{
-	u64                  data64;
-	u32                  port;
-	struct sl_core_ldev *core_ldev;
-
-	port = core_link->core_lgrp->num;
-	core_ldev = core_link->core_lgrp->core_ldev;
-
-	sl_core_log_dbg(core_link, LOG_NAME, "toggle lock (port = %u)", port);
-
-	SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, &data64);
-	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_SUBPORT_ENABLE_LOCK, 0);
-	SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, data64);
-
-	SL_CSR_READ_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, &data64);
-	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_SUBPORT_ENABLE_LOCK, 1);
-	SL_CSR_WRITE_LINK_NUM(core_ldev, core_link, CFG_RX_PCS_SUBPORT, data64);
-
-	SL_CSR_FLUSH_LINK(core_ldev, core_link, CFG_RX_PCS);
-}
-
-bool sl_core_hw_pcs_is_pml_rec_success(struct sl_core_link *core_link)
-{
-	u64                  data64;
-	u32                  port;
-	struct sl_core_ldev *core_ldev;
-	u64                  locked;
-	u64                  aligned;
-	u64                  fault;
-	u64                  local_fault;
-
-	port = core_link->core_lgrp->num;
-	core_ldev = core_link->core_lgrp->core_ldev;
-
-	SL_CSR_READ_LINK(core_ldev, core_link, STS_RX_PCS_AM_LOCK, &data64);
-	SL_CSR_GET(core_ldev, &locked, STS_RX_PCS_AM_LOCK_AM_LOCK, data64);
-
-	SL_CSR_READ_LINK_NUM(core_ldev, core_link, STS_RX_PCS_SUBPORT, &data64);
-	SL_CSR_GET(core_ldev, &aligned, STS_RX_PCS_SUBPORT_ALIGN_STATUS, data64);
-	SL_CSR_GET(core_ldev, &fault, STS_RX_PCS_SUBPORT_FAULT, data64);
-	SL_CSR_GET(core_ldev, &local_fault, STS_RX_PCS_SUBPORT_LOCAL_FAULT, data64);
-
-	sl_core_log_dbg(core_link, LOG_NAME,
-			"is pml rec success (port = %u, aligned = %s, locked = %s, fault = %s, local_fault = %s)",
-			port, (aligned) ? "yes" : "no",
-			(locked == core_link->pcs.settings.rx_am_lock_lanes) ? "yes" : "no",
-			(fault) ? "yes" : "no", (local_fault) ? "yes" : "no");
-
-	return (aligned && (locked == core_link->pcs.settings.rx_am_lock_lanes) && !fault && !local_fault);
-}
-
 bool sl_core_hw_pcs_is_ok(struct sl_core_link *core_link)
 {
 	u32                  port;

@@ -825,13 +825,11 @@ function print_link_config {
         local hpe_map=$(cat ${LINK_PATH}/config/hpe_map)
         local pause_map=$(cat ${LINK_PATH}/config/pause_map)
         local autoneg=$(cat ${LINK_PATH}/config/autoneg)
-        local pml_rec_config=$(cat ${LINK_PATH}/config/pml_recovery)
         local ald_config=$(cat ${LINK_PATH}/config/ald)
 
         printf "    config | hpe          = %s\n" "${hpe_map}"
         printf "           | autoneg      = %s\n" "${autoneg}"
         printf "           | pause        = %s\n" "${pause_map}"
-        printf "           | pml_recovery = %s\n" "${pml_rec_config}"
         printf "           | ald          = %s\n" "${ald_config}"
         if [ "${option}" = "config" ] ; then
                 local link_up_timeout=$(cat ${LINK_PATH}/config/link_up_timeout_ms)
@@ -853,17 +851,6 @@ function print_link {
         local caps_tech=$(cat ${LINK_PATH}/caps/tech_map)
         local caps_fec=$(cat ${LINK_PATH}/caps/fec_map)
         local caps_hpe=$(cat ${LINK_PATH}/caps/hpe_map)
-        local pml_rec_attempts=$(cat ${LINK_PATH}/pml_recovery/pml_rec_attempts)
-        local pml_rec_successes=$(cat ${LINK_PATH}/pml_recovery/pml_rec_successes)
-        local pml_rec_local_fault_cause=$(cat ${LINK_PATH}/pml_recovery/pml_rec_link_fault_cause)
-        local pml_rec_down_cause=$(cat ${LINK_PATH}/pml_recovery/pml_rec_link_down_cause)
-        local pml_rec_remote_fault_cause=$(cat ${LINK_PATH}/pml_recovery/pml_rec_link_remote_fault_cause)
-        local pml_rec_local_fault_failed_cause=$(cat ${LINK_PATH}/pml_recovery/pml_rec_link_fault_failed_cause)
-        local pml_rec_down_failed_cause=$(cat ${LINK_PATH}/pml_recovery/pml_rec_link_down_failed_cause)
-        local pml_rec_remote_fault_failed_cause=$(cat ${LINK_PATH}/pml_recovery/pml_rec_link_remote_fault_failed_cause)
-        local pml_rec_rate_limit_exceeded=$(cat ${LINK_PATH}/pml_recovery/pml_rec_rate_limit_exceeded)
-        local pml_rec_last_down_cause_map=$(cat ${LINK_PATH}/pml_recovery/pml_rec_last_down_cause_map)
-        local pml_rec_last_down_time=$(cat ${LINK_PATH}/pml_recovery/pml_rec_last_down_time)
 
         print_link_state
 
@@ -916,16 +903,6 @@ function print_link {
         printf "           |          hpe   = ${caps_hpe}\n"
         printf "           |          fec   = ${caps_fec}\n"
         printf "           |          pause = ${caps_pause}\n"
-        printf "  recovery | down_cause: ${pml_rec_last_down_time}   ${pml_rec_last_down_cause_map}\n"
-        printf "           | counters:                  attempts = ${pml_rec_attempts}\n"
-        printf "           |                           successes = ${pml_rec_successes}\n"
-        printf "           |                 rate_limit_exceeded = ${pml_rec_rate_limit_exceeded}\n"
-        printf "           |                     link_down_cause = ${pml_rec_down_cause}\n"
-        printf "           |              link_down_failed_cause = ${pml_rec_down_failed_cause}\n"
-        printf "           |                   local_fault_cause = ${pml_rec_local_fault_cause}\n"
-        printf "           |            local_fault_failed_cause = ${pml_rec_local_fault_failed_cause}\n"
-        printf "           |                  remote_fault_cause = ${pml_rec_remote_fault_cause}\n"
-        printf "           |           remote_fault_failed_cause = ${pml_rec_remote_fault_failed_cause}\n"
 
 	print_ald_state
 }

@@ -275,27 +275,6 @@ static ssize_t ald_show(struct kobject *kobj, struct kobj_attribute *kattr, char
 	return sysfs_emit(buf, "%s\n", is_ald_enabled ? SL_SYSFS_STR_ENABLED : SL_SYSFS_STR_DISABLED);
 }
 
-static ssize_t pml_recovery_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
-{
-	int                  rtn;
-	struct sl_ctrl_link *ctrl_link;
-	u32                  options;
-
-	ctrl_link = container_of(kobj, struct sl_ctrl_link, config_kobj);
-
-	rtn = sl_ctrl_data_link_config_options_get(ctrl_link, &options);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
-
-	sl_log_dbg(ctrl_link, LOG_BLOCK, LOG_NAME,
-		   "pml recovery show (options = 0x%X)", options);
-
-	if (is_flag_set(options, SL_LINK_CONFIG_OPT_PML_REC_ENABLE))
-		return sysfs_emit(buf, SL_SYSFS_STR_ENABLED "\n");
-
-	return sysfs_emit(buf, SL_SYSFS_STR_DISABLED "\n");
-}
-
 static struct kobj_attribute link_up_timeout_ms    = __ATTR_RO(link_up_timeout_ms);
 static struct kobj_attribute link_up_tries_max_ms  = __ATTR_RO(link_up_tries_max);
 static struct kobj_attribute fec_up_settle_wait_ms = __ATTR_RO(fec_up_settle_wait_ms);
@@ -307,7 +286,6 @@ static struct kobj_attribute pause_map             = __ATTR_RO(pause_map);
 static struct kobj_attribute hpe_map               = __ATTR_RO(hpe_map);
 static struct kobj_attribute autoneg               = __ATTR_RO(autoneg);
 static struct kobj_attribute ald                   = __ATTR_RO(ald);
-static struct kobj_attribute pml_recovery          = __ATTR_RO(pml_recovery);
 
 static struct attribute *link_config_attrs[] = {
 	&link_up_timeout_ms.attr,
@@ -321,7 +299,6 @@ static struct attribute *link_config_attrs[] = {
 	&hpe_map.attr,
 	&autoneg.attr,
 	&ald.attr,
-	&pml_recovery.attr,
 	NULL
 };
 ATTRIBUTE_GROUPS(link_config);

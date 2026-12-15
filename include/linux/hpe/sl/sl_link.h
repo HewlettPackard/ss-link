@@ -6,7 +6,6 @@
 
 #include <linux/bitops.h>
 #include <linux/kobject.h>
-#include <linux/atomic.h>
 
 struct sl_lgrp;
 struct sl_link;
@@ -68,7 +67,7 @@ struct sl_link_caps {
 				 SL_LINK_CONFIG_HPE_LLR)
 
 #define SL_LINK_CONFIG_MAGIC 0x6c6b6366
-#define SL_LINK_CONFIG_VER   2
+#define SL_LINK_CONFIG_VER   3
 struct sl_link_config {
 	u32 magic;
 	u32 ver;
@@ -82,10 +81,6 @@ struct sl_link_config {
 	s32 fec_up_ucw_limit;
 	s32 fec_up_ccw_limit;
 
-	u32 pml_rec_timeout_ms;
-	u32 pml_rec_rate_limit_max_time_ms;
-	u32 pml_rec_rate_limit_window_size_ms;
-
 	u32 pause_map;
 	u32 hpe_map;
 
@@ -96,7 +91,6 @@ struct sl_link_config {
 #define SL_LINK_CONFIG_OPT_AUTONEG_CONTINUOUS_ENABLE BIT(1) /* Continuous autoneg attempts */
 #define SL_LINK_CONFIG_OPT_ALD_ENABLE                BIT(4) /* Auto Lane Degrade           */
 #define SL_LINK_CONFIG_OPT_LOS_LOL_UP_FAIL_HIDE      BIT(5) /* Hide los and lol reporting  */
-#define SL_LINK_CONFIG_OPT_PML_REC_ENABLE            BIT(6) /* PML Recovery                */
 /* BIT 30 Reserved */
 /* BIT 31 Reserved */
 
@@ -139,31 +133,6 @@ struct sl_link_ald_ready_info {
 	u32 rx_fecl_health_good; /* RX FECL health good map read */
 	u8  rx_pls_available;    /* RX physical lanes available map read */
 	u8  lp_pls_available;    /* LP physical lanes available map read */
-};
-
-enum sl_link_pml_rec_counters {
-	SL_LINK_PML_REC_ATTEMPTS,
-	SL_LINK_PML_REC_SUCCESSES,
-	// FIXME: the causes need to be named better
-	SL_LINK_PML_REC_LINK_LOCAL_FAULT_CAUSE,
-	SL_LINK_PML_REC_LINK_DOWN_CAUSE,
-	SL_LINK_PML_REC_LINK_REMOTE_FAULT_CAUSE,
-	SL_LINK_PML_REC_LINK_LOCAL_FAULT_FAILED_CAUSE,
-	SL_LINK_PML_REC_LINK_DOWN_FAILED_CAUSE,
-	SL_LINK_PML_REC_LINK_REMOTE_FAULT_FAILED_CAUSE,
-	SL_LINK_PML_REC_RATE_LIMIT_EXCEEDED,
-
-	SL_LINK_PML_REC_NUM_COUNTERS,
-};
-
-#define SL_LINK_PML_REC_MAGIC 0x013309a9
-#define SL_LINK_PML_REC_VER   1
-struct sl_link_pml_rec_info {
-	u32      magic;
-	u32      size;
-	u32      ver;
-
-	atomic_t pml_rec_counters[SL_LINK_PML_REC_NUM_COUNTERS];
 };
 
 #define SL_LINK_POLICY_OPT_KEEP_SERDES_UP            BIT(0) /* Keep serdes running when link is down                   */
@@ -333,7 +302,5 @@ int         sl_link_down_cause_map_with_info_str(u64 cause_map, char *cause_str,
 int         sl_link_info_map_str(u64 info_map, char *info_map_str, unsigned int info_map_str_size);
 const char *sl_link_config_pause_str(u32 config);
 const char *sl_link_config_hpe_str(u32 config);
-
-int sl_link_is_pml_rec_running(struct sl_link *link, bool *is_pml_rec_running);
 
 #endif /* _LINUX_SL_LINK_H_ */

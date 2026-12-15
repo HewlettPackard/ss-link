@@ -362,8 +362,6 @@ const char *sl_lgrp_notif_str(u32 notif)
 		return "an-error";
 	case SL_LGRP_NOTIF_ALD:
 		return "ald";
-	case SL_LGRP_NOTIF_PML_RECOVERY:
-		return "pml-recovery";
 	case SL_LGRP_NOTIF_LINK_DOWN_REQ:
 		return "link-down-request";
 	case SL_LGRP_NOTIF_ALD_NOT_READY:

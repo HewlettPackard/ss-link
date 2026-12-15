@@ -98,7 +98,6 @@ static const char *notif_names[] = {
 	"an-timeout",
 	"an-error",
 	"ald",
-	"pml-recovery",
 	"link-down-request",
 	"ald-not-ready",
 	"unknown",
