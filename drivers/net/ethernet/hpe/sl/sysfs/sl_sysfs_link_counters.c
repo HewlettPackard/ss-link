@@ -578,21 +578,21 @@ static ssize_t cause_intr_fault_enable_show(struct kobject *kobj, struct kobj_at
 	return sysfs_emit(buf, "%u\n", counter);
 }
 
-static ssize_t cause_intr_lane_degrade_enable_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
+static ssize_t cause_intr_ald_enable_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
 {
 	struct sl_ctrl_link *ctrl_link;
-	u32                  counter;
+	int                  counter;
 	int                  rtn;
 
 	ctrl_link = container_of(kobj, struct sl_ctrl_link, counters_kobj);
 
-	rtn = sl_ctrl_link_cause_counters_get(ctrl_link, LINK_CAUSE_INTR_LANE_DEGRADE_ENABLE, &counter);
+	rtn = sl_ctrl_link_cause_counters_get(ctrl_link, LINK_CAUSE_INTR_ALD_ENABLE, &counter);
 	if (rtn)
 		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
 
-	sl_log_dbg(ctrl_link, LOG_BLOCK, LOG_NAME, "link cause intr lane degrade enable show (counter = %u)", counter);
+	sl_log_dbg(ctrl_link, LOG_BLOCK, LOG_NAME, "link cause intr ald enable show (counter = %d)", counter);
 
-	return sysfs_emit(buf, "%u\n", counter);
+	return sysfs_emit(buf, "%d\n", counter);
 }
 
 static ssize_t cause_timeout_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
@@ -1593,6 +1593,57 @@ static ssize_t cause_media_cable_invalid_state_show(struct kobject *kobj, struct
 	return sysfs_emit(buf, "%u\n", counter);
 }
 
+static ssize_t cause_ald_enable_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
+{
+	struct sl_ctrl_link *ctrl_link;
+	int                  counter;
+	int                  rtn;
+
+	ctrl_link = container_of(kobj, struct sl_ctrl_link, counters_kobj);
+
+	rtn = sl_ctrl_link_cause_counters_get(ctrl_link, LINK_CAUSE_ALD_ENABLE, &counter);
+	if (rtn)
+		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+
+	sl_log_dbg(ctrl_link, LOG_BLOCK, LOG_NAME, "ald enable show (counter = %d)", counter);
+
+	return sysfs_emit(buf, "%d\n", counter);
+}
+
+static ssize_t cause_ald_rx_fail_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
+{
+	struct sl_ctrl_link *ctrl_link;
+	int                  counter;
+	int                  rtn;
+
+	ctrl_link = container_of(kobj, struct sl_ctrl_link, counters_kobj);
+
+	rtn = sl_ctrl_link_cause_counters_get(ctrl_link, LINK_CAUSE_ALD_RX_FAIL, &counter);
+	if (rtn)
+		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+
+	sl_log_dbg(ctrl_link, LOG_BLOCK, LOG_NAME, "ald rx fail show (counter = %d)", counter);
+
+	return sysfs_emit(buf, "%d\n", counter);
+}
+
+static ssize_t cause_ald_tx_fail_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
+{
+	struct sl_ctrl_link *ctrl_link;
+	int                  counter;
+	int                  rtn;
+
+	ctrl_link = container_of(kobj, struct sl_ctrl_link, counters_kobj);
+
+	rtn = sl_ctrl_link_cause_counters_get(ctrl_link, LINK_CAUSE_ALD_TX_FAIL, &counter);
+	if (rtn)
+		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+
+	sl_log_dbg(ctrl_link, LOG_BLOCK, LOG_NAME, "ald tx fail show (counter = %d)", counter);
+
+	return sysfs_emit(buf, "%d\n", counter);
+}
+
 static struct kobj_attribute link_up_cmd                    = __ATTR_RO(link_up_cmd);
 static struct kobj_attribute link_up_retry                  = __ATTR_RO(link_up_retry);
 static struct kobj_attribute link_up                        = __ATTR_RO(link_up);
@@ -1627,7 +1678,7 @@ static struct kobj_attribute link_cause_intr_high_ser_enable       = __ATTR_RO(c
 static struct kobj_attribute link_cause_intr_llr_starved_enable    = __ATTR_RO(cause_intr_llr_starved_enable);
 static struct kobj_attribute link_cause_intr_llr_max_starve_enable = __ATTR_RO(cause_intr_llr_max_starve_enable);
 static struct kobj_attribute link_cause_intr_fault_enable          = __ATTR_RO(cause_intr_fault_enable);
-static struct kobj_attribute link_cause_intr_lane_degrade_enable   = __ATTR_RO(cause_intr_lane_degrade_enable);
+static struct kobj_attribute link_cause_intr_ald_enable            = __ATTR_RO(cause_intr_ald_enable);
 static struct kobj_attribute link_cause_timeout                    = __ATTR_RO(cause_timeout);
 static struct kobj_attribute link_cause_canceled                   = __ATTR_RO(cause_canceled);
 static struct kobj_attribute link_cause_unsupported_cable          = __ATTR_RO(cause_unsupported_cable);
@@ -1666,6 +1717,9 @@ static struct kobj_attribute link_cause_media_cable_fault          = __ATTR_RO(c
 static struct kobj_attribute link_cause_media_cable_transition     = __ATTR_RO(cause_media_cable_transition);
 static struct kobj_attribute link_cause_media_cable_io             = __ATTR_RO(cause_media_cable_io);
 static struct kobj_attribute link_cause_media_cable_invalid_state  = __ATTR_RO(cause_media_cable_invalid_state);
+static struct kobj_attribute link_cause_ald_enable                 = __ATTR_RO(cause_ald_enable);
+static struct kobj_attribute link_cause_ald_rx_fail                = __ATTR_RO(cause_ald_rx_fail);
+static struct kobj_attribute link_cause_ald_tx_fail                = __ATTR_RO(cause_ald_tx_fail);
 
 static struct kobj_attribute link_an_cause_lp_caps_serdes_link_up_fail =
 			     __ATTR_RO(an_cause_lp_caps_serdes_link_up_fail);
@@ -1727,7 +1781,7 @@ static struct attribute *link_counters_attrs[] = {
 	&link_cause_intr_llr_starved_enable.attr,
 	&link_cause_intr_llr_max_starve_enable.attr,
 	&link_cause_intr_fault_enable.attr,
-	&link_cause_intr_lane_degrade_enable.attr,
+	&link_cause_intr_ald_enable.attr,
 	&link_cause_timeout.attr,
 	&link_cause_canceled.attr,
 	&link_cause_unsupported_cable.attr,
@@ -1766,6 +1820,9 @@ static struct attribute *link_counters_attrs[] = {
 	&link_cause_media_cable_transition.attr,
 	&link_cause_media_cable_io.attr,
 	&link_cause_media_cable_invalid_state.attr,
+	&link_cause_ald_enable.attr,
+	&link_cause_ald_rx_fail.attr,
+	&link_cause_ald_tx_fail.attr,
 	&link_an_cause_lp_caps_serdes_link_up_fail.attr,
 	&link_an_cause_lp_caps_not_complete.attr,
 	&link_an_cause_not_complete.attr,

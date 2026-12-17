@@ -35,6 +35,7 @@
 #define SL_CORE_HW_INTR_LOG_NAME          "hw-intr"
 #define SL_CORE_HW_INTR_LLR_LOG_NAME      "hw-i-llr"
 #define SL_CORE_HW_LINK_LOG_NAME          "hw-link"
+#define SL_CORE_HW_ALD_LOG_NAME           "hw-ald"
 #define SL_CORE_HW_PCS_LOG_NAME           "hw-pcs"
 #define SL_CORE_HW_MAC_LOG_NAME           "hw-mac"
 #define SL_CORE_HW_LLR_LOG_NAME           "hw-llr"

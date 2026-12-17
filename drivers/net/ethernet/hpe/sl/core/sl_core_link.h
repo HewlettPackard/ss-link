@@ -10,11 +10,13 @@
 #include <linux/hpe/sl/sl_link.h>
 #include <linux/hpe/sl/sl_lgrp.h>
 
+#include "sl_common.h"
 #include "sl_ctrl_link.h"
 #include "sl_ctrl_link_fec_priv.h"
 #include "sl_core_lgrp.h"
 #include "sl_core_link_an.h"
 #include "sl_core_link_fec.h"
+#include "hw/sl_core_hw_ald.h"
 #include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_serdes.h"
 #include "hw/sl_core_hw_reset.h"
@@ -60,8 +62,12 @@ struct work_struct;
 		SL_LINK_DOWN_CAUSE_INTR_FAULT_ENABLE          | \
 		SL_LINK_DOWN_ORIGIN_LINK_UP                   | \
 		SL_LINK_DOWN_RETRYABLE)
-#define SL_LINK_DOWN_CAUSE_INTR_LANE_DEGRADE_ENABLE_MAP (       \
-		SL_LINK_DOWN_CAUSE_INTR_LANE_DEGRADE_ENABLE   | \
+#define SL_LINK_DOWN_CAUSE_INTR_ALD_ENABLE_MAP (                \
+		SL_LINK_DOWN_CAUSE_INTR_ALD_ENABLE            | \
+		SL_LINK_DOWN_ORIGIN_LINK_UP                   | \
+		SL_LINK_DOWN_RETRYABLE)
+#define SL_LINK_DOWN_CAUSE_ALD_ENABLE_MAP (                     \
+		SL_LINK_DOWN_CAUSE_ALD_ENABLE                 | \
 		SL_LINK_DOWN_ORIGIN_LINK_UP                   | \
 		SL_LINK_DOWN_RETRYABLE)
 #define SL_LINK_DOWN_CAUSE_AUTONEG_NOMATCH_MAP (                \
@@ -152,6 +158,14 @@ struct work_struct;
 		SL_LINK_DOWN_CAUSE_ALREADY_DOWN               | \
 		SL_LINK_DOWN_RETRYABLE                        | \
 		SL_LINK_DOWN_ORIGIN_LINK_UP)
+#define SL_LINK_DOWN_CAUSE_ALD_RX_FAIL_MAP (                    \
+		SL_LINK_DOWN_CAUSE_ALD_RX_FAIL                | \
+		SL_LINK_DOWN_RETRYABLE                        | \
+		SL_LINK_DOWN_ORIGIN_ASYNC)
+#define SL_LINK_DOWN_CAUSE_ALD_TX_FAIL_MAP (                    \
+		SL_LINK_DOWN_CAUSE_ALD_TX_FAIL                | \
+		SL_LINK_DOWN_RETRYABLE                        | \
+		SL_LINK_DOWN_ORIGIN_ASYNC)
 #define SL_LINK_DOWN_CAUSE_LLR_REPLAY_MAX_MAP (                 \
 		SL_LINK_DOWN_CAUSE_LLR_REPLAY_MAX             | \
 		SL_LINK_DOWN_RETRYABLE                        | \
@@ -226,11 +240,11 @@ struct work_struct;
 		SL_LINK_DOWN_ORIGIN_LINK_UP                   | \
 		SL_LINK_DOWN_RETRYABLE)
 
-#define SL_LINK_DEGRADE_STATE_INVALID    0
-#define SL_LINK_DEGRADE_STATE_ACTIVE     1
-#define SL_LINK_DEGRADE_STATE_INACTIVE   2
-#define SL_LINK_DEGRADE_STATE_FAILED     3
-#define SL_LINK_DEGRADE_STATE_TURNED_OFF 4
+enum sl_link_ald_state {
+	SL_LINK_ALD_STATE_INVALID    = 0,
+	SL_LINK_ALD_STATE_ACTIVE,
+	SL_LINK_ALD_STATE_INACTIVE,
+};
 
 enum sl_core_info_map_bits {
 	/* Media */
@@ -259,7 +273,7 @@ enum sl_core_info_map_bits {
 	/* Link Quality */
 	SL_CORE_INFO_MAP_FEC_CHECK,               /* link up process is checking FEC */
 	SL_CORE_INFO_MAP_FEC_OK,                  /* link up FEC check completed successfully */
-	SL_CORE_INFO_MAP_LINK_DEGRADED,           /* link degradation process started */
+	SL_CORE_INFO_MAP_LINK_ALD,                /* ALD interrupt work is running */
 	SL_CORE_INFO_MAP_FEC_SETTLE_START,        /* link up FEC settle is starting */
 	SL_CORE_INFO_MAP_FEC_SETTLE_DONE,         /* link up FEC settle is complete */
 
@@ -308,6 +322,16 @@ enum sl_core_info_map_bits {
 	/* Cable speed 400G */
 	SL_CORE_INFO_MAP_CABLE_SPEED_400G_START,  /* Cable speed 400G starting */
 	SL_CORE_INFO_MAP_CABLE_SPEED_400G_OK,     /* Cable speed set to 400G */
+
+	/* ALD readiness */
+	SL_CORE_INFO_MAP_LINK_UP_ALD_RX_READY_WAIT, /* waiting for RX lane availability and health */
+	SL_CORE_INFO_MAP_LINK_UP_ALD_RX_READY,      /* RX readiness checks passed */
+	SL_CORE_INFO_MAP_LINK_UP_ALD_LP_READY_WAIT, /* waiting for link partner lane availability */
+	SL_CORE_INFO_MAP_LINK_UP_ALD_LP_READY,      /* link partner readiness check passed */
+	SL_CORE_INFO_MAP_LINK_UP_ALD_OVERTURN,      /* overturning ALD configuration */
+	SL_CORE_INFO_MAP_ALD_RX_FAIL,               /* ALD RX failure interrupt */
+	SL_CORE_INFO_MAP_ALD_TX_FAIL,               /* ALD TX failure interrupt */
+	SL_CORE_INFO_MAP_LINK_UP_ALD_NOT_READY,     /* ALD readiness check failed, continuing without ALD */
 
 	SL_CORE_INFO_MAP_NUM_BITS                 /* must be last */
 };
@@ -378,6 +402,14 @@ struct sl_core_link_fecl_kobj {
 #define PML_REC_DOWN_CAUSE_STR_SIZE     128
 #define PML_REC_DOWN_CAUSE_STR_SIZE_MIN 4
 
+#define SL_CORE_LINK_ALD_HISTORY_NUM_RECORDS 10
+
+struct sl_core_link_ald_history_record {
+	time64_t                          timestamp;
+	struct sl_core_hw_link_ald_status status;
+	struct sl_link_ald_info           notif;
+};
+
 #define SL_CORE_LINK_MAGIC 0x736c4C4E
 struct sl_core_link {
 	u32                              magic;
@@ -387,10 +419,14 @@ struct sl_core_link {
 	struct sl_core_lgrp             *core_lgrp;
 	struct sl_core_link_config       config;
 	struct sl_core_link_policy       policy;
-	u32                              degrade_state;
-	struct sl_link_degrade_info      degrade_info;
-	struct kobject                   degrade_kobj;
 	u64                              info_map;
+
+	struct kobject                   ald_kobj;
+	struct {
+		struct kobject                         history_kobj;
+		struct sl_history                      history;
+		struct sl_core_link_ald_history_record records[SL_CORE_LINK_ALD_HISTORY_NUM_RECORDS];
+	} ald;
 
 	spinlock_t                       irq_data_lock;
 
@@ -559,6 +595,18 @@ enum sl_core_link_state {
 	SL_CORE_LINK_STATE_TIMEOUT,
 };
 
+enum sl_core_link_ald_degrade_state {
+	SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_200G = 0,
+	SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_200_100G,
+	SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_200_50G,
+	SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_400G,
+	SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_400_200G,
+	SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_400_100G,
+	SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_800G,
+	SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_800G_400G,
+	SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_800G_200G,
+};
+
 int		     sl_core_link_new(u8 ldev_num, u8 lgrp_num, u8 link_num);
 void		     sl_core_link_del(u8 ldev_num, u8 lgrp_num, u8 link_num);
 struct sl_core_link *sl_core_link_get(u8 ldev_num, u8 lgrp_num, u8 link_num);
@@ -579,8 +627,7 @@ int  sl_core_link_config_set(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_co
 int  sl_core_link_policy_set(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_core_link_policy *link_policy);
 int  sl_core_link_caps_get(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_link_caps *link_caps);
 
-bool sl_core_link_config_is_enable_ald_set(struct sl_core_link *core_link);
-bool sl_core_link_is_degrade_state_active(struct sl_core_link *core_link);
+bool sl_core_link_config_is_ald_enabled(struct sl_core_link *core_link);
 
 bool sl_core_link_config_is_enable_pml_recovery_set(struct sl_core_link *core_link);
 bool sl_core_link_is_pml_recovery_running(struct sl_core_link *core_link);

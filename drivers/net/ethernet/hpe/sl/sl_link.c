@@ -336,24 +336,20 @@ const char *sl_link_state_str(u32 state)
 }
 EXPORT_SYMBOL(sl_link_state_str);
 
-const char *sl_link_degrade_state_str(u32 degrade_state)
+const char *sl_link_ald_state_str(u8 ald_state)
 {
-	switch (degrade_state) {
-	case SL_LINK_DEGRADE_STATE_ACTIVE:
+	switch (ald_state) {
+	case SL_LINK_ALD_STATE_ACTIVE:
 		return "active";
-	case SL_LINK_DEGRADE_STATE_INACTIVE:
+	case SL_LINK_ALD_STATE_INACTIVE:
 		return "inactive";
-	case SL_LINK_DEGRADE_STATE_FAILED:
-		return "error";
-	case SL_LINK_DEGRADE_STATE_TURNED_OFF:
-		return "decided-off";
-	case SL_LINK_DEGRADE_STATE_INVALID:
+	case SL_LINK_ALD_STATE_INVALID:
 		return "invalid";
 	default:
 		return "unknown";
 	}
 }
-EXPORT_SYMBOL(sl_link_degrade_state_str);
+EXPORT_SYMBOL(sl_link_ald_state_str);
 
 const char *sl_link_an_lp_caps_state_str(u32 lp_caps_state)
 {
@@ -426,7 +422,7 @@ static const char * const sl_link_down_cause_strings[] = {
 	[SL_LINK_DOWN_CAUSE_INTR_LLR_STARVED_ENABLE_BIT]    = "intr-llr-starved-enable",
 	[SL_LINK_DOWN_CAUSE_INTR_LLR_MAX_STARVE_ENABLE_BIT] = "intr-llr-max-starve-enable",
 	[SL_LINK_DOWN_CAUSE_INTR_FAULT_ENABLE_BIT]          = "intr-fault-enable",
-	[SL_LINK_DOWN_CAUSE_INTR_LANE_DEGRADE_ENABLE_BIT]   = "intr-lane-degrade-enable",
+	[SL_LINK_DOWN_CAUSE_INTR_ALD_ENABLE_BIT]            = "intr-ald-enable",
 	[SL_LINK_DOWN_CAUSE_TIMEOUT_BIT]                    = "timeout",
 	[SL_LINK_DOWN_CAUSE_CANCELED_BIT]                   = "canceled",
 	[SL_LINK_DOWN_CAUSE_UNSUPPORTED_CABLE_BIT]          = "unsupported-cable",
@@ -466,6 +462,9 @@ static const char * const sl_link_down_cause_strings[] = {
 	[SL_LINK_DOWN_CAUSE_MEDIA_CABLE_IO_BIT]             = "media-cable-io",
 	[SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE_BIT]  = "media-cable-invalid-state",
 	[SL_LINK_DOWN_CAUSE_INVALID_STATE_BIT]              = "invalid-state",
+	[SL_LINK_DOWN_CAUSE_ALD_ENABLE_BIT]                 = "ald-enable",
+	[SL_LINK_DOWN_CAUSE_ALD_RX_FAIL_BIT]                = "ald-rx-fail",
+	[SL_LINK_DOWN_CAUSE_ALD_TX_FAIL_BIT]                = "ald-tx-fail",
 
 	[SL_LINK_DOWN_RETRYABLE_BIT]                        = "retryable",
 	[SL_LINK_DOWN_ORIGIN_ASYNC_BIT]                     = "origin-async",

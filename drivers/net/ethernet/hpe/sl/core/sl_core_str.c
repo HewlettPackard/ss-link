@@ -31,7 +31,7 @@ static const char * const sl_core_info_map_str_list[] = {
 
 	[SL_CORE_INFO_MAP_FEC_CHECK]               = "fec-check",
 	[SL_CORE_INFO_MAP_FEC_OK]                  = "fec-ok",
-	[SL_CORE_INFO_MAP_LINK_DEGRADED]           = "link-degraded",
+	[SL_CORE_INFO_MAP_LINK_ALD]                = "link-ald",
 	[SL_CORE_INFO_MAP_FEC_SETTLE_START]        = "fec-settle-start",
 	[SL_CORE_INFO_MAP_FEC_SETTLE_DONE]         = "fec-settle-done",
 
@@ -72,6 +72,15 @@ static const char * const sl_core_info_map_str_list[] = {
 
 	[SL_CORE_INFO_MAP_CABLE_SPEED_400G_START]  = "speed-400G-start",
 	[SL_CORE_INFO_MAP_CABLE_SPEED_400G_OK]     = "speed-400G-ok",
+
+	[SL_CORE_INFO_MAP_LINK_UP_ALD_RX_READY_WAIT] = "ald-rx-ready-wait",
+	[SL_CORE_INFO_MAP_LINK_UP_ALD_RX_READY]      = "ald-rx-ready",
+	[SL_CORE_INFO_MAP_LINK_UP_ALD_LP_READY_WAIT] = "ald-lp-ready-wait",
+	[SL_CORE_INFO_MAP_LINK_UP_ALD_LP_READY]      = "ald-lp-ready",
+	[SL_CORE_INFO_MAP_LINK_UP_ALD_OVERTURN]      = "ald-overturn",
+	[SL_CORE_INFO_MAP_ALD_RX_FAIL]               = "ald-rx-fail",
+	[SL_CORE_INFO_MAP_ALD_TX_FAIL]               = "ald-tx-fail",
+	[SL_CORE_INFO_MAP_LINK_UP_ALD_NOT_READY]     = "ald-not-ready",
 };
 
 static const struct sl_str_map sl_core_info_str_map = {
@@ -109,6 +118,32 @@ const char *sl_core_link_state_str(enum sl_core_link_state link_state)
 		return "going-down";
 	case SL_CORE_LINK_STATE_TIMEOUT:
 		return "timeout";
+	default:
+		return "unknown";
+	}
+}
+
+const char *sl_core_link_ald_degrade_state_str(enum sl_core_link_ald_degrade_state state)
+{
+	switch (state) {
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_200G:
+		return "not-degraded-200g";
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_200_100G:
+		return "degrade-200-100g";
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_200_50G:
+		return "degrade-200-50g";
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_400G:
+		return "not-degraded-400g";
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_400_200G:
+		return "degrade-400-200g";
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_400_100G:
+		return "degrade-400-100g";
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_800G:
+		return "not-degraded-800g";
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_800G_400G:
+		return "degrade-800g-400g";
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_800G_200G:
+		return "degrade-800g-200g";
 	default:
 		return "unknown";
 	}

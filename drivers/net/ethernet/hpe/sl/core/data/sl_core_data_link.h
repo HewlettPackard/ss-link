@@ -24,6 +24,7 @@ void sl_core_data_link_timeouts(struct sl_core_link *core_link);
 void sl_core_data_link_state_set(struct sl_core_link *core_link, u32 link_state);
 void sl_core_data_link_state_get(struct sl_core_link *core_link, u32 *link_state);
 bool sl_core_data_link_is_state_canceling_or_timeout(struct sl_core_link *core_link);
+bool sl_core_data_is_link_state_going_up(struct sl_core_link *core_link);
 
 int  sl_core_data_link_speed_get(struct sl_core_link *core_link, u32 *link_speed);
 u16  sl_core_data_link_clocking_get(struct sl_core_link *core_link);
@@ -68,14 +69,16 @@ int sl_core_data_link_fec_up_check_wait_ms_get(struct sl_core_link *core_link, u
 int sl_core_data_link_fec_up_ucw_limit_get(struct sl_core_link *core_link, s32 *fec_up_ucw_limit);
 int sl_core_data_link_fec_up_ccw_limit_get(struct sl_core_link *core_link, s32 *fec_up_ccw_limit);
 
-int sl_core_data_link_degrade_state_get(struct sl_core_link *core_link, int *state);
-int sl_core_data_link_is_rx_degrade_get(struct sl_core_link *core_link, bool *is_rx_degrade);
-int sl_core_data_link_is_tx_degrade_get(struct sl_core_link *core_link, bool *is_tx_degrade);
-int sl_core_data_link_degrade_tx_link_speed_get(struct sl_core_link *core_link, u16 *tx_link_speed);
-int sl_core_data_link_degrade_rx_link_speed_get(struct sl_core_link *core_link, u16 *rx_link_speed);
-int sl_core_data_link_degrade_tx_degrade_map_get(struct sl_core_link *core_link, u8 *tx_degrade_map);
-int sl_core_data_link_degrade_rx_degrade_map_get(struct sl_core_link *core_link, u8 *rx_degrade_map);
-int sl_core_data_link_degrade_is_recoverable_get(struct sl_core_link *core_link, bool *is_recoverable);
+__must_check int sl_core_data_link_ald_speed_decode(struct sl_core_link *core_link, u8 state, u16 *speed_gbps);
+__must_check int sl_core_data_link_ald_is_degraded(struct sl_core_link *core_link, u8 state, bool *is_degraded);
+__must_check int sl_core_data_link_ald_tx_available_map_decode(struct sl_core_link *core_link,
+							       u8 state, u8 tx_lane, u8 *available_map);
+__must_check int sl_core_data_link_ald_tx_link_speed_get(struct sl_core_link *core_link, u16 *tx_link_speed_gbps);
+__must_check int sl_core_data_link_ald_rx_link_speed_get(struct sl_core_link *core_link, u16 *rx_link_speed_gbps);
+__must_check int sl_core_data_link_ald_is_tx_degraded(struct sl_core_link *core_link, bool *is_degraded);
+__must_check int sl_core_data_link_ald_is_rx_degraded(struct sl_core_link *core_link, bool *is_degraded);
+__must_check int sl_core_data_link_ald_tx_available_map_get(struct sl_core_link *core_link, u8 *tx_available_map);
+void sl_core_data_link_ald_rx_available_map_get(struct sl_core_link *core_link, u8 *rx_available_map);
 
 int sl_core_data_link_pml_rec_attempts_get(struct sl_core_link *core_link, int *attempts);
 int sl_core_data_link_pml_rec_successes_get(struct sl_core_link *core_link, int *successes);

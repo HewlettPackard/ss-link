@@ -42,6 +42,7 @@ int sl_ctrl_data_link_up_timeout_ms_get(struct sl_ctrl_link *ctrl_link, u32 *lin
 int sl_ctrl_data_link_up_tries_max_get(struct sl_ctrl_link *ctrl_link, u32 *link_up_tries_max);
 
 int sl_ctrl_data_link_config_options_get(struct sl_ctrl_link *ctrl_link, u32 *options);
+bool sl_ctrl_data_link_config_is_ald_enabled(struct sl_ctrl_link *ctrl_link);
 int sl_ctrl_data_link_pause_map_get(struct sl_ctrl_link *ctrl_link, u32 *pause_map);
 int sl_ctrl_data_link_hpe_map_get(struct sl_ctrl_link *ctrl_link, u32 *hpe_map);
 

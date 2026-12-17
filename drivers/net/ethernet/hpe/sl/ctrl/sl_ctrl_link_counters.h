@@ -45,7 +45,7 @@ enum sl_ctrl_link_cause_counters {
 	LINK_CAUSE_INTR_LLR_STARVED_ENABLE,    /* link up intr llr starved enable failure    */
 	LINK_CAUSE_INTR_LLR_MAX_STARVE_ENABLE, /* link up intr llr max starve enable failure */
 	LINK_CAUSE_INTR_FAULT_ENABLE,          /* link up intr fault enable failure          */
-	LINK_CAUSE_INTR_LANE_DEGRADE_ENABLE,   /* link up intr lane degrade enable failure   */
+	LINK_CAUSE_INTR_ALD_ENABLE,            /* link up ALD interrupt enable failure       */
 	LINK_CAUSE_TIMEOUT,                    /* link up timeout                            */
 	LINK_CAUSE_CANCELED,                   /* link up cancelled                          */
 	LINK_CAUSE_UNSUPPORTED_CABLE,          /* unsuppported cable                         */
@@ -85,6 +85,9 @@ enum sl_ctrl_link_cause_counters {
 	LINK_CAUSE_MEDIA_CABLE_IO,             /* Media cable IO error                       */
 	LINK_CAUSE_MEDIA_CABLE_INVALID_STATE,  /* Media cable invalid state                  */
 	LINK_CAUSE_INVALID_STATE,              /* invalid state                              */
+	LINK_CAUSE_ALD_ENABLE,                 /* Lane degrade enable failure                */
+	LINK_CAUSE_ALD_RX_FAIL,                /* RX lane degrade failure                    */
+	LINK_CAUSE_ALD_TX_FAIL,                /* TX lane degrade failure                    */
 	SL_CTRL_LINK_CAUSE_COUNTERS_COUNT
 };
 

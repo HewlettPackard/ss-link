@@ -97,10 +97,10 @@ static const char *notif_names[] = {
 	"an-data",
 	"an-timeout",
 	"an-error",
-	"auto-lane-degrade",
-	"auto-lane-degrade-recovery",
+	"ald",
 	"pml-recovery",
 	"link-down-request",
+	"ald-not-ready",
 	"unknown",
 };
 

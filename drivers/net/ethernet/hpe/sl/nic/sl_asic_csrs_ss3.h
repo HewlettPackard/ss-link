@@ -60,6 +60,7 @@
 #define SS3_PORT_PML_CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS_UPDATE(a, b)                 CSR_UPDATE(a, b, ss3_port_pml_cfg_rx_pcs, restart_lock_on_bad_cws)
 #define SS3_PORT_PML_CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS_GET(a)                       CSR_GET(a, ss3_port_pml_cfg_rx_pcs, restart_lock_on_bad_cws)
 #define SS3_PORT_PML_CFG_RX_PCS_ALLOW_AUTO_DEGRADE_UPDATE(a, b)                      CSR_UPDATE(a, b, ss3_port_pml_cfg_rx_pcs, allow_auto_degrade)
+#define SS3_PORT_PML_CFG_RX_PCS_ALLOW_AUTO_DEGRADE_GET(a)                            CSR_GET(a, ss3_port_pml_cfg_rx_pcs, allow_auto_degrade)
 #define SS3_PORT_PML_CFG_RX_PCS_LANE_0_SOURCE_UPDATE(a, b)                           CSR_UPDATE(a, b, ss3_port_pml_cfg_rx_pcs, lane_0_source)
 #define SS3_PORT_PML_CFG_RX_PCS_LANE_1_SOURCE_UPDATE(a, b)                           CSR_UPDATE(a, b, ss3_port_pml_cfg_rx_pcs, lane_1_source)
 #define SS3_PORT_PML_CFG_RX_PCS_LANE_2_SOURCE_UPDATE(a, b)                           CSR_UPDATE(a, b, ss3_port_pml_cfg_rx_pcs, lane_2_source)
@@ -73,6 +74,7 @@
 #define SS3_PORT_PML_CFG_TX_PCS_LANE_2_SOURCE_UPDATE(a, b)                           CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_pcs, lane_2_source)
 #define SS3_PORT_PML_CFG_TX_PCS_LANE_3_SOURCE_UPDATE(a, b)                           CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_pcs, lane_3_source)
 #define SS3_PORT_PML_CFG_TX_PCS_ALLOW_AUTO_DEGRADE_UPDATE(a, b)                      CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_pcs, allow_auto_degrade)
+#define SS3_PORT_PML_CFG_TX_PCS_ALLOW_AUTO_DEGRADE_GET(a)                            CSR_GET(a, ss3_port_pml_cfg_tx_pcs, allow_auto_degrade)
 #define SS3_PORT_PML_CFG_TX_PCS_SUBPORT_GEARBOX_CREDITS_UPDATE(a, b)                 CSR_UPDATE(a, b, ss3_port_pml_cfg_tx_pcs_subport, gearbox_credits)
 
 #define SS3_PORT_PML_CFG_RX_MAC_FLIT_PACKING_CNT_UPDATE(a, b)                        CSR_UPDATE(a, b, ss3_port_pml_cfg_rx_mac, flit_packing_cnt)
@@ -141,6 +143,9 @@
 #define SS3_PORT_PML_STS_SERDES_PMD_SIGNAL_DETECTGET(a)                              CSR_GET(a, ss3_port_pml_sts_serdes, pmd_signal_detect)
 
 #define SS3_PORT_PML_ERR_INFO_PCS_TX_DP_TX_CDC_UNDERRUN_UPDATE(a, b)                 CSR_UPDATE(a, b, ss3_port_pml_err_info_pcs_tx_dp, tx_cdc_underrun)
+
+#define SS3_PORT_PML_ERR_FLG_WORD1_PCS_RX_DEGRADE_FAILURE_GET(a)                     CSR_WORD_GET(a, ss3_port_pml_err_flg, pcs_rx_degrade_failure, 1)
+#define SS3_PORT_PML_ERR_FLG_WORD1_PCS_TX_DEGRADE_FAILURE_GET(a)                     CSR_WORD_GET(a, ss3_port_pml_err_flg, pcs_tx_degrade_failure, 1)
 
 #define SS3_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_0_GET(a)                        CSR_WORD_GET(a, ss3_port_pml_err_flg, llr_replay_at_max_0, 1)
 #define SS3_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_1_GET(a)                        CSR_WORD_GET(a, ss3_port_pml_err_flg, llr_replay_at_max_1, 1)

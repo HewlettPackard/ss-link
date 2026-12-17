@@ -22,6 +22,7 @@
 #include "data/sl_core_data_link.h"
 #include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_link.h"
+#include "hw/sl_core_hw_ald.h"
 #include "hw/sl_core_hw_an.h"
 #include "hw/sl_core_hw_an_up.h"
 #include "hw/sl_core_hw_an_lp.h"
@@ -191,11 +192,7 @@ static int sl_core_data_link_init(struct sl_core_lgrp *core_lgrp, u8 link_num, s
 
 	/* ----- ald ----- */
 
-	SL_CORE_INTR_INIT(core_link, SL_CORE_HW_INTR_LANE_DEGRADE,
-		SL_CORE_WORK_LINK_LANE_DEGRADE_INTR, "lane degrade");
-
-	INIT_WORK(&(core_link->work[SL_CORE_WORK_LINK_LANE_DEGRADE_INTR]),
-		sl_core_hw_link_lane_degrade_intr_work);
+	SL_HISTORY_INIT(&core_link->ald.history, core_link->ald.records);
 
 	/* do very last thing */
 	core_link->link.state = SL_CORE_LINK_STATE_UNCONFIGURED;
@@ -244,16 +241,6 @@ int sl_core_data_link_new(u8 ldev_num, u8 lgrp_num, u8 link_num)
 		sl_core_log_err_trace(core_link, LOG_NAME, "core_hw_intr_hdlr_register failed [%d]", rtn);
 		kfree(core_link);
 		return rtn;
-	}
-
-	if (link_num == 0) {
-		rtn = sl_core_hw_intr_register(core_link, core_link->intrs[SL_CORE_HW_INTR_LANE_DEGRADE].flgs,
-					       sl_core_hw_intr_hdlr, &(core_link->intrs[SL_CORE_HW_INTR_LANE_DEGRADE].data));
-		if (rtn != 0) {
-			sl_core_log_err_trace(core_link, LOG_NAME, "intr register degrade failed [%d]", rtn);
-			kfree(core_link);
-			return rtn;
-		}
 	}
 
 	sl_core_hw_llr_link_init(core_link);
@@ -323,7 +310,6 @@ static void sl_core_data_link_free(struct sl_core_link *core_link)
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]));
-	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LANE_DEGRADE_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_PML_REC_POLL]));
 
 	sl_core_hw_intr_hdlr_unregister(core_link);
@@ -450,7 +436,7 @@ int sl_core_data_link_settings(struct sl_core_link *core_link)
 			core_link->pcs.settings.tx_gearbox_credits         = 8;
 			core_link->pcs.settings.cw_gap                     = 6;
 		}
-		if (sl_core_link_config_is_enable_ald_set(core_link))
+		if (sl_core_link_config_is_ald_enabled(core_link))
 			core_link->pcs.settings.tx_gearbox_credits = 12;
 	}
 	if (SL_LGRP_CONFIG_TECH_DJ_400G & link_caps->tech_map) {
@@ -489,7 +475,7 @@ int sl_core_data_link_settings(struct sl_core_link *core_link)
 			core_link->pcs.settings.tx_gearbox_credits         = 8;
 			core_link->pcs.settings.cw_gap                     = 6;
 		}
-		if (sl_core_link_config_is_enable_ald_set(core_link))
+		if (sl_core_link_config_is_ald_enabled(core_link))
 			core_link->pcs.settings.tx_gearbox_credits = 12;
 	}
 	if (SL_LGRP_CONFIG_TECH_CK_200G & link_caps->tech_map) {
@@ -531,7 +517,7 @@ int sl_core_data_link_settings(struct sl_core_link *core_link)
 			else
 				core_link->pcs.settings.cw_gap             = 6;
 		}
-		if (sl_core_link_config_is_enable_ald_set(core_link))
+		if (sl_core_link_config_is_ald_enabled(core_link))
 			core_link->pcs.settings.tx_gearbox_credits = 12;
 	}
 	if (SL_LGRP_CONFIG_TECH_CD_100G & link_caps->tech_map) {
@@ -678,6 +664,20 @@ bool sl_core_data_link_is_state_canceling_or_timeout(struct sl_core_link *core_l
 	sl_core_data_link_state_get(core_link, &link_state);
 
 	return (link_state == SL_CORE_LINK_STATE_CANCELING || link_state == SL_CORE_LINK_STATE_TIMEOUT);
+}
+
+bool sl_core_data_is_link_state_going_up(struct sl_core_link *core_link)
+{
+	bool is_going_up;
+
+	spin_lock(&core_link->link.state_lock);
+	is_going_up = (core_link->link.state == SL_CORE_LINK_STATE_GOING_UP);
+	spin_unlock(&core_link->link.state_lock);
+
+	sl_core_log_dbg(core_link, LOG_NAME, "is link state going up = %s",
+			is_going_up ? "true" : "false");
+
+	return is_going_up;
 }
 
 int sl_core_data_link_speed_get(struct sl_core_link *core_link, u32 *link_speed)
@@ -1095,154 +1095,131 @@ u32 sl_core_data_link_config_flags_get(struct sl_core_link *core_link)
 	return flags;
 }
 
-static char *sl_core_link_degrade_state_str(int degrade_state)
+int sl_core_data_link_ald_is_degraded(struct sl_core_link *core_link, u8 state, bool *is_degraded)
 {
-	switch (degrade_state) {
-	case SL_LINK_DEGRADE_STATE_INVALID:
-		return "invalid";
-	case SL_LINK_DEGRADE_STATE_ACTIVE:
-		return "active";
-	case SL_LINK_DEGRADE_STATE_INACTIVE:
-		return "inactive";
-	case SL_LINK_DEGRADE_STATE_FAILED:
-		return "failed";
-	case SL_LINK_DEGRADE_STATE_TURNED_OFF:
-		return "decided-off";
+	*is_degraded = false;
+
+	switch (state) {
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_200G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_400G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_800G:
+		goto out;
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_200_100G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_200_50G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_400_200G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_400_100G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_800G_400G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_800G_200G:
+		*is_degraded = true;
+		goto out;
 	default:
-		return "unknown";
-	}
-}
-
-int sl_core_data_link_degrade_state_get(struct sl_core_link *core_link, int *degrade_state)
-{
-	spin_lock(&core_link->link.data_lock);
-	*degrade_state = core_link->degrade_state;
-	spin_unlock(&core_link->link.data_lock);
-
-	sl_core_log_dbg(core_link, LOG_NAME, "get (degrade_state = %d %s",
-			*degrade_state, sl_core_link_degrade_state_str(*degrade_state));
-
-	return 0;
-}
-
-int sl_core_data_link_is_rx_degrade_get(struct sl_core_link *core_link, bool *is_rx_degrade)
-{
-	spin_lock(&core_link->link.data_lock);
-	*is_rx_degrade = core_link->degrade_info.is_rx_degrade;
-	spin_unlock(&core_link->link.data_lock);
-
-	sl_core_log_dbg(core_link, LOG_NAME, "get (is_rx_degrade = %s)", *is_rx_degrade ? "yes" : "no");
-
-	return 0;
-}
-
-int sl_core_data_link_is_tx_degrade_get(struct sl_core_link *core_link, bool *is_tx_degrade)
-{
-	spin_lock(&core_link->link.data_lock);
-	*is_tx_degrade = core_link->degrade_info.is_tx_degrade;
-	spin_unlock(&core_link->link.data_lock);
-
-	sl_core_log_dbg(core_link, LOG_NAME, "get (is_tx_degrade = %s)", *is_tx_degrade ? "yes" : "no");
-
-	return 0;
-}
-
-int sl_core_data_link_degrade_tx_link_speed_get(struct sl_core_link *core_link, u16 *tx_link_speed)
-{
-	int degrade_state;
-
-	spin_lock(&core_link->link.data_lock);
-	*tx_link_speed = core_link->degrade_info.tx_link_speed;
-	degrade_state = core_link->degrade_state;
-	spin_unlock(&core_link->link.data_lock);
-
-	if (degrade_state != SL_LINK_DEGRADE_STATE_ACTIVE) {
-		sl_core_log_dbg(core_link, LOG_NAME, "get tx_link_speed failed (degrade_state = %d %s)",
-				degrade_state, sl_core_link_degrade_state_str(degrade_state));
-		return -EBADRQC;
+		sl_core_log_err(core_link, LOG_NAME, "ald is degraded state invalid (state = %u %s, is_degraded = %s)",
+				state, sl_core_link_ald_degrade_state_str(state), *is_degraded ? "true" : "false");
+		return -EINVAL;
 	}
 
-	sl_core_log_dbg(core_link, LOG_NAME, "get (tx_link_speed = %u)", *tx_link_speed);
+out:
+	sl_core_log_dbg(core_link, LOG_NAME, "ald is degraded (state = %u %s, is_degraded = %s)",
+			state, sl_core_link_ald_degrade_state_str(state), *is_degraded ? "true" : "false");
 
 	return 0;
 }
 
-int sl_core_data_link_degrade_rx_link_speed_get(struct sl_core_link *core_link, u16 *rx_link_speed)
+int sl_core_data_link_ald_is_tx_degraded(struct sl_core_link *core_link, bool *is_tx_degraded)
 {
-	int degrade_state;
+	u8 tx_state;
 
-	spin_lock(&core_link->link.data_lock);
-	*rx_link_speed = core_link->degrade_info.rx_link_speed;
-	degrade_state = core_link->degrade_state;
-	spin_unlock(&core_link->link.data_lock);
+	sl_core_hw_link_ald_tx_state_get(core_link, &tx_state);
 
-	if (degrade_state != SL_LINK_DEGRADE_STATE_ACTIVE) {
-		sl_core_log_dbg(core_link, LOG_NAME, "get rx_link_speed failed (degrade_state = %d %s)",
-				degrade_state, sl_core_link_degrade_state_str(degrade_state));
-		return -EBADRQC;
+	return sl_core_data_link_ald_is_degraded(core_link, tx_state, is_tx_degraded);
+}
+
+int sl_core_data_link_ald_is_rx_degraded(struct sl_core_link *core_link, bool *is_rx_degraded)
+{
+	u8 rx_state;
+
+	sl_core_hw_link_ald_rx_state_get(core_link, &rx_state);
+
+	return sl_core_data_link_ald_is_degraded(core_link, rx_state, is_rx_degraded);
+}
+
+int sl_core_data_link_ald_speed_decode(struct sl_core_link *core_link, u8 state, u16 *speed_gbps)
+{
+	*speed_gbps = 0;
+
+	switch (state) {
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_200G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_400_200G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_800G_200G:
+		*speed_gbps = 200;
+		break;
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_200_100G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_400_100G:
+		*speed_gbps = 100;
+		break;
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_200_50G:
+		*speed_gbps = 50;
+		break;
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_400G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_800G_400G:
+		*speed_gbps = 400;
+		break;
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_800G:
+		*speed_gbps = 800;
+		break;
+	default:
+		sl_core_log_err(core_link, LOG_NAME, "ald speed decode invalid (state = %u %s)",
+				state, sl_core_link_ald_degrade_state_str(state));
+		return -EINVAL;
 	}
 
-	sl_core_log_dbg(core_link, LOG_NAME, "get (rx_link_speed = %u)", *rx_link_speed);
+	sl_core_log_dbg(core_link, LOG_NAME, "ald speed decode (speed_gbps = %u)", *speed_gbps);
 
 	return 0;
 }
 
-int sl_core_data_link_degrade_tx_degrade_map_get(struct sl_core_link *core_link, u8 *tx_degrade_map)
+int sl_core_data_link_ald_tx_link_speed_get(struct sl_core_link *core_link, u16 *tx_link_speed_gbps)
 {
-	int degrade_state;
+	int rtn;
+	u8  tx_state;
 
-	spin_lock(&core_link->link.data_lock);
-	*tx_degrade_map = core_link->degrade_info.tx_degrade_map;
-	degrade_state = core_link->degrade_state;
-	spin_unlock(&core_link->link.data_lock);
+	sl_core_hw_link_ald_tx_state_get(core_link, &tx_state);
 
-	if (degrade_state != SL_LINK_DEGRADE_STATE_ACTIVE) {
-		sl_core_log_dbg(core_link, LOG_NAME, "get tx_degrade_map failed (degrade_state = %d %s)",
-				degrade_state, sl_core_link_degrade_state_str(degrade_state));
-		return -EBADRQC;
+	sl_core_log_dbg(core_link, LOG_NAME, "ald tx link speed get (tx_state = %u %s)", tx_state,
+			sl_core_link_ald_degrade_state_str(tx_state));
+
+	rtn = sl_core_data_link_ald_speed_decode(core_link, tx_state, tx_link_speed_gbps);
+	if (rtn) {
+		sl_core_log_err_trace(core_link, LOG_NAME,
+				      "ald tx link speed get decode failed (tx_link_speed_gbps = %u) [%d]",
+				      *tx_link_speed_gbps, rtn);
+		return rtn;
 	}
 
-	sl_core_log_dbg(core_link, LOG_NAME, "get (tx_degrade_map = 0x%02X)", *tx_degrade_map);
+	sl_core_log_dbg(core_link, LOG_NAME, "ald tx link speed get (tx_link_speed_gbps = %u)", *tx_link_speed_gbps);
 
 	return 0;
 }
 
-int sl_core_data_link_degrade_rx_degrade_map_get(struct sl_core_link *core_link, u8 *rx_degrade_map)
+int sl_core_data_link_ald_rx_link_speed_get(struct sl_core_link *core_link, u16 *rx_link_speed_gbps)
 {
-	int degrade_state;
+	int rtn;
+	u8  rx_state;
 
-	spin_lock(&core_link->link.data_lock);
-	*rx_degrade_map = core_link->degrade_info.rx_degrade_map;
-	degrade_state = core_link->degrade_state;
-	spin_unlock(&core_link->link.data_lock);
+	sl_core_hw_link_ald_rx_state_get(core_link, &rx_state);
 
-	if (degrade_state != SL_LINK_DEGRADE_STATE_ACTIVE) {
-		sl_core_log_dbg(core_link, LOG_NAME, "get rx_degrade_map failed (degrade_state = %d %s)",
-				degrade_state, sl_core_link_degrade_state_str(degrade_state));
-		return -EBADRQC;
+	sl_core_log_dbg(core_link, LOG_NAME, "ald rx link speed get (rx_state = %u %s)",
+			rx_state, sl_core_link_ald_degrade_state_str(rx_state));
+
+	rtn = sl_core_data_link_ald_speed_decode(core_link, rx_state, rx_link_speed_gbps);
+	if (rtn) {
+		sl_core_log_err_trace(core_link, LOG_NAME,
+				      "ald rx link speed get decode failed (rx_link_speed_gbps = %u) [%d]",
+				      *rx_link_speed_gbps, rtn);
+		return rtn;
 	}
 
-	sl_core_log_dbg(core_link, LOG_NAME, "get (rx_degrade_map = 0x%02X)", *rx_degrade_map);
-
-	return 0;
-}
-
-int sl_core_data_link_degrade_is_recoverable_get(struct sl_core_link *core_link, bool *is_recoverable)
-{
-	int degrade_state;
-
-	spin_lock(&core_link->link.data_lock);
-	*is_recoverable = core_link->degrade_info.is_recoverable;
-	degrade_state = core_link->degrade_state;
-	spin_unlock(&core_link->link.data_lock);
-
-	if (degrade_state != SL_LINK_DEGRADE_STATE_ACTIVE) {
-		sl_core_log_dbg(core_link, LOG_NAME, "get is_recoverable failed (degrade_state = %d %s)",
-				degrade_state, sl_core_link_degrade_state_str(degrade_state));
-		return -EBADRQC;
-	}
-
-	sl_core_log_dbg(core_link, LOG_NAME, "get (is_recoverable = %u)", *is_recoverable);
+	sl_core_log_dbg(core_link, LOG_NAME, "ald rx link speed get (rx_link_speed_gbps = %u)", *rx_link_speed_gbps);
 
 	return 0;
 }
@@ -1529,4 +1506,83 @@ int sl_core_data_link_llr_starved_time_get(struct sl_core_link *core_link, time6
 	spin_unlock(&core_link->link.data_lock);
 
 	return 0;
+}
+
+int sl_core_data_link_ald_tx_available_map_decode(struct sl_core_link *core_link,
+						  u8 tx_state, u8 tx_lane, u8 *available_map)
+{
+	/* Initialize as all lanes available so consumers don't falsely detect a degrade. */
+	*available_map = 0xF;
+
+	switch (tx_state) {
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_200G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_400G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_NOT_DEGRADED_800G:
+		*available_map = 0xF;
+		break;
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_200_100G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_400_200G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_800G_400G:
+		if (tx_lane != 0 && tx_lane != 2) {
+			sl_core_log_err(core_link, LOG_NAME,
+					"ald available map decode invalid (tx_state = %u %s, tx_lane = %u)",
+					tx_state, sl_core_link_ald_degrade_state_str(tx_state), tx_lane);
+			return -EINVAL;
+		}
+
+		*available_map = 0x3 << tx_lane;
+		break;
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_200_50G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_400_100G:
+	case SL_CORE_LINK_ALD_DEGRADE_STATE_DEGRADE_800G_200G:
+		if (tx_lane >= 4) {
+			sl_core_log_err(core_link, LOG_NAME,
+					"ald available map decode invalid (tx_state = %u %s, tx_lane = %u)",
+					tx_state, sl_core_link_ald_degrade_state_str(tx_state), tx_lane);
+			return -EINVAL;
+		}
+
+		*available_map = BIT(tx_lane);
+		break;
+	default:
+		sl_core_log_err(core_link, LOG_NAME,
+				"ald available map decode invalid (tx_state = %u %s, tx_lane = %u, available_map = 0x%02X)",
+				tx_state, sl_core_link_ald_degrade_state_str(tx_state), tx_lane, *available_map);
+		return -EINVAL;
+	}
+
+	sl_core_log_dbg(core_link, LOG_NAME, "ald available map decode (available_map = 0x%02X)", *available_map);
+
+	return 0;
+}
+
+int sl_core_data_link_ald_tx_available_map_get(struct sl_core_link *core_link, u8 *tx_available_map)
+{
+	int                               rtn;
+	struct sl_core_hw_link_ald_status status;
+
+	sl_core_hw_link_ald_status_get(core_link, &status);
+
+	sl_core_log_dbg(core_link, LOG_NAME,
+			"ald tx available map get (state = %u %s, tx_lane = %u)",
+			status.tx_state, sl_core_link_ald_degrade_state_str(status.tx_state), status.tx_lane);
+
+	rtn = sl_core_data_link_ald_tx_available_map_decode(core_link, status.tx_state, status.tx_lane,
+							    tx_available_map);
+	if (rtn) {
+		sl_core_log_err_trace(core_link, LOG_NAME,
+				      "ald tx available map get decode failed [%d]", rtn);
+		return rtn;
+	}
+
+	sl_core_log_dbg(core_link, LOG_NAME, "ald tx available map get (tx_available_map = 0x%02X)", *tx_available_map);
+
+	return 0;
+}
+
+void sl_core_data_link_ald_rx_available_map_get(struct sl_core_link *core_link, u8 *rx_available_map)
+{
+	sl_core_hw_link_ald_rx_pls_available_get(core_link, rx_available_map);
+
+	sl_core_log_dbg(core_link, LOG_NAME, "ald rx available map get (rx_available_map = 0x%02X)", *rx_available_map);
 }

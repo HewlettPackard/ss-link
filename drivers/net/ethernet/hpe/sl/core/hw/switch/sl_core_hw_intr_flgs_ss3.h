@@ -52,20 +52,28 @@ SL_CORE_HW_INTR_FLGS_LINK_LLR_STARVED_SS3(1);
 SL_CORE_HW_INTR_FLGS_LINK_LLR_STARVED_SS3(2);
 SL_CORE_HW_INTR_FLGS_LINK_LLR_STARVED_SS3(3);
 
-#define SL_CORE_HW_INTR_FLGS_LINK_FAULT_SS3(_link_num)                                             \
+#define SL_CORE_HW_INTR_FLGS_LINK_FAULT_SS3(_link_num, _add_word1_flags)                           \
 	static u64 sl_core_hw_intr_flgs_link_fault_ss3_##_link_num[SL_CORE_HW_INTR_FLGS_COUNT] = { \
 		0ULL,                                                                              \
 		SS3_PORT_PML_ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_##_link_num##_SET(1)    |             \
 		SS3_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_##_link_num##_SET(1)        |             \
 		SS3_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_RF_##_link_num##_SET(1)     |             \
-		SS3_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_##_link_num##_SET(1),                  \
+		SS3_PORT_PML_ERR_FLG_WORD1_PCS_LINK_DOWN_LF_##_link_num##_SET(1)     |             \
+		(_add_word1_flags),                                                                \
 		0ULL,                                                                              \
 		0ULL,                                                                              \
 	}
-SL_CORE_HW_INTR_FLGS_LINK_FAULT_SS3(0);
-SL_CORE_HW_INTR_FLGS_LINK_FAULT_SS3(1);
-SL_CORE_HW_INTR_FLGS_LINK_FAULT_SS3(2);
-SL_CORE_HW_INTR_FLGS_LINK_FAULT_SS3(3);
+
+/* Degrade failures are port-wide; ALD is supported only on link 0.
+ * Overlapping flags would be rejected.
+ */
+SL_CORE_HW_INTR_FLGS_LINK_FAULT_SS3(0, SS3_PORT_PML_ERR_FLG_WORD1_PCS_RX_DEGRADE_FAILURE_SET(1) |
+				       SS3_PORT_PML_ERR_FLG_WORD1_PCS_TX_DEGRADE_FAILURE_SET(1) |
+				       SS3_PORT_PML_ERR_FLG_WORD1_PCS_RX_DEGRADE_SET(1)         |
+				       SS3_PORT_PML_ERR_FLG_WORD1_PCS_TX_DEGRADE_SET(1));
+SL_CORE_HW_INTR_FLGS_LINK_FAULT_SS3(1, 0ULL);
+SL_CORE_HW_INTR_FLGS_LINK_FAULT_SS3(2, 0ULL);
+SL_CORE_HW_INTR_FLGS_LINK_FAULT_SS3(3, 0ULL);
 
 #define SL_CORE_HW_INTR_FLGS_AN_PAGE_RECV_SS3(_link_num)                                             \
 	static u64 sl_core_hw_intr_flgs_an_page_recv_ss3_##_link_num[SL_CORE_HW_INTR_FLGS_COUNT] = { \
@@ -87,21 +95,6 @@ SL_CORE_HW_INTR_FLGS_AN_PAGE_RECV_SS3(3);
 		sl_core_hw_intr_flgs_##_which##_ss3_3, \
 	}
 
-#define SL_CORE_HW_INTR_FLGS_LANE_DEGRADE_SS3(_link_num)                                         \
-	static u64 sl_core_hw_intr_flgs_lane_degrade_##_link_num[SL_CORE_HW_INTR_FLGS_COUNT] = { \
-		0ULL,                                                                            \
-		SS3_PORT_PML_ERR_FLG_WORD1_PCS_TX_DEGRADE_SET(1) |                               \
-		SS3_PORT_PML_ERR_FLG_WORD1_PCS_RX_DEGRADE_SET(1),				 \
-		0ULL,                                                                            \
-		0ULL,                                                                            \
-	}
-SL_CORE_HW_INTR_FLGS_LANE_DEGRADE_SS3(0);
-
-#define SL_CORE_HW_INTR_FLGS_ALD_ITEM_SS3(_num, _which) \
-	[_num] = {                                      \
-		sl_core_hw_intr_flgs_##_which##_0,      \
-	}
-
 static u64 *sl_core_hw_intr_flgs[SL_CORE_HW_INTR_COUNT][SL_ASIC_MAX_LINKS] = {
 	SL_CORE_HW_INTR_FLGS_ITEM_SS3(SL_CORE_HW_INTR_LINK_UP,                 link_up),
 	SL_CORE_HW_INTR_FLGS_ITEM_SS3(SL_CORE_HW_INTR_LINK_HIGH_SER,           link_high_ser),
@@ -109,7 +102,6 @@ static u64 *sl_core_hw_intr_flgs[SL_CORE_HW_INTR_COUNT][SL_ASIC_MAX_LINKS] = {
 	SL_CORE_HW_INTR_FLGS_ITEM_SS3(SL_CORE_HW_INTR_LINK_LLR_STARVED,        link_llr_starved),
 	SL_CORE_HW_INTR_FLGS_ITEM_SS3(SL_CORE_HW_INTR_LINK_FAULT,              link_fault),
 	SL_CORE_HW_INTR_FLGS_ITEM_SS3(SL_CORE_HW_INTR_AN_PAGE_RECV,            an_page_recv),
-	SL_CORE_HW_INTR_FLGS_ALD_ITEM_SS3(SL_CORE_HW_INTR_LANE_DEGRADE,        lane_degrade),
 };
 
 #endif /* _SL_CORE_HW_INTR_FLGS_SS3_H_ */

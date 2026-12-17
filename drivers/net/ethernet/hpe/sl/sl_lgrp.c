@@ -360,14 +360,14 @@ const char *sl_lgrp_notif_str(u32 notif)
 		return "an-timeout";
 	case SL_LGRP_NOTIF_AN_ERROR:
 		return "an-error";
-	case SL_LGRP_NOTIF_LANE_DEGRADE:
-		return "auto-lane-degrade";
-	case SL_LGRP_NOTIF_LANE_DEGRADE_RECOVERY:
-		return "auto-lane-degrade-recovery";
+	case SL_LGRP_NOTIF_ALD:
+		return "ald";
 	case SL_LGRP_NOTIF_PML_RECOVERY:
 		return "pml-recovery";
 	case SL_LGRP_NOTIF_LINK_DOWN_REQ:
 		return "link-down-request";
+	case SL_LGRP_NOTIF_ALD_NOT_READY:
+		return "ald-not-ready";
 	default:
 		return "unknown";
 	}

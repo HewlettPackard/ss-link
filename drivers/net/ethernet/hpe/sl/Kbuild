@@ -130,6 +130,7 @@ $(SL_NAME)-y += \
 	core/hw/sl_core_hw_serdes_lane_tx.o \
 	core/hw/sl_core_hw_serdes_lane_rx.o \
 	core/hw/sl_core_hw_link.o           \
+	core/hw/sl_core_hw_ald.o            \
 	core/hw/sl_core_hw_an.o             \
 	core/hw/sl_core_hw_an_lp.o          \
 	core/hw/sl_core_hw_an_up.o          \
@@ -170,7 +171,7 @@ $(SL_NAME)-y += \
 	sysfs/sl_sysfs_link_fec_mon_check.o   \
 	sysfs/sl_sysfs_link_fec_up_check.o    \
 	sysfs/sl_sysfs_link_config.o          \
-	sysfs/sl_sysfs_link_degrade.o         \
+	sysfs/sl_sysfs_link_ald.o             \
 	sysfs/sl_sysfs_link_pml_rec.o         \
 	sysfs/sl_sysfs_link_caps.o            \
 	sysfs/sl_sysfs_link_fec.o             \

@@ -2,6 +2,7 @@
 /* Copyright 2025-2026 Hewlett Packard Enterprise Development LP */
 
 #include "base/sl_ctrl_log.h"
+#include "sl_common.h"
 #include "sl_ctrl_ldev.h"
 #include "sl_ctrl_lgrp.h"
 #include "sl_ctrl_link.h"
@@ -387,6 +388,19 @@ int sl_ctrl_data_link_config_options_get(struct sl_ctrl_link *ctrl_link, u32 *op
 			"get (options = 0x%08x)", *options);
 
 	return 0;
+}
+
+bool sl_ctrl_data_link_config_is_ald_enabled(struct sl_ctrl_link *ctrl_link)
+{
+	bool is_ald_enabled;
+
+	spin_lock(&ctrl_link->config_lock);
+	is_ald_enabled = is_flag_set(ctrl_link->config.options, SL_LINK_CONFIG_OPT_ALD_ENABLE);
+	spin_unlock(&ctrl_link->config_lock);
+
+	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "get (is_ald_enabled = %s)", is_ald_enabled ? "yes" : "no");
+
+	return is_ald_enabled;
 }
 
 int sl_ctrl_data_link_pause_map_get(struct sl_ctrl_link *ctrl_link, u32 *pause_map)

@@ -36,10 +36,15 @@ void sl_core_hw_pcs_config(struct sl_core_link *core_link)
 
 	SL_CSR_READ_LINK(core_ldev, core_link, CFG_PCS, &data64);
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_PCS_TIMESTAMP_SHIFT, 0);
-	if (sl_core_link_config_is_enable_ald_set(core_link))
+
+	/* Enable ALD during PCS configuration. The RX and TX allow bits independently permit degradation and are set
+	 * after lane availability checks are made.
+	 */
+	if (sl_core_link_config_is_ald_enabled(core_link))
 		SL_CSR_UPDATE(core_ldev, &data64, CFG_PCS_ENABLE_AUTO_LANE_DEGRADE, 1);
 	else
 		SL_CSR_UPDATE(core_ldev, &data64, CFG_PCS_ENABLE_AUTO_LANE_DEGRADE, 0);
+
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_PCS_PCS_MODE, core_link->pcs.settings.pcs_mode);
 	SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_PCS, data64);
 
@@ -80,14 +85,15 @@ void sl_core_hw_pcs_config(struct sl_core_link *core_link)
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_CDC_READY_LEVEL, core_link->pcs.settings.tx_cdc_ready_level);
 	SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_TX_PCS, data64);
 
-	if (sl_core_link_config_is_enable_ald_set(core_link))
+	if (sl_core_link_config_is_ald_enabled(core_link))
 		sl_core_hw_pcs_keep_all_lanes_active_set(core_link, 1);
 	else
 		sl_core_hw_pcs_keep_all_lanes_active_set(core_link, 0);
 
 	SL_CSR_READ_LINK(core_ldev, core_link, CFG_RX_PCS, &data64);
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_CW_GAP_544, core_link->pcs.settings.cw_gap);
-	if (sl_core_link_config_is_enable_ald_set(core_link)) {
+	SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_ALLOW_AUTO_DEGRADE, 0);
+	if (sl_core_link_config_is_ald_enabled(core_link)) {
 		SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
 		SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
 	} else {
@@ -107,89 +113,6 @@ void sl_core_hw_pcs_config(struct sl_core_link *core_link)
 	sl_core_hw_pcs_config_swizzles(core_link);
 
 	SL_CSR_FLUSH_LINK(core_ldev, core_link, CFG_RX_PCS);
-}
-
-/* Timeout for Health Markers. We'll surely receive health markers in 100 us, if any */
-#define HM_RECV_TIMEOUT_US 100
-
-/* Max number of Physical Lanes available on Tx/Rx */
-#define MAX_PLS_AVAILABLE 0xF
-
-int sl_core_hw_pcs_enable_auto_lane_degrade(struct sl_core_link *core_link)
-{
-	u32                  port;
-	struct sl_core_ldev *core_ldev;
-	u64                  data64;
-	unsigned long        timeout;
-	int                  err;
-	u64                  ald_enable;
-	u64                  pls_available;
-
-	port = core_link->core_lgrp->num;
-	core_ldev = core_link->core_lgrp->core_ldev;
-
-	sl_core_log_dbg(core_link, LOG_NAME, "enable ald (port = %u)", port);
-
-	SL_CSR_READ_LINK(core_ldev, core_link, CFG_PCS, &data64);
-	SL_CSR_GET(core_ldev, &ald_enable, CFG_PCS_ENABLE_AUTO_LANE_DEGRADE, data64);
-	if (ald_enable) {
-		timeout = jiffies + usecs_to_jiffies(HM_RECV_TIMEOUT_US);
-		do {
-			SL_CSR_READ_LINK(core_ldev, core_link, STS_PCS_LANE_DEGRADE, &data64);
-			if (time_after(jiffies, timeout)) {
-				sl_core_log_err_trace(core_link, LOG_NAME, "enable ald timeout for rx pls available");
-				err = -ETIMEDOUT;
-				goto out;
-			}
-			SL_CSR_GET(core_ldev, &pls_available, STS_PCS_LANE_DEGRADE_WORD0_RX_PLS_AVAILABLE, data64);
-		} while (pls_available != MAX_PLS_AVAILABLE);
-
-		timeout = jiffies + usecs_to_jiffies(HM_RECV_TIMEOUT_US);
-		do {
-			SL_CSR_READ_LINK(core_ldev, core_link, STS_PCS_LANE_DEGRADE, &data64);
-			if (time_after(jiffies, timeout)) {
-				sl_core_log_err_trace(core_link, LOG_NAME, "enable ald timeout for lp pls available");
-				err = -ETIMEDOUT;
-				goto out;
-			}
-			SL_CSR_GET(core_ldev, &pls_available, STS_PCS_LANE_DEGRADE_WORD0_LP_PLS_AVAILABLE, data64);
-		} while (pls_available != MAX_PLS_AVAILABLE);
-
-		/*
-		 * enable RX degrade before TX degrade
-		 */
-		SL_CSR_READ_LINK(core_ldev, core_link, CFG_RX_PCS, &data64);
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_ALLOW_AUTO_DEGRADE, 1);
-		SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_RX_PCS, data64);
-
-		SL_CSR_READ_LINK(core_ldev, core_link, CFG_TX_PCS, &data64);
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_TX_PCS_ALLOW_AUTO_DEGRADE, 1);
-		SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_TX_PCS, data64);
-
-		SL_CSR_FLUSH_LINK(core_ldev, core_link, CFG_TX_PCS);
-
-		sl_core_log_dbg(core_link, LOG_NAME, "enable ald success");
-	}
-
-out:
-	if (err) {
-		sl_core_log_err_trace(core_link, LOG_NAME, "enable ald failed");
-
-		SL_CSR_READ_LINK(core_ldev, core_link, CFG_PCS, &data64);
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_PCS_ENABLE_AUTO_LANE_DEGRADE, 0);
-		SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_PCS, data64);
-
-		SL_CSR_READ_LINK(core_ldev, core_link, CFG_RX_PCS, &data64);
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 1);
-		SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
-		SL_CSR_WRITE_LINK(core_ldev, core_link, CFG_RX_PCS, data64);
-
-		SL_CSR_FLUSH_LINK(core_ldev, core_link, CFG_RX_PCS);
-
-		sl_core_hw_pcs_keep_all_lanes_active_set(core_link, 0);
-	}
-
-	return err;
 }
 
 void sl_core_hw_pcs_config_swizzles(struct sl_core_link *core_link)

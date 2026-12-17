@@ -39,10 +39,10 @@ struct sl_lgrp_config;
 #define SL_LGRP_NOTIF_AN_DATA               BIT(20)  /* autoneg data                       */
 #define SL_LGRP_NOTIF_AN_TIMEOUT            BIT(21)  /* autoneg timeout                    */
 #define SL_LGRP_NOTIF_AN_ERROR              BIT(22)  /* autoneg error                      */
-#define SL_LGRP_NOTIF_LANE_DEGRADE          BIT(23)  /* auto lane degrade                  */
-#define SL_LGRP_NOTIF_LANE_DEGRADE_RECOVERY BIT(24)  /* auto lane degrade can be recovered */
+#define SL_LGRP_NOTIF_ALD                   BIT(23)  /* auto lane degrade                  */
 #define SL_LGRP_NOTIF_PML_RECOVERY          BIT(25)  /* pml recovery                       */
 #define SL_LGRP_NOTIF_LINK_DOWN_REQ         BIT(26)  /* link down request                  */
+#define SL_LGRP_NOTIF_ALD_NOT_READY         BIT(27)  /* auto lane degrade readiness failed */
 
 #define SL_LGRP_NOTIF_NO_LINK 0xFF
 
@@ -174,9 +174,9 @@ union sl_lgrp_notif_info {
 	struct sl_link_caps               lp_link_caps;            /* used for NOTIF_AN_DATA          */
 	struct sl_llr_data                llr_data;                /* used for NOTIF_LLR_SETUP        */
 	struct sl_media_attr              media_attr;              /* used for NOTIF_MEDIA_PRESENT    */
-	struct sl_link_degrade_info       degrade_info;            /* used for NOTIF_LANE_DEGRADE     */
+	struct sl_link_ald_info           ald_info;                /* used for NOTIF_ALD              */
+	struct sl_link_ald_ready_info     ald_ready_info;          /* used for NOTIF_ALD_NOT_READY    */
 	struct sl_link_pml_rec_info       pml_rec_info;            /* used for NOTIF_PML_RECOVERY     */
-	bool                              is_degrade_recoverable;  /* used for NOTIF_LANE_DEGRADE     */
 	int                               error;                   /* used for NOTIF_LINK_ERROR,
 									       NOTIF_LLR_ERROR        */
 	u64                               cause_map;               /* used for NOTIF_LINK_UP_FAIL,

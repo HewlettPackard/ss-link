@@ -13,6 +13,7 @@
 #define SL_SYSFS_STR_EMPTY              "empty"
 #define SL_SYSFS_STR_ERROR              "error"
 #define SL_SYSFS_STR_FABRIC             "fabric"
+#define SL_SYSFS_STR_INACTIVE           "inactive"
 #define SL_SYSFS_STR_INFINITE           "infinite"
 #define SL_SYSFS_STR_LONG               "long"
 #define SL_SYSFS_STR_NO                 "no"
@@ -106,8 +107,8 @@ void sl_sysfs_link_config_delete(struct sl_ctrl_link *ctrl_link);
 int  sl_sysfs_link_policy_create(struct sl_ctrl_link *ctrl_link);
 void sl_sysfs_link_policy_delete(struct sl_ctrl_link *ctrl_link);
 
-int  sl_sysfs_link_degrade_create(struct sl_core_link *core_link, struct kobject *parent_kobj);
-void sl_sysfs_link_degrade_delete(struct sl_core_link *core_link);
+int  sl_sysfs_link_ald_create(struct sl_core_link *core_link, struct kobject *parent_kobj);
+void sl_sysfs_link_ald_delete(struct sl_core_link *core_link);
 
 int  sl_sysfs_link_pml_rec_create(struct sl_core_link *core_link, struct kobject *parent_kobj);
 void sl_sysfs_link_pml_rec_delete(struct sl_core_link *core_link);

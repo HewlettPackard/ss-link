@@ -56,6 +56,7 @@
 #define SS2_PORT_PML_CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS_UPDATE(a, b)                 CSR_UPDATE(a, b, ss2_port_pml_cfg_rx_pcs, restart_lock_on_bad_cws)
 #define SS2_PORT_PML_CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS_GET(a)                       CSR_GET(a, ss2_port_pml_cfg_rx_pcs, restart_lock_on_bad_cws)
 #define SS2_PORT_PML_CFG_RX_PCS_ALLOW_AUTO_DEGRADE_UPDATE(a, b)                      CSR_UPDATE(a, b, ss2_port_pml_cfg_rx_pcs, allow_auto_degrade)
+#define SS2_PORT_PML_CFG_RX_PCS_ALLOW_AUTO_DEGRADE_GET(a)                            CSR_GET(a, ss2_port_pml_cfg_rx_pcs, allow_auto_degrade)
 #define SS2_PORT_PML_CFG_RX_PCS_LANE_0_SOURCE_UPDATE(a, b)                           CSR_UPDATE(a, b, ss2_port_pml_cfg_rx_pcs, lane_0_source)
 #define SS2_PORT_PML_CFG_RX_PCS_LANE_1_SOURCE_UPDATE(a, b)                           CSR_UPDATE(a, b, ss2_port_pml_cfg_rx_pcs, lane_1_source)
 #define SS2_PORT_PML_CFG_RX_PCS_LANE_2_SOURCE_UPDATE(a, b)                           CSR_UPDATE(a, b, ss2_port_pml_cfg_rx_pcs, lane_2_source)
@@ -69,6 +70,7 @@
 #define SS2_PORT_PML_CFG_TX_PCS_LANE_2_SOURCE_UPDATE(a, b)                           CSR_UPDATE(a, b, ss2_port_pml_cfg_tx_pcs, lane_2_source)
 #define SS2_PORT_PML_CFG_TX_PCS_LANE_3_SOURCE_UPDATE(a, b)                           CSR_UPDATE(a, b, ss2_port_pml_cfg_tx_pcs, lane_3_source)
 #define SS2_PORT_PML_CFG_TX_PCS_ALLOW_AUTO_DEGRADE_UPDATE(a, b)                      CSR_UPDATE(a, b, ss2_port_pml_cfg_tx_pcs, allow_auto_degrade)
+#define SS2_PORT_PML_CFG_TX_PCS_ALLOW_AUTO_DEGRADE_GET(a)                            CSR_GET(a, ss2_port_pml_cfg_tx_pcs, allow_auto_degrade)
 #define SS2_PORT_PML_CFG_TX_PCS_SUBPORT_GEARBOX_CREDITS_UPDATE(a, b)                 CSR_UPDATE(a, b, ss2_port_pml_cfg_tx_pcs_subport, gearbox_credits)
 
 #define SS2_PORT_PML_CFG_RX_MAC_FLIT_PACKING_CNT_UPDATE(a, b)                        CSR_UPDATE(a, b, ss2_port_pml_cfg_rx_mac, flit_packing_cnt)

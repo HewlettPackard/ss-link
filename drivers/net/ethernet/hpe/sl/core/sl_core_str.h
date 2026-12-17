@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright 2023,2024,2025 Hewlett Packard Enterprise Development LP */
+/* Copyright 2023-2026 Hewlett Packard Enterprise Development LP */
 
 #ifndef _SL_CORE_STR_H_
 #define _SL_CORE_STR_H_
@@ -13,6 +13,7 @@ int sl_core_info_map_str(u64 info_map, char *info_map_str, unsigned int info_map
 const char *sl_core_lgrp_dt_jack_part_str(u32 jack_type);
 
 const char *sl_core_link_state_str(enum sl_core_link_state link_state);
+const char *sl_core_link_ald_degrade_state_str(enum sl_core_link_ald_degrade_state state);
 
 const char *sl_core_mac_state_str(enum sl_core_mac_state mac_state);
 

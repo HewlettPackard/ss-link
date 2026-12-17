@@ -309,7 +309,7 @@ int sl_core_link_config_set(u8 ldev_num, u8 lgrp_num, u8 link_num,
 	}
 }
 
-bool sl_core_link_config_is_enable_ald_set(struct sl_core_link *core_link)
+bool sl_core_link_config_is_ald_enabled(struct sl_core_link *core_link)
 {
 	bool is_config_set;
 
@@ -318,17 +318,6 @@ bool sl_core_link_config_is_enable_ald_set(struct sl_core_link *core_link)
 	spin_unlock(&core_link->serdes.data_lock);
 
 	return is_config_set;
-}
-
-bool sl_core_link_is_degrade_state_active(struct sl_core_link *core_link)
-{
-	u32 degrade_state;
-
-	spin_lock(&core_link->data_lock);
-	degrade_state = core_link->degrade_state;
-	spin_unlock(&core_link->data_lock);
-
-	return degrade_state == SL_LINK_DEGRADE_STATE_ACTIVE;
 }
 
 bool sl_core_link_config_is_enable_pml_recovery_set(struct sl_core_link *core_link)
@@ -520,4 +509,3 @@ int sl_core_link_llr_starved_time_get(u8 ldev_num, u8 lgrp_num, u8 link_num, tim
 	return sl_core_data_link_llr_starved_time_get(sl_core_link_get(ldev_num, lgrp_num, link_num),
 						      llr_starved_time);
 }
-

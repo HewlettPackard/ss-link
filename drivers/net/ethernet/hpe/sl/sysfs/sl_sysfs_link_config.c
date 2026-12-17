@@ -261,25 +261,18 @@ static ssize_t autoneg_show(struct kobject *kobj, struct kobj_attribute *kattr, 
 	return sysfs_emit(buf, SL_SYSFS_STR_DISABLED "\n");
 }
 
-static ssize_t auto_lane_degrade_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
+static ssize_t ald_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
 {
-	int                  rtn;
 	struct sl_ctrl_link *ctrl_link;
-	u32                  options;
+	bool                 is_ald_enabled;
 
 	ctrl_link = container_of(kobj, struct sl_ctrl_link, config_kobj);
 
-	rtn = sl_ctrl_data_link_config_options_get(ctrl_link, &options);
-	if (rtn)
-		return sysfs_emit(buf, SL_SYSFS_STR_ERROR "\n");
+	is_ald_enabled = sl_ctrl_data_link_config_is_ald_enabled(ctrl_link);
 
-	sl_log_dbg(ctrl_link, LOG_BLOCK, LOG_NAME,
-		   "auto lane degrade show (options = 0x%X)", options);
+	sl_log_dbg(ctrl_link, LOG_BLOCK, LOG_NAME, "ald show (is_ald_enabled = %d)", is_ald_enabled);
 
-	if (is_flag_set(options, SL_LINK_CONFIG_OPT_ALD_ENABLE))
-		return sysfs_emit(buf, SL_SYSFS_STR_ENABLED "\n");
-
-	return sysfs_emit(buf, SL_SYSFS_STR_DISABLED "\n");
+	return sysfs_emit(buf, "%s\n", is_ald_enabled ? SL_SYSFS_STR_ENABLED : SL_SYSFS_STR_DISABLED);
 }
 
 static ssize_t pml_recovery_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
@@ -313,7 +306,7 @@ static struct kobj_attribute lock                  = __ATTR_RO(lock);
 static struct kobj_attribute pause_map             = __ATTR_RO(pause_map);
 static struct kobj_attribute hpe_map               = __ATTR_RO(hpe_map);
 static struct kobj_attribute autoneg               = __ATTR_RO(autoneg);
-static struct kobj_attribute auto_lane_degrade     = __ATTR_RO(auto_lane_degrade);
+static struct kobj_attribute ald                   = __ATTR_RO(ald);
 static struct kobj_attribute pml_recovery          = __ATTR_RO(pml_recovery);
 
 static struct attribute *link_config_attrs[] = {
@@ -327,7 +320,7 @@ static struct attribute *link_config_attrs[] = {
 	&pause_map.attr,
 	&hpe_map.attr,
 	&autoneg.attr,
-	&auto_lane_degrade.attr,
+	&ald.attr,
 	&pml_recovery.attr,
 	NULL
 };

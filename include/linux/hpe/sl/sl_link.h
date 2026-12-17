@@ -116,20 +116,29 @@ struct sl_link_policy {
 	u32 options;
 };
 
-#define SL_LINK_DEGRADE_INFO_MAGIC 0x0130bb03
-#define SL_LINK_DEGRADE_INFO_VER   1
-struct sl_link_degrade_info {
+#define SL_LINK_ALD_INFO_MAGIC 0x0130bb03
+#define SL_LINK_ALD_INFO_VER   2
+struct sl_link_ald_info {
 	u32  magic;
 	u32  size;
 	u32  ver;
 
-	u16  tx_link_speed;  /* in Gbps */
-	u16  rx_link_speed;  /* in Gbps */
-	u8   tx_degrade_map;
-	u8   rx_degrade_map;
-	bool is_tx_degrade;
-	bool is_rx_degrade;
-	bool is_recoverable; /* whether we can recover from ALD via bouncing the link */
+	u16  tx_link_speed_gbps;
+	u16  rx_link_speed_gbps;
+	u8   tx_available_map;   /* Transmit lanes available after degrade */
+	u8   rx_available_map;   /* Receive lanes available after degrade  */
+};
+
+#define SL_LINK_ALD_READY_INFO_MAGIC 0x414c4452 /* ALDR */
+#define SL_LINK_ALD_READY_INFO_VER   1
+struct sl_link_ald_ready_info {
+	u32 magic;
+	u32 size;
+	u32 ver;
+
+	u32 rx_fecl_health_good; /* RX FECL health good map read */
+	u8  rx_pls_available;    /* RX physical lanes available map read */
+	u8  lp_pls_available;    /* LP physical lanes available map read */
 };
 
 enum sl_link_pml_rec_counters {
@@ -182,7 +191,7 @@ enum sl_link_down_cause_bit {
 	SL_LINK_DOWN_CAUSE_INTR_LLR_STARVED_ENABLE_BIT,
 	SL_LINK_DOWN_CAUSE_INTR_LLR_MAX_STARVE_ENABLE_BIT,
 	SL_LINK_DOWN_CAUSE_INTR_FAULT_ENABLE_BIT,
-	SL_LINK_DOWN_CAUSE_INTR_LANE_DEGRADE_ENABLE_BIT,
+	SL_LINK_DOWN_CAUSE_INTR_ALD_ENABLE_BIT,
 	SL_LINK_DOWN_CAUSE_TIMEOUT_BIT,
 	SL_LINK_DOWN_CAUSE_CANCELED_BIT,
 	SL_LINK_DOWN_CAUSE_UNSUPPORTED_CABLE_BIT,
@@ -222,6 +231,9 @@ enum sl_link_down_cause_bit {
 	SL_LINK_DOWN_CAUSE_MEDIA_CABLE_IO_BIT,
 	SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE_BIT,
 	SL_LINK_DOWN_CAUSE_INVALID_STATE_BIT,
+	SL_LINK_DOWN_CAUSE_ALD_ENABLE_BIT,
+	SL_LINK_DOWN_CAUSE_ALD_RX_FAIL_BIT,
+	SL_LINK_DOWN_CAUSE_ALD_TX_FAIL_BIT,
 
 	SL_LINK_DOWN_RETRYABLE_BIT                         = 61,
 	SL_LINK_DOWN_ORIGIN_ASYNC_BIT,
@@ -244,7 +256,7 @@ enum sl_link_down_cause_bit {
 #define SL_LINK_DOWN_CAUSE_INTR_LLR_STARVED_ENABLE    BIT(SL_LINK_DOWN_CAUSE_INTR_LLR_STARVED_ENABLE_BIT)    /* link up intr llr starved enable failure    */
 #define SL_LINK_DOWN_CAUSE_INTR_LLR_MAX_STARVE_ENABLE BIT(SL_LINK_DOWN_CAUSE_INTR_LLR_MAX_STARVE_ENABLE_BIT) /* link up intr llr max starve enable failure */
 #define SL_LINK_DOWN_CAUSE_INTR_FAULT_ENABLE          BIT(SL_LINK_DOWN_CAUSE_INTR_FAULT_ENABLE_BIT)          /* link up intr fault enable failure          */
-#define SL_LINK_DOWN_CAUSE_INTR_LANE_DEGRADE_ENABLE   BIT(SL_LINK_DOWN_CAUSE_INTR_LANE_DEGRADE_ENABLE_BIT)   /* link up intr lane degrade enable failure   */
+#define SL_LINK_DOWN_CAUSE_INTR_ALD_ENABLE            BIT(SL_LINK_DOWN_CAUSE_INTR_ALD_ENABLE_BIT)            /* link up intr lane degrade enable failure   */
 #define SL_LINK_DOWN_CAUSE_TIMEOUT                    BIT(SL_LINK_DOWN_CAUSE_TIMEOUT_BIT)                    /* link up timeout                            */
 #define SL_LINK_DOWN_CAUSE_CANCELED                   BIT(SL_LINK_DOWN_CAUSE_CANCELED_BIT)                   /* link up cancelled                          */
 #define SL_LINK_DOWN_CAUSE_UNSUPPORTED_CABLE          BIT(SL_LINK_DOWN_CAUSE_UNSUPPORTED_CABLE_BIT)          /* unsupported cable                          */
@@ -284,6 +296,9 @@ enum sl_link_down_cause_bit {
 #define SL_LINK_DOWN_CAUSE_MEDIA_CABLE_IO             BIT(SL_LINK_DOWN_CAUSE_MEDIA_CABLE_IO_BIT)             /* Media cable IO error                       */
 #define SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE  BIT(SL_LINK_DOWN_CAUSE_MEDIA_CABLE_INVALID_STATE_BIT)  /* Media cable invalid state                  */
 #define SL_LINK_DOWN_CAUSE_INVALID_STATE              BIT(SL_LINK_DOWN_CAUSE_INVALID_STATE_BIT)              /* invalid state                              */
+#define SL_LINK_DOWN_CAUSE_ALD_ENABLE                 BIT(SL_LINK_DOWN_CAUSE_ALD_ENABLE_BIT)                 /* Lane degrade enable failure                */
+#define SL_LINK_DOWN_CAUSE_ALD_RX_FAIL                BIT(SL_LINK_DOWN_CAUSE_ALD_RX_FAIL_BIT)                /* ALD RX failure                             */
+#define SL_LINK_DOWN_CAUSE_ALD_TX_FAIL                BIT(SL_LINK_DOWN_CAUSE_ALD_TX_FAIL_BIT)                /* ALD TX failure                             */
 
 
 
@@ -309,7 +324,7 @@ int sl_link_reset(struct sl_link *link);
 int sl_link_clocks_get(struct sl_link *link, u32 *up_count, s64 *up_time, s64 *total_time);
 
 const char *sl_link_state_str(u32 state);
-const char *sl_link_degrade_state_str(u32 degrade_state);
+const char *sl_link_ald_state_str(u8 ald_state);
 const char *sl_link_an_lp_caps_state_str(u32 lp_caps_state);
 const char *sl_link_config_opt_str(u32 option);
 const char *sl_link_policy_opt_str(u32 option);
