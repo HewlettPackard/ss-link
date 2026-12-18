@@ -22,6 +22,7 @@
 #include "data/sl_core_data_link.h"
 #include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_link.h"
+#include "hw/sl_core_hw_lfr.h"
 #include "hw/sl_core_hw_ald.h"
 #include "hw/sl_core_hw_an.h"
 #include "hw/sl_core_hw_an_up.h"
@@ -189,6 +190,16 @@ static int sl_core_data_link_init(struct sl_core_lgrp *core_lgrp, u8 link_num, s
 
 	SL_HISTORY_INIT(&core_link->ald.history, core_link->ald.records);
 
+	/* ----- lfr ----- */
+
+	SL_HISTORY_INIT(&core_link->lfr.history.ring_buffer, core_link->lfr.history.records);
+	atomic64_set(&core_link->lfr.counters.attempts, 0);
+	atomic64_set(&core_link->lfr.counters.successes, 0);
+	sl_core_hw_lfr_init(core_link);
+	timer_setup(&core_link->timers[SL_CORE_TIMER_LINK_LFR_CHECK].timer, sl_core_timer_link_timeout, 0);
+	SL_CORE_TIMER_INIT(core_link, SL_CORE_TIMER_LINK_LFR_CHECK, SL_CORE_WORK_LINK_LFR_CHECK, "link lfr check");
+	INIT_WORK(&core_link->work[SL_CORE_WORK_LINK_LFR_CHECK], sl_core_hw_lfr_check_work);
+
 	/* do very last thing */
 	core_link->link.state = SL_CORE_LINK_STATE_UNCONFIGURED;
 	sl_media_jack_led_set(core_link->core_lgrp->core_ldev->num, core_link->core_lgrp->num);
@@ -277,6 +288,7 @@ static void sl_core_data_link_free(struct sl_core_link *core_link)
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_FEC_CHECK);
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP);
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_CHECK);
+	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_LFR_CHECK);
 
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_AN_LP_CAPS_GET]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_AN_LP_CAPS_GET_TIMEOUT]));
@@ -304,6 +316,7 @@ static void sl_core_data_link_free(struct sl_core_link *core_link)
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_HIGH_SER_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]));
+	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_LFR_CHECK]);
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]));
 
 	sl_core_hw_intr_hdlr_unregister(core_link);
@@ -1089,6 +1102,15 @@ u32 sl_core_data_link_config_flags_get(struct sl_core_link *core_link)
 	return flags;
 }
 
+void sl_core_data_link_lfr_timeout_ms_get(struct sl_core_link *core_link, u32 *lfr_timeout_ms)
+{
+	spin_lock(&core_link->data_lock);
+	*lfr_timeout_ms = core_link->config.lfr_timeout_ms;
+	spin_unlock(&core_link->data_lock);
+
+	sl_core_log_dbg(core_link, LOG_NAME, "lfr timeout get (lfr_timeout_ms = %u)", *lfr_timeout_ms);
+}
+
 int sl_core_data_link_ald_is_degraded(struct sl_core_link *core_link, u8 state, bool *is_degraded)
 {
 	*is_degraded = false;
@@ -1353,6 +1375,66 @@ int sl_core_data_link_llr_starved_time_get(struct sl_core_link *core_link, time6
 	spin_unlock(&core_link->link.data_lock);
 
 	return 0;
+}
+
+bool sl_core_data_link_lfr_is_attempted(struct sl_core_link *core_link)
+{
+	bool is_attempted;
+
+	is_attempted = core_link->lfr.attempted;
+
+	sl_core_log_dbg(core_link, LOG_NAME, "lfr is attempted (is_attempted = %s)", is_attempted ? "yes" : "no");
+
+	return is_attempted;
+}
+
+void sl_core_data_link_lfr_attempted_set(struct sl_core_link *core_link, bool attempted)
+{
+	core_link->lfr.attempted = attempted;
+
+	sl_core_log_dbg(core_link, LOG_NAME, "lfr attempted set (attempted = %d)", attempted);
+}
+
+void sl_core_data_link_lfr_poll_ms_set(struct sl_core_link *core_link, u32 poll_ms)
+{
+	core_link->lfr.poll_ms = poll_ms;
+
+	sl_core_log_dbg(core_link, LOG_NAME, "lfr poll set (poll_ms = %u)", poll_ms);
+}
+
+void sl_core_data_link_lfr_poll_ms_get(struct sl_core_link *core_link, u32 *poll_ms)
+{
+	*poll_ms = core_link->lfr.poll_ms;
+
+	sl_core_log_dbg(core_link, LOG_NAME, "lfr poll get (poll_ms = %u)", *poll_ms);
+}
+
+void sl_core_data_link_lfr_deadline_jiffies_set(struct sl_core_link *core_link, unsigned long deadline_jiffies)
+{
+	core_link->lfr.deadline_jiffies = deadline_jiffies;
+
+	sl_core_log_dbg(core_link, LOG_NAME, "lfr deadline set (deadline_jiffies = %lu)", deadline_jiffies);
+}
+
+void sl_core_data_link_lfr_deadline_jiffies_get(struct sl_core_link *core_link, unsigned long *deadline_jiffies)
+{
+	*deadline_jiffies = core_link->lfr.deadline_jiffies;
+
+	sl_core_log_dbg(core_link, LOG_NAME, "lfr deadline get (deadline_jiffies = %lu)", *deadline_jiffies);
+}
+
+void sl_core_data_link_lfr_start_time_set(struct sl_core_link *core_link, ktime_t start_time)
+{
+	core_link->lfr.start_time = start_time;
+
+	sl_core_log_dbg(core_link, LOG_NAME, "lfr start time set (start_time_ns = %lld)", ktime_to_ns(start_time));
+}
+
+void sl_core_data_link_lfr_start_time_get(struct sl_core_link *core_link, ktime_t *start_time)
+{
+	*start_time = core_link->lfr.start_time;
+
+	sl_core_log_dbg(core_link, LOG_NAME, "lfr start time get (start_time_ns = %lld)", ktime_to_ns(*start_time));
 }
 
 int sl_core_data_link_ald_tx_available_map_decode(struct sl_core_link *core_link,

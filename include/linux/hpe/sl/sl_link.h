@@ -5,6 +5,7 @@
 #define _LINUX_SL_LINK_H_
 
 #include <linux/bitops.h>
+#include <linux/jiffies.h>
 #include <linux/kobject.h>
 
 struct sl_lgrp;
@@ -67,7 +68,7 @@ struct sl_link_caps {
 				 SL_LINK_CONFIG_HPE_LLR)
 
 #define SL_LINK_CONFIG_MAGIC 0x6c6b6366
-#define SL_LINK_CONFIG_VER   3
+#define SL_LINK_CONFIG_VER   4
 struct sl_link_config {
 	u32 magic;
 	u32 ver;
@@ -81,6 +82,8 @@ struct sl_link_config {
 	s32 fec_up_ucw_limit;
 	s32 fec_up_ccw_limit;
 
+	u32 lfr_timeout_ms;
+
 	u32 pause_map;
 	u32 hpe_map;
 
@@ -91,6 +94,7 @@ struct sl_link_config {
 #define SL_LINK_CONFIG_OPT_AUTONEG_CONTINUOUS_ENABLE BIT(1) /* Continuous autoneg attempts */
 #define SL_LINK_CONFIG_OPT_ALD_ENABLE                BIT(4) /* Auto Lane Degrade           */
 #define SL_LINK_CONFIG_OPT_LOS_LOL_UP_FAIL_HIDE      BIT(5) /* Hide los and lol reporting  */
+#define SL_LINK_CONFIG_OPT_LFR_ENABLE                BIT(7) /* Link Fault Recovery         */
 /* BIT 30 Reserved */
 /* BIT 31 Reserved */
 
@@ -133,6 +137,16 @@ struct sl_link_ald_ready_info {
 	u32 rx_fecl_health_good; /* RX FECL health good map read */
 	u8  rx_pls_available;    /* RX physical lanes available map read */
 	u8  lp_pls_available;    /* LP physical lanes available map read */
+};
+
+#define SL_LFR_INFO_MAGIC 0x4c465200 /* LFR */
+#define SL_LFR_INFO_VER   1
+struct sl_lfr_info {
+	u32 magic;
+	u32 size;
+	u32 ver;
+
+	u32 time_ms;
 };
 
 #define SL_LINK_POLICY_OPT_KEEP_SERDES_UP            BIT(0) /* Keep serdes running when link is down                   */

@@ -247,6 +247,7 @@ function print_link_state {
         local time_to_link_up=$(cat ${LINK_PATH}/time_to_link_up_ms)
         local total_time_to_link_up=$(cat ${LINK_PATH}/total_time_to_link_up_ms)
         local link_up_timeout=$(cat ${LINK_PATH}/config/link_up_timeout_ms)
+        local lfr_timeout=$(cat ${LINK_PATH}/config/lfr_timeout_ms)
         local link_up_tries_max=$(cat ${LINK_PATH}/config/link_up_tries_max)
         local info_map=$(cat ${LINK_PATH}/info_map)
         local high_ser_time=$(cat ${LINK_PATH}/high_ser_time)
@@ -268,6 +269,7 @@ function print_link_state {
         printf "link%d      | state = %-10s up_time = %s\n" ${LINK} ${state} "${D} days ${H} hours ${M} mins ${S} secs ${MS} msecs"
         printf "           | speed = ${speed}\n"
         printf "           | link_up_timeout = %-20s time_to_link_up       = ${time_to_link_up}${units}\n" "${link_up_timeout} ms"
+        printf "           | lfr_timeout     = ${lfr_timeout} ms\n"
         printf "           | max_tries       = %-20s total_time_to_link_up = ${total_time_to_link_up}${units}\n" ${link_up_tries_max}
         printf "           | info: ${info_map}\n"
         printf "           | interrupt: high_ser_time           = ${high_ser_time}\n"
@@ -793,6 +795,55 @@ function print_ald_state {
         done
 }
 
+function print_lfr {
+        local lfr_path="${LINK_PATH}/lfr"
+        local hist_path="${lfr_path}/history"
+        local attempts
+        local successes
+        local entry_num
+        local timestamp
+        local time_ms
+        local recovered
+        local aligned
+        local fault
+        local local_fault
+        local hi_ser
+
+        if [ ! -d "${lfr_path}" ] ; then
+                return 0
+        fi
+
+        attempts=$(cat "${lfr_path}/attempts")
+        successes=$(cat "${lfr_path}/successes")
+        printf "       lfr | attempts  = %s\n" "${attempts}"
+        printf "           | successes = %s\n" "${successes}"
+
+        for entry_num in {0..9} ; do
+                timestamp=$(cat "${hist_path}/timestamp_${entry_num}")
+                if [ "${timestamp}" = "none" ] ; then
+                        if [ "${entry_num}" -eq 0 ] ; then
+                                printf "           | history: no-history\n"
+                        fi
+                        break
+                fi
+
+                recovered=$(cat "${hist_path}/recovered_${entry_num}")
+                time_ms=$(cat "${hist_path}/time_ms_${entry_num}")
+                aligned=$(cat "${hist_path}/aligned_${entry_num}")
+                fault=$(cat "${hist_path}/fault_${entry_num}")
+                local_fault=$(cat "${hist_path}/local_fault_${entry_num}")
+                hi_ser=$(cat "${hist_path}/hi_ser_${entry_num}")
+
+                if [ "${entry_num}" -eq 0 ] ; then
+                        printf "           | %-10s   %-19s   %-10s   %-9s   %-7s   %-5s   %-11s   %s\n" \
+                               "history:" "timestamp" "time_ms" "recovered" "aligned" "fault" "local_fault" "hi_ser"
+                        printf "           |            +---------------------+------------+-----------+---------+-------+-------------+--------+\n"
+                fi
+                printf "           | %-10s | %-19s | %-10s | %-9s | %-7s | %-5s | %-11s | %-6s |\n" \
+                       "[${entry_num}]" "${timestamp}" "${time_ms}" "${recovered}" "${aligned}" "${fault}" "${local_fault}" "${hi_ser}"
+        done
+}
+
 function print_link_policies {
         if [ ! -e ${LINK_PATH} ] ; then
                 return
@@ -826,16 +877,20 @@ function print_link_config {
         local pause_map=$(cat ${LINK_PATH}/config/pause_map)
         local autoneg=$(cat ${LINK_PATH}/config/autoneg)
         local ald_config=$(cat ${LINK_PATH}/config/ald)
+        local lfr_config=$(cat ${LINK_PATH}/config/lfr)
 
         printf "    config | hpe          = %s\n" "${hpe_map}"
         printf "           | autoneg      = %s\n" "${autoneg}"
         printf "           | pause        = %s\n" "${pause_map}"
         printf "           | ald          = %s\n" "${ald_config}"
+        printf "           | lfr          = %s\n" "${lfr_config}"
         if [ "${option}" = "config" ] ; then
                 local link_up_timeout=$(cat ${LINK_PATH}/config/link_up_timeout_ms)
+                local lfr_timeout=$(cat ${LINK_PATH}/config/lfr_timeout_ms)
                 local link_up_tries_max=$(cat ${LINK_PATH}/config/link_up_tries_max)
 
                 printf "           | link_up_timeout_ms = %s\n" "${link_up_timeout}"
+                printf "           | lfr_timeout_ms     = %s\n" "${lfr_timeout}"
                 printf "           | link_up_tries_max  = %s\n" "${link_up_tries_max}"
         fi
 }
@@ -905,6 +960,7 @@ function print_link {
         printf "           |          pause = ${caps_pause}\n"
 
 	print_ald_state
+        print_lfr
 }
 
 function print_mac {

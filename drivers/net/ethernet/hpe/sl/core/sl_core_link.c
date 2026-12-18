@@ -320,6 +320,19 @@ bool sl_core_link_config_is_ald_enabled(struct sl_core_link *core_link)
 	return is_config_set;
 }
 
+bool sl_core_link_config_is_lfr_enabled(struct sl_core_link *core_link)
+{
+	bool is_config_set;
+
+	spin_lock(&core_link->serdes.data_lock);
+	is_config_set = is_flag_set(core_link->config.flags, SL_LINK_CONFIG_OPT_LFR_ENABLE);
+	spin_unlock(&core_link->serdes.data_lock);
+
+	sl_core_log_dbg(core_link, LOG_NAME, "is lfr enabled (is_config_set = %s)", is_config_set ? "true" : "false");
+
+	return is_config_set;
+}
+
 int sl_core_link_policy_set(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_core_link_policy *link_policy)
 {
 	struct sl_core_link *core_link;

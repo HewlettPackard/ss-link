@@ -39,6 +39,21 @@ static ssize_t link_up_timeout_ms_show(struct kobject *kobj, struct kobj_attribu
 	return sysfs_emit(buf, "%u\n", link_up_timeout_ms);
 }
 
+static ssize_t lfr_timeout_ms_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
+{
+	struct sl_ctrl_link *ctrl_link;
+	u32                  lfr_timeout_ms;
+
+	ctrl_link = container_of(kobj, struct sl_ctrl_link, config_kobj);
+
+	sl_ctrl_data_link_lfr_timeout_get(ctrl_link, &lfr_timeout_ms);
+
+	sl_log_dbg(ctrl_link, LOG_BLOCK, LOG_NAME,
+		   "lfr timeout show (lfr_timeout = %ums)", lfr_timeout_ms);
+
+	return sysfs_emit(buf, "%u\n", lfr_timeout_ms);
+}
+
 static ssize_t link_up_tries_max_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
 {
 	int                  rtn;
@@ -275,7 +290,22 @@ static ssize_t ald_show(struct kobject *kobj, struct kobj_attribute *kattr, char
 	return sysfs_emit(buf, "%s\n", is_ald_enabled ? SL_SYSFS_STR_ENABLED : SL_SYSFS_STR_DISABLED);
 }
 
+static ssize_t lfr_show(struct kobject *kobj, struct kobj_attribute *kattr, char *buf)
+{
+	struct sl_ctrl_link *ctrl_link;
+	bool                 is_lfr_enabled;
+
+	ctrl_link = container_of(kobj, struct sl_ctrl_link, config_kobj);
+
+	is_lfr_enabled = sl_ctrl_data_link_config_is_lfr_enabled(ctrl_link);
+
+	sl_log_dbg(ctrl_link, LOG_BLOCK, LOG_NAME, "lfr show (is_lfr_enabled = %d)", is_lfr_enabled);
+
+	return sysfs_emit(buf, "%s\n", is_lfr_enabled ? SL_SYSFS_STR_ENABLED : SL_SYSFS_STR_DISABLED);
+}
+
 static struct kobj_attribute link_up_timeout_ms    = __ATTR_RO(link_up_timeout_ms);
+static struct kobj_attribute lfr_timeout_ms        = __ATTR_RO(lfr_timeout_ms);
 static struct kobj_attribute link_up_tries_max_ms  = __ATTR_RO(link_up_tries_max);
 static struct kobj_attribute fec_up_settle_wait_ms = __ATTR_RO(fec_up_settle_wait_ms);
 static struct kobj_attribute fec_up_check_wait_ms  = __ATTR_RO(fec_up_check_wait_ms);
@@ -286,9 +316,11 @@ static struct kobj_attribute pause_map             = __ATTR_RO(pause_map);
 static struct kobj_attribute hpe_map               = __ATTR_RO(hpe_map);
 static struct kobj_attribute autoneg               = __ATTR_RO(autoneg);
 static struct kobj_attribute ald                   = __ATTR_RO(ald);
+static struct kobj_attribute lfr                   = __ATTR_RO(lfr);
 
 static struct attribute *link_config_attrs[] = {
 	&link_up_timeout_ms.attr,
+	&lfr_timeout_ms.attr,
 	&link_up_tries_max_ms.attr,
 	&fec_up_settle_wait_ms.attr,
 	&fec_up_check_wait_ms.attr,
@@ -299,6 +331,7 @@ static struct attribute *link_config_attrs[] = {
 	&hpe_map.attr,
 	&autoneg.attr,
 	&ald.attr,
+	&lfr.attr,
 	NULL
 };
 ATTRIBUTE_GROUPS(link_config);

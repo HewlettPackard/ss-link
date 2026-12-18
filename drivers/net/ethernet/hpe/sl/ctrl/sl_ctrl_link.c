@@ -6,8 +6,10 @@
 #include <linux/bitmap.h>
 #include <linux/slab.h>
 #include <linux/completion.h>
+#include <linux/jiffies.h>
 
 #include "sl_asic.h"
+#include "sl_platform.h"
 #include "sl_sysfs.h"
 #include "base/sl_ctrl_log.h"
 #include "sl_ctrl_ldev.h"
@@ -18,11 +20,13 @@
 #include "sl_ctrl_link_priv.h"
 #include "sl_ctrl_link_counters.h"
 #include "sl_core_str.h"
+#include "sl_core_ldev.h"
 #include "sl_core_link.h"
 #include "sl_core_link_an.h"
 #include "sl_core_mac.h"
 #include "sl_core_llr.h"
 #include "sl_core_link_an.h"
+#include "hw/sl_core_hw_lfr.h"
 #include "sl_test_common.h"
 
 #define LOG_NAME SL_CTRL_LINK_LOG_NAME
@@ -409,12 +413,19 @@ struct sl_ctrl_link *sl_ctrl_link_get_ref(u8 ldev_num, u8 lgrp_num, u8 link_num)
 static int sl_ctrl_link_config_set_cmd(struct sl_ctrl_link *ctrl_link, struct sl_link_config *link_config)
 {
 	struct sl_core_link_config core_link_config;
+	struct sl_core_ldev       *core_ldev;
+	u32                        lfr_timeout_min_ms;
+	u32                        lfr_timeout_max_ms;
+	u32                        lfr_timeout_default_ms;
+	u32                        lfr_timeout_ms;
 	int                        rtn;
 
 	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "config set cmd");
 
 	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "  link_up_timeout                = %ums",
 			link_config->link_up_timeout_ms);
+	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "  lfr_timeout                    = %ums",
+			link_config->lfr_timeout_ms);
 	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "  link_up_tries_max              = %d",
 			link_config->link_up_tries_max);
 	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "  fec_up_settle_wait             = %dms",
@@ -444,6 +455,31 @@ static int sl_ctrl_link_config_set_cmd(struct sl_ctrl_link *ctrl_link, struct sl
 	}
 	spin_unlock(&ctrl_link->config_lock);
 
+	core_ldev = sl_core_ldev_get(ctrl_link->ctrl_lgrp->ctrl_ldev->num);
+	if (!core_ldev) {
+		sl_ctrl_log_err(ctrl_link, LOG_NAME, "config set missing core ldev");
+		return -EBADRQC;
+	}
+
+	if (SL_PLATFORM_IS_HARDWARE(core_ldev)) {
+		lfr_timeout_min_ms     = SL_LINK_CONFIG_LFR_TIMEOUT_HW_MIN_MS;
+		lfr_timeout_max_ms     = SL_LINK_CONFIG_LFR_TIMEOUT_HW_MAX_MS;
+		lfr_timeout_default_ms = SL_LINK_CONFIG_LFR_TIMEOUT_HW_DEFAULT_MS;
+	} else {
+		lfr_timeout_min_ms     = SL_LINK_CONFIG_LFR_TIMEOUT_EMU_MIN_MS;
+		lfr_timeout_max_ms     = SL_LINK_CONFIG_LFR_TIMEOUT_EMU_MAX_MS;
+		lfr_timeout_default_ms = SL_LINK_CONFIG_LFR_TIMEOUT_EMU_DEFAULT_MS;
+	}
+
+	lfr_timeout_ms = link_config->lfr_timeout_ms;
+	if (lfr_timeout_ms < lfr_timeout_min_ms ||
+	    lfr_timeout_ms > lfr_timeout_max_ms) {
+		sl_ctrl_log_warn_trace(ctrl_link, LOG_NAME,
+				       "config set lfr timeout out of range (%u ms), using default (%u ms)",
+				       lfr_timeout_ms, lfr_timeout_default_ms);
+		lfr_timeout_ms = lfr_timeout_default_ms;
+	}
+
 	/* Admin bit is transient */
 	link_config->options &= ~SL_LINK_CONFIG_OPT_ADMIN;
 
@@ -453,6 +489,7 @@ static int sl_ctrl_link_config_set_cmd(struct sl_ctrl_link *ctrl_link, struct sl
 
 	/* timeouts */
 	core_link_config.link_up_timeout_ms = link_config->link_up_timeout_ms;
+	core_link_config.lfr_timeout_ms     = lfr_timeout_ms;
 
 	/* fec config */
 	core_link_config.fec_up_settle_wait_ms = link_config->fec_up_settle_wait_ms;
@@ -477,6 +514,7 @@ static int sl_ctrl_link_config_set_cmd(struct sl_ctrl_link *ctrl_link, struct sl
 
 	spin_lock(&ctrl_link->config_lock);
 	ctrl_link->config = *link_config;
+	ctrl_link->config.lfr_timeout_ms = lfr_timeout_ms;
 	spin_unlock(&ctrl_link->config_lock);
 
 	if (link_config->link_up_tries_max == SL_LINK_INFINITE_UP_TRIES)

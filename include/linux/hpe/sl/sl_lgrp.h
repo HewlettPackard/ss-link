@@ -40,6 +40,7 @@ struct sl_lgrp_config;
 #define SL_LGRP_NOTIF_AN_TIMEOUT            BIT(21)  /* autoneg timeout                    */
 #define SL_LGRP_NOTIF_AN_ERROR              BIT(22)  /* autoneg error                      */
 #define SL_LGRP_NOTIF_ALD                   BIT(23)  /* auto lane degrade                  */
+#define SL_LGRP_NOTIF_LFR                   BIT(24)  /* link fault recovery complete       */
 #define SL_LGRP_NOTIF_LINK_DOWN_REQ         BIT(26)  /* link down request                  */
 #define SL_LGRP_NOTIF_ALD_NOT_READY         BIT(27)  /* auto lane degrade readiness failed */
 
@@ -51,7 +52,8 @@ struct sl_lgrp_config;
 				SL_LGRP_NOTIF_LINK_ASYNC_DOWN | \
 				SL_LGRP_NOTIF_LINK_ERROR      | \
 				SL_LGRP_NOTIF_LINK_UCW_WARN   | \
-				SL_LGRP_NOTIF_LINK_CCW_WARN)
+				SL_LGRP_NOTIF_LINK_CCW_WARN   | \
+				SL_LGRP_NOTIF_LFR)
 
 #define SL_LGRP_NOTIF_LLR      (SL_LGRP_NOTIF_LLR_SETUP         | \
 				SL_LGRP_NOTIF_LLR_SETUP_TIMEOUT | \
@@ -169,15 +171,16 @@ struct sl_lgrp_notif_info_link_up {
 };
 
 union sl_lgrp_notif_info {
-	struct sl_lgrp_notif_info_link_up link_up;                 /* used for NOTIF_LINK_UP          */
-	struct sl_link_caps               lp_link_caps;            /* used for NOTIF_AN_DATA          */
-	struct sl_llr_data                llr_data;                /* used for NOTIF_LLR_SETUP        */
-	struct sl_media_attr              media_attr;              /* used for NOTIF_MEDIA_PRESENT    */
-	struct sl_link_ald_info           ald_info;                /* used for NOTIF_ALD              */
-	struct sl_link_ald_ready_info     ald_ready_info;          /* used for NOTIF_ALD_NOT_READY    */
-	int                               error;                   /* used for NOTIF_LINK_ERROR,
+	struct sl_lgrp_notif_info_link_up    link_up;              /* used for NOTIF_LINK_UP          */
+	struct sl_link_caps                  lp_link_caps;         /* used for NOTIF_AN_DATA          */
+	struct sl_llr_data                   llr_data;             /* used for NOTIF_LLR_SETUP        */
+	struct sl_media_attr                 media_attr;           /* used for NOTIF_MEDIA_PRESENT    */
+	struct sl_link_ald_info              ald_info;             /* used for NOTIF_ALD              */
+	struct sl_link_ald_ready_info        ald_ready_info;       /* used for NOTIF_ALD_NOT_READY    */
+	struct sl_lfr_info                   lfr_info;             /* used for NOTIF_LFR              */
+	int                                  error;                /* used for NOTIF_LINK_ERROR,
 									       NOTIF_LLR_ERROR        */
-	u64                               cause_map;               /* used for NOTIF_LINK_UP_FAIL,
+	u64                                  cause_map;               /* used for NOTIF_LINK_UP_FAIL,
 									       NOTIF_LINK_ASYNC_DOWN,
 									       NOTIF_LINK_DOWN        */
 };

@@ -214,18 +214,6 @@ static void sl_core_hw_llr_on(struct sl_core_llr *core_llr)
 	core_link = sl_core_link_get(core_llr->core_lgrp->core_ldev->num,
 				     core_llr->core_lgrp->num, core_llr->num);
 
-	if (!SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev)) {
-		SL_CSR_READ_LLR(core_ldev, core_llr, CFG_RX_PCS, &data64);
-		if (sl_core_link_config_is_ald_enabled(core_link)) {
-			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
-			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
-		} else {
-			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 1);
-			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
-		}
-		SL_CSR_WRITE_LLR(core_ldev, core_llr, CFG_RX_PCS, data64);
-	}
-
 	if (sl_core_link_config_is_ald_enabled(core_link))
 		sl_core_hw_pcs_keep_all_lanes_active_set(core_link, 1);
 	else
@@ -252,18 +240,6 @@ static void sl_core_hw_llr_off(struct sl_core_llr *core_llr)
 
 	core_link = sl_core_link_get(core_llr->core_lgrp->core_ldev->num,
 				     core_llr->core_lgrp->num, core_llr->num);
-
-	if (!SL_PLATFORM_IS_NO_PCS(core_llr->core_lgrp->core_ldev)) {
-		SL_CSR_READ_LLR(core_ldev, core_llr, CFG_RX_PCS, &data64);
-		if (sl_core_link_config_is_ald_enabled(core_link)) {
-			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 0);
-			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 0);
-		} else {
-			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_CWS, 1);
-			SL_CSR_UPDATE(core_ldev, &data64, CFG_RX_PCS_RESTART_LOCK_ON_BAD_AMS, 1);
-		}
-		SL_CSR_WRITE_LLR(core_ldev, core_llr, CFG_RX_PCS, data64);
-	}
 
 	SL_CSR_READ_LLR_NUM(core_ldev, core_llr, CFG_LLR_SUBPORT, &data64);
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_LLR_SUBPORT_LLR_MODE, 0); /* OFF */

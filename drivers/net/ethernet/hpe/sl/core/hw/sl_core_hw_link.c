@@ -14,7 +14,6 @@
 #include "sl_ctrl_link_priv.h"
 #include "sl_ctrl_link_counters.h"
 #include "sl_ctrl_lgrp.h"
-#include "sl_ctrl_lgrp_notif.h"
 #include "sl_core_link.h"
 #include "sl_core_str.h"
 #include "sl_media_jack.h"
@@ -25,6 +24,7 @@
 #include "data/sl_core_data_link.h"
 #include "hw/sl_core_hw_intr.h"
 #include "hw/sl_core_hw_link.h"
+#include "hw/sl_core_hw_lfr.h"
 #include "hw/sl_core_hw_ald.h"
 #include "hw/sl_core_hw_mac.h"
 #include "hw/sl_core_hw_llr.h"
@@ -1431,6 +1431,7 @@ void sl_core_hw_link_up_timeout_work(struct work_struct *work)
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_CHECK);
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_FEC_SETTLE);
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_FEC_CHECK);
+	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_LFR_CHECK);
 
 	/* cancel work - except for timeout work */
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_AN_UP_START]));
@@ -1455,6 +1456,7 @@ void sl_core_hw_link_up_timeout_work(struct work_struct *work)
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_HIGH_SER_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]));
+	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_LFR_CHECK]);
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]));
 
 	/* Check media */
@@ -1514,6 +1516,7 @@ void sl_core_hw_link_up_cancel_work(struct work_struct *work)
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_CHECK);
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_FEC_SETTLE);
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_FEC_CHECK);
+	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_LFR_CHECK);
 
 	/* cancel work */
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_AN_UP_START]));
@@ -1539,6 +1542,7 @@ void sl_core_hw_link_up_cancel_work(struct work_struct *work)
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_HIGH_SER_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]));
+	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_LFR_CHECK]);
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]));
 
 	/* Check media */
@@ -1601,6 +1605,7 @@ void sl_core_hw_link_up_fail_work(struct work_struct *work)
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_CHECK);
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_FEC_SETTLE);
 	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_UP_FEC_CHECK);
+	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_LFR_CHECK);
 
 	/* cancel work */
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_AN_UP_START]));
@@ -1626,6 +1631,7 @@ void sl_core_hw_link_up_fail_work(struct work_struct *work)
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_HIGH_SER_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]));
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]));
+	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_LFR_CHECK]);
 	cancel_work_sync(&(core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]));
 
 	/* Check media */
@@ -1710,9 +1716,12 @@ void sl_core_hw_link_down_work(struct work_struct *work)
 		sl_core_log_warn_trace(core_link, LOG_NAME,
 				       "down work link fault disable failed [%d]", rtn);
 
+	sl_core_timer_link_end(core_link, SL_CORE_TIMER_LINK_LFR_CHECK);
+
 	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_HIGH_SER_INTR]);
 	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_LLR_MAX_STARVATION_INTR]);
 	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_LLR_STARVED_INTR]);
+	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_LFR_CHECK]);
 	cancel_work_sync(&core_link->work[SL_CORE_WORK_LINK_FAULT_INTR]);
 
 	rtn = sl_core_hw_fec_data_get(core_link, &cw_cntrs, &lane_cntrs, &tail_cntrs);
@@ -1959,6 +1968,13 @@ static inline void sl_core_hw_link_fault_handling_start(struct sl_core_link *cor
 			      core_link->core_lgrp->num);
 }
 
+void sl_core_hw_link_fault_intr_enable_failed(struct sl_core_link *core_link)
+{
+	sl_core_hw_link_fault_handling_start(core_link);
+	sl_core_data_link_last_down_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_INTR_FAULT_ENABLE_MAP);
+	sl_core_hw_link_fault_link_down(core_link);
+}
+
 void sl_core_hw_link_fault_intr_work(struct work_struct *work)
 {
 	u64                  link_down;
@@ -1966,9 +1982,9 @@ void sl_core_hw_link_fault_intr_work(struct work_struct *work)
 	u64                  local_fault;
 	u64                  llr_replay_max;
 	u64                  rx_degrade;
-	u64                  rx_degrade_failure;
+	u64                  rx_degrade_fail;
 	u64                  tx_degrade;
-	u64                  tx_degrade_failure;
+	u64                  tx_degrade_fail;
 	struct sl_core_link *core_link;
 	u64                  data64;
 	u64                  replay_ct_max;
@@ -1990,24 +2006,25 @@ again:
 			core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[3]);
 
 	data64 = core_link->intrs[SL_CORE_HW_INTR_LINK_FAULT].source[1];
+
 	switch (core_link->num) {
 	case 0:
-		SL_CSR_GET(core_ldev, &link_down,          ERR_FLG_WORD1_PCS_LINK_DOWN_0,        data64);
-		SL_CSR_GET(core_ldev, &remote_fault,       ERR_FLG_WORD1_PCS_LINK_DOWN_RF_0,     data64);
-		SL_CSR_GET(core_ldev, &local_fault,        ERR_FLG_WORD1_PCS_LINK_DOWN_LF_0,     data64);
-		SL_CSR_GET(core_ldev, &llr_replay_max,     ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_0,    data64);
-		SL_CSR_GET(core_ldev, &rx_degrade_failure, ERR_FLG_WORD1_PCS_RX_DEGRADE_FAILURE, data64);
-		SL_CSR_GET(core_ldev, &tx_degrade_failure, ERR_FLG_WORD1_PCS_TX_DEGRADE_FAILURE, data64);
-		SL_CSR_GET(core_ldev, &rx_degrade,         ERR_FLG_WORD1_PCS_RX_DEGRADE,         data64);
-		SL_CSR_GET(core_ldev, &tx_degrade,         ERR_FLG_WORD1_PCS_TX_DEGRADE,         data64);
+		SL_CSR_GET(core_ldev, &link_down,       ERR_FLG_WORD1_PCS_LINK_DOWN_0,        data64);
+		SL_CSR_GET(core_ldev, &remote_fault,    ERR_FLG_WORD1_PCS_LINK_DOWN_RF_0,     data64);
+		SL_CSR_GET(core_ldev, &local_fault,     ERR_FLG_WORD1_PCS_LINK_DOWN_LF_0,     data64);
+		SL_CSR_GET(core_ldev, &llr_replay_max,  ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_0,    data64);
+		SL_CSR_GET(core_ldev, &rx_degrade_fail, ERR_FLG_WORD1_PCS_RX_DEGRADE_FAILURE, data64);
+		SL_CSR_GET(core_ldev, &tx_degrade_fail, ERR_FLG_WORD1_PCS_TX_DEGRADE_FAILURE, data64);
+		SL_CSR_GET(core_ldev, &rx_degrade,      ERR_FLG_WORD1_PCS_RX_DEGRADE,         data64);
+		SL_CSR_GET(core_ldev, &tx_degrade,      ERR_FLG_WORD1_PCS_TX_DEGRADE,         data64);
 		break;
 	case 1:
 		SL_CSR_GET(core_ldev, &link_down,      ERR_FLG_WORD1_PCS_LINK_DOWN_1,     data64);
 		SL_CSR_GET(core_ldev, &remote_fault,   ERR_FLG_WORD1_PCS_LINK_DOWN_RF_1,  data64);
 		SL_CSR_GET(core_ldev, &local_fault,    ERR_FLG_WORD1_PCS_LINK_DOWN_LF_1,  data64);
 		SL_CSR_GET(core_ldev, &llr_replay_max, ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_1, data64);
-		rx_degrade_failure = 0;
-		tx_degrade_failure = 0;
+		rx_degrade_fail = 0;
+		tx_degrade_fail = 0;
 		rx_degrade = 0;
 		tx_degrade = 0;
 		break;
@@ -2016,8 +2033,8 @@ again:
 		SL_CSR_GET(core_ldev, &remote_fault,   ERR_FLG_WORD1_PCS_LINK_DOWN_RF_2,  data64);
 		SL_CSR_GET(core_ldev, &local_fault,    ERR_FLG_WORD1_PCS_LINK_DOWN_LF_2,  data64);
 		SL_CSR_GET(core_ldev, &llr_replay_max, ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_2, data64);
-		rx_degrade_failure = 0;
-		tx_degrade_failure = 0;
+		rx_degrade_fail = 0;
+		tx_degrade_fail = 0;
 		rx_degrade = 0;
 		tx_degrade = 0;
 		break;
@@ -2026,18 +2043,18 @@ again:
 		SL_CSR_GET(core_ldev, &remote_fault,   ERR_FLG_WORD1_PCS_LINK_DOWN_RF_3,  data64);
 		SL_CSR_GET(core_ldev, &local_fault,    ERR_FLG_WORD1_PCS_LINK_DOWN_LF_3,  data64);
 		SL_CSR_GET(core_ldev, &llr_replay_max, ERR_FLG_WORD1_LLR_REPLAY_AT_MAX_3, data64);
-		rx_degrade_failure = 0;
-		tx_degrade_failure = 0;
+		rx_degrade_fail = 0;
+		tx_degrade_fail = 0;
 		rx_degrade = 0;
 		tx_degrade = 0;
 		break;
 	default:
-		link_down          = 0;
-		remote_fault       = 0;
-		local_fault        = 0;
-		llr_replay_max     = 0;
-		rx_degrade_failure = 0;
-		tx_degrade_failure = 0;
+		link_down       = 0;
+		remote_fault    = 0;
+		local_fault     = 0;
+		llr_replay_max  = 0;
+		rx_degrade_fail = 0;
+		tx_degrade_fail = 0;
 		rx_degrade = 0;
 		tx_degrade = 0;
 		break;
@@ -2048,11 +2065,16 @@ again:
 			llr_replay_max, local_fault, remote_fault, link_down);
 
 	sl_core_log_dbg(core_link, LOG_NAME,
-			"fault intr work ald failure (rx_degrade_failure = %llu, tx_degrade_failure = %llu, rx_degrade = %llu, tx_degrade = %llu)",
-			rx_degrade_failure, tx_degrade_failure, rx_degrade, tx_degrade);
+			"fault intr work (rx_degrade_fail = %llX, tx_degrade_fail = %llX, rx_degrade = %llX, tx_degrade = %llX)",
+			rx_degrade_fail, tx_degrade_fail, rx_degrade, tx_degrade);
 
-	if (rx_degrade_failure || tx_degrade_failure) {
+	if (rx_degrade_fail || tx_degrade_fail) {
 		sl_core_log_dbg(core_link, LOG_NAME, "fault intr work ald degrade failure");
+		goto link_down;
+	}
+
+	if (llr_replay_max) {
+		sl_core_log_dbg(core_link, LOG_NAME, "fault intr work LLR replay max");
 		goto link_down;
 	}
 
@@ -2077,19 +2099,19 @@ again:
 		if (rtn)
 			sl_core_log_warn_trace(core_link, LOG_NAME,
 					       "fault intr work intr flgs enable failed [%d]", rtn);
+		return;
 	}
 
-	if (llr_replay_max) {
-		sl_core_log_dbg(core_link, LOG_NAME, "fault intr work LLR replay max");
-		goto link_down;
+	if (sl_core_hw_lfr_is_eligible(core_link)) {
+		sl_core_log_dbg(core_link, LOG_NAME, "fault intr work LFR start");
+		sl_core_hw_lfr_start(core_link);
+		return;
 	}
-
-	return;
 
 link_down:
 	sl_core_data_link_info_map_clr(core_link, SL_CORE_INFO_MAP_NUM_BITS);
 
-	if (rx_degrade_failure) {
+	if (rx_degrade_fail) {
 		sl_core_log_err_trace(core_link, LOG_NAME, "rx degrade failure occurred");
 		sl_core_hw_link_fault_handling_start(core_link);
 		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_ALD_RX_FAIL);
@@ -2097,7 +2119,7 @@ link_down:
 		goto out;
 	}
 
-	if (tx_degrade_failure) {
+	if (tx_degrade_fail) {
 		sl_core_log_err_trace(core_link, LOG_NAME, "tx degrade failure occurred");
 		sl_core_hw_link_fault_handling_start(core_link);
 		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_ALD_TX_FAIL);
@@ -2110,7 +2132,7 @@ link_down:
 		SL_CSR_GET(core_ldev, &replay_ct_max, CFG_LLR_SM_REPLAY_CT_MAX, data64);
 
 		if (replay_ct_max == 0xFF && !local_fault && !remote_fault && !link_down &&
-		    !rx_degrade_failure && !tx_degrade_failure) {
+		    !rx_degrade_fail && !tx_degrade_fail) {
 			sl_core_log_err_trace(core_link, LOG_NAME, "llr replay max occurred, ignored");
 			msleep(200);
 			sl_core_hw_intr_flgs_clr(core_link, SL_CORE_HW_INTR_LINK_FAULT);
@@ -2126,6 +2148,7 @@ link_down:
 		sl_core_hw_link_fault_handling_start(core_link);
 		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_LLR_REPLAY_MAX);
 		sl_core_data_link_last_down_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_LLR_REPLAY_MAX_MAP);
+		goto out;
 	}
 
 	if (local_fault) {
@@ -2149,6 +2172,22 @@ link_down:
 		sl_core_hw_link_fault_handling_start(core_link);
 		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_PCS_LINK_DOWN);
 		sl_core_data_link_last_down_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_DOWN_MAP);
+		goto out;
+	}
+
+	if (rx_degrade_fail) {
+		sl_core_log_err_trace(core_link, LOG_NAME, "rx degrade failure occurred");
+		sl_core_hw_link_fault_handling_start(core_link);
+		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_ALD_RX_FAIL);
+		sl_core_data_link_last_down_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_ALD_RX_FAIL_MAP);
+		goto out;
+	}
+
+	if (tx_degrade_fail) {
+		sl_core_log_err_trace(core_link, LOG_NAME, "tx degrade failure occurred");
+		sl_core_hw_link_fault_handling_start(core_link);
+		sl_core_data_link_info_map_set(core_link, SL_CORE_INFO_MAP_ALD_TX_FAIL);
+		sl_core_data_link_last_down_cause_map_set(core_link, SL_LINK_DOWN_CAUSE_ALD_TX_FAIL_MAP);
 		goto out;
 	}
 

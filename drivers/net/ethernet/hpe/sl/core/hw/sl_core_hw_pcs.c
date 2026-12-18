@@ -34,6 +34,8 @@ void sl_core_hw_pcs_config(struct sl_core_link *core_link)
 
 	sl_core_log_dbg(core_link, LOG_NAME, "config (port = %u)", port);
 
+	sl_core_data_link_lfr_attempted_set(core_link, false);
+
 	SL_CSR_READ_LINK(core_ldev, core_link, CFG_PCS, &data64);
 	SL_CSR_UPDATE(core_ldev, &data64, CFG_PCS_TIMESTAMP_SHIFT, 0);
 
@@ -241,7 +243,7 @@ void sl_core_hw_pcs_stop(struct sl_core_link *core_link)
 	SL_CSR_FLUSH_LINK_NUM(core_ldev, core_link, CFG_PCS_SUBPORT);
 }
 
-bool sl_core_hw_pcs_is_ok(struct sl_core_link *core_link)
+bool sl_core_hw_pcs_check(struct sl_core_link *core_link, struct sl_core_hw_pcs_status *pcs_status)
 {
 	u32                  port;
 	struct sl_core_ldev *core_ldev;
@@ -267,6 +269,12 @@ bool sl_core_hw_pcs_is_ok(struct sl_core_link *core_link)
 	SL_CSR_GET(core_ldev, &hi_ser,      STS_RX_PCS_SUBPORT_HI_SER,       data64);
 
 	pcs_is_ok = (aligned && !fault && !local_fault && !hi_ser);
+	if (pcs_status) {
+		pcs_status->aligned     = aligned;
+		pcs_status->fault       = fault;
+		pcs_status->local_fault = local_fault;
+		pcs_status->hi_ser      = hi_ser;
+	}
 
 	sl_core_data_link_info_map_clr(core_link, SL_CORE_INFO_MAP_PCS_CHECK);
 
@@ -276,4 +284,9 @@ bool sl_core_hw_pcs_is_ok(struct sl_core_link *core_link)
 		sl_core_data_link_info_map_clr(core_link, SL_CORE_INFO_MAP_PCS_OK);
 
 	return pcs_is_ok;
+}
+
+bool sl_core_hw_pcs_is_ok(struct sl_core_link *core_link)
+{
+	return sl_core_hw_pcs_check(core_link, NULL);
 }

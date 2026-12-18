@@ -81,6 +81,7 @@ static const char * const sl_core_info_map_str_list[] = {
 	[SL_CORE_INFO_MAP_ALD_RX_FAIL]               = "ald-rx-fail",
 	[SL_CORE_INFO_MAP_ALD_TX_FAIL]               = "ald-tx-fail",
 	[SL_CORE_INFO_MAP_LINK_UP_ALD_NOT_READY]     = "ald-not-ready",
+	[SL_CORE_INFO_MAP_LINK_LFR_CHECK]            = "lfr-check",
 };
 
 static const struct sl_str_map sl_core_info_str_map = {

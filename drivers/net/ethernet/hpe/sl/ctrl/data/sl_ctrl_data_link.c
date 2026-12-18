@@ -366,6 +366,15 @@ int sl_ctrl_data_link_up_timeout_ms_get(struct sl_ctrl_link *ctrl_link, u32 *lin
 	return 0;
 }
 
+void sl_ctrl_data_link_lfr_timeout_get(struct sl_ctrl_link *ctrl_link, u32 *lfr_timeout_ms)
+{
+	spin_lock(&ctrl_link->config_lock);
+	*lfr_timeout_ms = ctrl_link->config.lfr_timeout_ms;
+	spin_unlock(&ctrl_link->config_lock);
+
+	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "get (lfr_timeout_ms = %u)", *lfr_timeout_ms);
+}
+
 int sl_ctrl_data_link_up_tries_max_get(struct sl_ctrl_link *ctrl_link, u32 *link_up_tries_max)
 {
 	spin_lock(&ctrl_link->config_lock);
@@ -401,6 +410,19 @@ bool sl_ctrl_data_link_config_is_ald_enabled(struct sl_ctrl_link *ctrl_link)
 	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "get (is_ald_enabled = %s)", is_ald_enabled ? "yes" : "no");
 
 	return is_ald_enabled;
+}
+
+bool sl_ctrl_data_link_config_is_lfr_enabled(struct sl_ctrl_link *ctrl_link)
+{
+	bool is_lfr_enabled;
+
+	spin_lock(&ctrl_link->config_lock);
+	is_lfr_enabled = is_flag_set(ctrl_link->config.options, SL_LINK_CONFIG_OPT_LFR_ENABLE);
+	spin_unlock(&ctrl_link->config_lock);
+
+	sl_ctrl_log_dbg(ctrl_link, LOG_NAME, "get (is_lfr_enabled = %s)", is_lfr_enabled ? "yes" : "no");
+
+	return is_lfr_enabled;
 }
 
 int sl_ctrl_data_link_pause_map_get(struct sl_ctrl_link *ctrl_link, u32 *pause_map)

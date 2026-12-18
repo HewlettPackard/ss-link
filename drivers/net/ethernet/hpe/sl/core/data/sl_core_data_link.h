@@ -63,6 +63,7 @@ void sl_core_data_link_an_fail_cause_set(struct sl_core_link *core_link, u32 fai
 
 u32 sl_core_data_link_an_retry_count_get(struct sl_core_link *core_link);
 u32 sl_core_data_link_config_flags_get(struct sl_core_link *core_link);
+void sl_core_data_link_lfr_timeout_ms_get(struct sl_core_link *core_link, u32 *lfr_timeout_ms);
 
 int sl_core_data_link_fec_up_settle_wait_ms_get(struct sl_core_link *core_link, u32 *fec_settle_wait_ms);
 int sl_core_data_link_fec_up_check_wait_ms_get(struct sl_core_link *core_link, u32 *fec_check_wait_ms);
@@ -91,5 +92,14 @@ int  sl_core_data_link_llr_max_starvation_time_get(struct sl_core_link *core_lin
 void sl_core_data_link_llr_starved_time_set(struct sl_core_link *core_link);
 void sl_core_data_link_llr_starved_time_clr(struct sl_core_link *core_link);
 int  sl_core_data_link_llr_starved_time_get(struct sl_core_link *core_link, time64_t *llr_starved_time);
+
+bool sl_core_data_link_lfr_is_attempted(struct sl_core_link *core_link);
+void sl_core_data_link_lfr_attempted_set(struct sl_core_link *core_link, bool attempted);
+void sl_core_data_link_lfr_poll_ms_set(struct sl_core_link *core_link, u32 poll_ms);
+void sl_core_data_link_lfr_poll_ms_get(struct sl_core_link *core_link, u32 *poll_ms);
+void sl_core_data_link_lfr_deadline_jiffies_set(struct sl_core_link *core_link, unsigned long deadline_jiffies);
+void sl_core_data_link_lfr_deadline_jiffies_get(struct sl_core_link *core_link, unsigned long *deadline_jiffies);
+void sl_core_data_link_lfr_start_time_set(struct sl_core_link *core_link, ktime_t start_time);
+void sl_core_data_link_lfr_start_time_get(struct sl_core_link *core_link, ktime_t *start_time);
 
 #endif /* _SL_CORE_DATA_LINK_H_ */

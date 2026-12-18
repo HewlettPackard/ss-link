@@ -158,6 +158,8 @@ static DECLARE_BITMAP(link_pause_map,      BITS_PER_TYPE(u32));
 
 STATIC_CONFIG_OPT_ENTRY(lock,                 LOCK);
 STATIC_CONFIG_OPT_ENTRY(autoneg,              AUTONEG_ENABLE);
+STATIC_CONFIG_OPT_ENTRY(ald,                  ALD_ENABLE);
+STATIC_CONFIG_OPT_ENTRY(lfr,                  LFR_ENABLE);
 
 STATIC_POLICY_OPT_ENTRY(lock,                      LOCK);
 STATIC_POLICY_OPT_ENTRY(keep_serdes_up,            KEEP_SERDES_UP);
@@ -207,6 +209,7 @@ static void sl_test_link_config_init(void)
 	link_config.fec_up_settle_wait_ms = 0;
 	link_config.fec_up_ccw_limit      = 0;
 	link_config.fec_up_ucw_limit      = 0;
+	link_config.lfr_timeout_ms        = 0;
 	link_config.pause_map             = 0;
 	link_config.hpe_map               = 0;
 
@@ -272,6 +275,7 @@ int sl_test_debugfs_link_create(struct dentry *top_dir)
 	sl_test_link_config_init();
 
 	SL_TEST_DEBUGFS_CREATE(u32, "link_up_timeout_ms",    config_dir, &link_config.link_up_timeout_ms);
+	SL_TEST_DEBUGFS_CREATE(u32, "lfr_timeout_ms",        config_dir, &link_config.lfr_timeout_ms);
 	SL_TEST_DEBUGFS_CREATE(opt, "hpe_map_linktrain_set", config_dir, &hpe_map_linktrain_set);
 	SL_TEST_DEBUGFS_CREATE(opt, "hpe_map_precode_set",   config_dir, &hpe_map_precode_set);
 	SL_TEST_DEBUGFS_CREATE(opt, "hpe_map_pcal_set",      config_dir, &hpe_map_pcal_set);
@@ -291,6 +295,8 @@ int sl_test_debugfs_link_create(struct dentry *top_dir)
 	SL_TEST_DEBUGFS_CREATE(s32, "fec_up_ucw_limit",      config_dir, &link_config.fec_up_ucw_limit);
 	SL_TEST_DEBUGFS_CREATE(opt, "lock",                  config_dir, &config_option_lock);
 	SL_TEST_DEBUGFS_CREATE(opt, "autoneg",               config_dir, &config_option_autoneg);
+	SL_TEST_DEBUGFS_CREATE(opt, "ald",                   config_dir, &config_option_ald);
+	SL_TEST_DEBUGFS_CREATE(opt, "lfr",                   config_dir, &config_option_lfr);
 
 	policy_dir = debugfs_create_dir("policies", link_dir);
 	rtn = sl_test_debugfs_entry_check(policy_dir);

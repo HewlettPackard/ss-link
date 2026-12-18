@@ -18,6 +18,7 @@
 #include "sl_core_link_fec.h"
 #include "hw/sl_core_hw_ald.h"
 #include "hw/sl_core_hw_intr.h"
+#include "hw/sl_core_hw_pcs.h"
 #include "hw/sl_core_hw_serdes.h"
 #include "hw/sl_core_hw_reset.h"
 #include "base/sl_core_timer_link.h"
@@ -333,6 +334,9 @@ enum sl_core_info_map_bits {
 	SL_CORE_INFO_MAP_ALD_TX_FAIL,               /* ALD TX failure interrupt */
 	SL_CORE_INFO_MAP_LINK_UP_ALD_NOT_READY,     /* ALD readiness check failed, continuing without ALD */
 
+	/* link fault recovery */
+	SL_CORE_INFO_MAP_LINK_LFR_CHECK,            /* waiting to check link fault recovery */
+
 	SL_CORE_INFO_MAP_NUM_BITS                 /* must be last */
 };
 
@@ -363,6 +367,8 @@ struct sl_core_link_config {
 	s32                                 fec_up_check_wait_ms;
 	s32                                 fec_up_ucw_limit;
 	s32                                 fec_up_ccw_limit;
+
+	u32                                 lfr_timeout_ms;
 
 	u32                                 pause_map;
 	u32                                 hpe_map;
@@ -396,6 +402,15 @@ struct sl_core_link_ald_history_record {
 	time64_t                          timestamp;
 	struct sl_core_hw_link_ald_status status;
 	struct sl_link_ald_info           notif;
+};
+
+#define SL_CORE_LINK_LFR_HISTORY_NUM_RECORDS 10
+
+struct sl_core_link_lfr_history_record {
+	time64_t                     timestamp;
+	u32                          time_ms;
+	bool                         recovered;
+	struct sl_core_hw_pcs_status pcs_status;
 };
 
 #define SL_CORE_LINK_MAGIC 0x736c4C4E
@@ -449,6 +464,23 @@ struct sl_core_link {
 		time64_t                              llr_max_starvation_time;
 		time64_t                              llr_starved_time;
 	} link;
+
+	struct {
+		struct kobject kobj;
+		unsigned long deadline_jiffies;
+		ktime_t       start_time;
+		u32           poll_ms;
+		bool          attempted;
+		struct {
+			struct kobject                         kobj;
+			struct sl_history                      ring_buffer;
+			struct sl_core_link_lfr_history_record records[SL_CORE_LINK_LFR_HISTORY_NUM_RECORDS];
+		} history;
+		struct {
+			atomic64_t                             attempts;
+			atomic64_t                             successes;
+		} counters;
+	} lfr;
 
 	struct {
 		spinlock_t                            data_lock;
@@ -600,6 +632,7 @@ int  sl_core_link_policy_set(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_co
 int  sl_core_link_caps_get(u8 ldev_num, u8 lgrp_num, u8 link_num, struct sl_link_caps *link_caps);
 
 bool sl_core_link_config_is_ald_enabled(struct sl_core_link *core_link);
+bool sl_core_link_config_is_lfr_enabled(struct sl_core_link *core_link);
 
 int  sl_core_link_speed_get(u8 ldev_num, u8 lgrp_num, u8 link_num, u32 *link_speed);
 int  sl_core_link_clocking_get(struct sl_core_link *core_link, u16 *clocking);
